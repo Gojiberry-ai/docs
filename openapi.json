@@ -2202,6 +2202,74 @@
         ]
       }
     },
+    "/v1/agent/{id}/launch": {
+      "post": {
+        "description": "Runs one of the agent's signals immediately, outside its normal schedule, like the \"Launch now\" button in the app. **Each call costs 10 credits**, taken from the organization's shared balance when the launch starts, even if the run finds no new lead. Send the `type` and `value` of a signal already on the agent, exactly as `GET /v1/agent/{id}` returns them: to launch a new signal, add it with `PATCH /v1/agent/{id}` first. Leads found are scored and imported into the agent's list like on a scheduled run, and can take up to 30 minutes to appear. Depending on the signal, a run may find no new lead. `WEBSITE_VISITOR`, `EVENT_KEYWORD` and `GROUP_KEYWORD` signals cannot be launched, and nothing is charged when the launch is refused.",
+        "operationId": "AgentExternalController_launch",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LaunchAgentSignalExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Launch started and 10 credits used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not enough credits (`errorCode: AI_AGENT_ADDON_CANT_LAUNCH_WITHOUT_CREDITS`), the signal is not on the agent (`errorCode: AI_AGENT_ADDON_CANT_LAUNCH_WITHOUT_VARIABLE`), or the signal type cannot be launched."
+          },
+          "404": {
+            "description": "Agent not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Launch one signal of a source agent now",
+        "tags": [
+          "Lead source agents"
+        ]
+      }
+    },
     "/v1/agent/{id}/advanced-qualification": {
       "get": {
         "description": "Advanced qualification checks the company of every lead this agent finds against criteria you wrote, before the lead is added. It is free. With no criteria it is off and leads are added with no research. `leadsWaiting` counts leads held until their company is researched: they are not contacts yet, and they are not in the campaign. A company that clearly fails a criterion is rejected when `onlyKeepMatchingLeads` is true, and kept (with the result stored on the lead) when it is false. A criterion Goji cannot confirm never rejects a lead.",
@@ -2955,6 +3023,36 @@
                       "France"
                     ],
                     "description": "Headquarters locations or countries to match"
+                  },
+                  "employeeCountries": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "France"
+                    ],
+                    "description": "Only companies with current employees in at least one of these countries, whatever the headquarters. Full English country names as on LinkedIn (e.g. \"United States\"), case-insensitive. Based on the LinkedIn profiles of the employees."
+                  },
+                  "minEmployeesInCountry": {
+                    "type": "number",
+                    "example": 10,
+                    "description": "With `employeeCountries`: at least this many employees in one of those countries. Only employees whose LinkedIn profile gives a location are counted."
+                  },
+                  "employeeLocations": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "San Francisco Bay Area"
+                    ],
+                    "description": "Only companies with current employees in a matching LinkedIn location: every word must appear in the same location (e.g. \"Paris\"). Only the 1000 largest locations of each company are searched, so use `employeeCountries` to filter by country."
+                  },
+                  "minEmployeesInLocation": {
+                    "type": "number",
+                    "example": 50,
+                    "description": "With `employeeLocations`: at least this many employees in one matching location."
                   },
                   "isHiring": {
                     "type": "boolean",
@@ -6529,6 +6627,49 @@
             "description": "Max number of credits per month"
           }
         }
+      },
+      "LaunchAgentSignalExternalDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Type of the signal to launch, exactly as stored in the agent's `variables` (`GET /v1/agent/{id}`).",
+            "enum": [
+              "SEARCH_KEYWORD",
+              "SEARCH_KEYWORD_COMMENT",
+              "SEARCH_KEYWORD_LIKE",
+              "SEARCH_KEYWORD_POST",
+              "EVENT_KEYWORD",
+              "GROUP_KEYWORD",
+              "COMPETITOR_PAGE_URL",
+              "INFLUENCER_PAGE_URL",
+              "YOUR_COMPANY",
+              "RECENT_ACTIVITY",
+              "RECENTLY_CHANGED_JOB",
+              "RECENT_FUNDING_EVENT",
+              "VISITED_PROFILE",
+              "YOUR_PROFILE",
+              "YOUR_COMPANY_FOLLOWERS",
+              "JOB_SEARCH",
+              "HIRING",
+              "HIRING_SURGE",
+              "TECHNOLOGY",
+              "NEW_DECISION_MAKER",
+              "LOOKALIKE",
+              "WEBSITE_VISITOR"
+            ],
+            "example": "SEARCH_KEYWORD"
+          },
+          "value": {
+            "type": "string",
+            "description": "Value of the signal to launch, exactly as stored in the agent's `variables` (`GET /v1/agent/{id}`), quotes included.",
+            "example": "\"cold email\""
+          }
+        },
+        "required": [
+          "type",
+          "value"
+        ]
       },
       "AgentAdvancedQualificationCriterionDto": {
         "type": "object",
