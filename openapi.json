@@ -5106,11 +5106,564 @@
           "Companies"
         ]
       }
+    },
+    "/v1/daily-recap": {
+      "get": {
+        "description": "Returns the structured daily recap for the authenticated user over the requested time window (default: last 24 hours): per-campaign new leads, leads waiting for approval/check, LinkedIn and email replies waiting for an answer (with `interested` flags and direct inbox URLs), and top worth-a-look leads. Useful for bots and assistants that summarize activity on demand or on a custom schedule. For automatic weekday 8:00 AM push delivery, register an `on_daily_recap` webhook via `POST /v1/webhook`. Rate limited to 10 requests per minute and 100 per day.",
+        "operationId": "DailyRecapExternalController_getDailyRecap",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "required": false,
+            "in": "query",
+            "description": "ISO 8601 timestamp marking the start of the recap window (at most 14 days ago). Takes precedence over `hours`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hours",
+            "required": false,
+            "in": "query",
+            "description": "Lookback window in hours (integer between 1 and 168, default: 24). Ignored when `since` is provided.",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Structured daily recap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hasActivity": {
+                      "type": "boolean",
+                      "description": "True when at least one new lead or reply occurred in the window"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "generatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "timezone": {
+                      "type": "string",
+                      "example": "Europe/Paris"
+                    },
+                    "appUrl": {
+                      "type": "string",
+                      "example": "https://app.gojiberry.ai"
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "newLeads": {
+                          "type": "number"
+                        },
+                        "toApprove": {
+                          "type": "number"
+                        },
+                        "toCheck": {
+                          "type": "number"
+                        },
+                        "replyCount": {
+                          "type": "number"
+                        },
+                        "waitingReplyCount": {
+                          "type": "number"
+                        },
+                        "interestedReplyCount": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "agents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "campaignId": {
+                            "type": "number"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "reviewMode": {
+                            "type": "boolean"
+                          },
+                          "newLeads": {
+                            "type": "number"
+                          },
+                          "toApprove": {
+                            "type": "number"
+                          },
+                          "toCheck": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "waitingReplies": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "linkedin",
+                              "email"
+                            ]
+                          },
+                          "prospect": {
+                            "type": "string"
+                          },
+                          "firstName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "company": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "interested": {
+                            "type": "boolean"
+                          },
+                          "campaignId": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "agentName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "path": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "leads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "contactId": {
+                            "type": "number"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "jobTitle": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "company": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid `since` timestamp or out-of-range `hours` parameter"
+          },
+          "429": {
+            "description": "Rate limit exceeded (10 requests per minute or 100 per day)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get daily recap",
+        "tags": [
+          "Daily Recap"
+        ]
+      }
+    },
+    "/v1/webhook": {
+      "get": {
+        "description": "Returns the webhooks configured for the authenticated user (including those created from Integrations → Webhooks). Custom header values and the signing secret are never returned — only `headerNames` and `hasSigningSecret`. Rate limited to 60 requests per minute.",
+        "operationId": "WebhookExternalController_list",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of configured webhooks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "webhooks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "example": "wh_8d21a4f9c01e2b7a",
+                            "description": "Stable webhook ID (usable with PATCH/DELETE /v1/webhook/{id})"
+                          },
+                          "event": {
+                            "type": "string",
+                            "enum": [
+                              "on_lead_created",
+                              "on_lead_reply",
+                              "on_lead_email_reply",
+                              "on_lead_interested",
+                              "on_lead_updated",
+                              "on_daily_recap"
+                            ],
+                            "example": "on_lead_reply"
+                          },
+                          "url": {
+                            "type": "string",
+                            "example": "https://hooks.example.com/gojiberry/replies"
+                          },
+                          "active": {
+                            "type": "boolean",
+                            "example": true
+                          },
+                          "headerNames": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "example": [
+                              "Authorization"
+                            ],
+                            "description": "Names of custom headers attached to this webhook (values are never returned)"
+                          }
+                        }
+                      }
+                    },
+                    "hasSigningSecret": {
+                      "type": "boolean",
+                      "description": "Whether a shared HMAC-SHA256 signing secret is configured on the Webhooks integration"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (60 requests per minute)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List configured webhooks",
+        "tags": [
+          "Webhooks"
+        ]
+      },
+      "post": {
+        "description": "Registers a webhook URL for one event (at most 20 webhooks per account, at most 5 custom headers per webhook, and one entry per event + URL). The URL must use HTTPS and resolve to a public IP address. Use `headers` to pass receiver authentication such as `Authorization: Bearer <key>` (for example, a Grok Bot webhook trigger). Failed deliveries are retried after 1 minute and 3 minutes, then the webhook is disabled automatically. Rate limited to 20 requests per minute and 200 per day.",
+        "operationId": "WebhookExternalController_create",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWebhookExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Webhook created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "example": "wh_8d21a4f9c01e2b7a",
+                      "description": "Stable webhook ID (usable with PATCH/DELETE /v1/webhook/{id})"
+                    },
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "on_lead_created",
+                        "on_lead_reply",
+                        "on_lead_email_reply",
+                        "on_lead_interested",
+                        "on_lead_updated",
+                        "on_daily_recap"
+                      ],
+                      "example": "on_lead_reply"
+                    },
+                    "url": {
+                      "type": "string",
+                      "example": "https://hooks.example.com/gojiberry/replies"
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "headerNames": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "Authorization"
+                      ],
+                      "description": "Names of custom headers attached to this webhook (values are never returned)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid URL, unsafe/non-public host, invalid headers, or webhook limit reached"
+          },
+          "409": {
+            "description": "A webhook with this URL already exists for this event"
+          },
+          "429": {
+            "description": "Rate limit exceeded (20 requests per minute or 200 per day)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a webhook",
+        "tags": [
+          "Webhooks"
+        ]
+      }
+    },
+    "/v1/webhook/{id}": {
+      "patch": {
+        "description": "Updates the event, URL, custom headers, or active state of a webhook owned by the authenticated user. Omit `headers` to preserve existing headers, or pass `{}` to clear them. Rate limited to 20 requests per minute and 200 per day.",
+        "operationId": "WebhookExternalController_update",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Webhook ID returned by GET /v1/webhook or POST /v1/webhook",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWebhookExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Webhook updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "example": "wh_8d21a4f9c01e2b7a",
+                      "description": "Stable webhook ID (usable with PATCH/DELETE /v1/webhook/{id})"
+                    },
+                    "event": {
+                      "type": "string",
+                      "enum": [
+                        "on_lead_created",
+                        "on_lead_reply",
+                        "on_lead_email_reply",
+                        "on_lead_interested",
+                        "on_lead_updated",
+                        "on_daily_recap"
+                      ],
+                      "example": "on_lead_reply"
+                    },
+                    "url": {
+                      "type": "string",
+                      "example": "https://hooks.example.com/gojiberry/replies"
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "headerNames": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "example": [
+                        "Authorization"
+                      ],
+                      "description": "Names of custom headers attached to this webhook (values are never returned)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields, unsafe/non-public host, or invalid headers"
+          },
+          "404": {
+            "description": "Webhook not found"
+          },
+          "409": {
+            "description": "A webhook with this URL already exists for this event"
+          },
+          "429": {
+            "description": "Rate limit exceeded (20 requests per minute or 200 per day)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a webhook",
+        "tags": [
+          "Webhooks"
+        ]
+      },
+      "delete": {
+        "description": "Removes a webhook owned by the authenticated user. Other webhooks and any shared signing secret are kept. Rate limited to 20 requests per minute and 200 per day.",
+        "operationId": "WebhookExternalController_remove",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Webhook ID returned by GET /v1/webhook or POST /v1/webhook",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Webhook deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "id": {
+                      "type": "string",
+                      "example": "wh_8d21a4f9c01e2b7a"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Webhook not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (20 requests per minute or 200 per day)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a webhook",
+        "tags": [
+          "Webhooks"
+        ]
+      }
     }
   },
   "info": {
     "title": "Gojiberry AI - External API",
-    "description": "\n# Gojiberry AI External API\n\nThis API allows you to programmatically access your Gojiberry AI data and integrate it with your applications.\n\n## How it works\n\nGojiberry runs your outreach as a pipeline of three building blocks:\n\n1. **Source agent — the lead finder.** A source agent continuously sources leads matching your targeting criteria (job titles, industries, locations, signals, ...) and scores them with AI.\n2. **List — where the leads land.** Every source agent is linked to a list (`listId` is required when creating an agent): the leads it finds are imported as contacts into that list. Lists can also be filled by importing contacts yourself.\n3. **Campaign — the outreach.** A campaign uses one or more lists as its lead source (`listIds` is required when creating a campaign) and runs its steps (LinkedIn invitations, messages, emails, ...) on the contacts of those lists, sending through your LinkedIn and/or email seats. Once activated, the campaign runs the outreach automatically on a daily basis.\n\n**Terminology.** In the Gojiberry platform, an **Agent** is a *campaign agent* — the campaign that performs the outreach. A **source agent** is the lead finder that sources the leads. The two are linked through a **list**: the source agent imports the leads it finds into the list, and the campaign agent reaches out to the contacts of that list.\n\n**Best practice: create a Full Cycle agent.** Always create the three resources in this order — first the list, then the source agent that fills it, then the campaign that reaches out to it. Together, the list + source agent + campaign agent form a **Full Cycle agent**: leads are sourced and outreached automatically, end to end. If you create a source agent without a campaign agent, it shows up as a **legacy agent** in the platform: it only sources leads and does **no outreach**. So it's best practice to always create all three.\n\nA typical setup through the API:\n\n```text\nPOST /v1/list                  # 1. create the list\nPOST /v1/agent                 # 2. create the source agent (lead finder) linked to that list (listId)\nPOST /v1/campaign              # 3. create the campaign agent using that list as lead source (listIds)\nGET  /v1/campaign/{id}/logs    # 4. follow the outreach activity\n```\n\n## Authentication\n\nAll API requests require authentication using a Bearer token. To get your API key:\n\n1. **Log in to your Gojiberry AI account** at [https://app.gojiberry.ai](https://app.gojiberry.ai)\n2. **Navigate to Settings** → **API** section\n3. **Click \"Create API Key\"** to generate a new token\n4. **Copy the API key** when it's displayed (you won't be able to see it again)\n5. **Use the token** in your requests by adding the header: `Authorization: Bearer YOUR_API_KEY`\n\n## Impersonation (organization owners)\n\nIf your API key belongs to the **owner of an organization**, you can perform any API call on behalf of another member of your organization by adding the `x-impersonate-user-id` header with the member's user ID:\n\n```bash\n# Get the contacts of the organization member with user ID 123\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     -H \"x-impersonate-user-id: 123\" \\\n     https://ext.gojiberry.ai/v1/contact\n```\n\nWhen impersonating, the request behaves exactly as if it was made by that member: you read and write their data (contacts, campaigns, lists, unibox, etc.).\n\nRules:\n- Your API key must belong to the **organization owner**; other members cannot impersonate.\n- The impersonated user must belong to the **same organization** as the API key user.\n- Requests that don't meet these rules are rejected with a `401 Unauthorized`.\n\nTip: use `GET /v1/organization/members` to list the members of your organization and their user IDs, and `GET /v1/user/me` to verify which user the current request acts as.\n\n## Rate Limits\n\n- **100 requests per minute** per account. Short bursts above this are tolerated.\n- **100,000 requests per day** per account.\n- Limits are shared by all API keys and AI app (MCP) connections of the same user, including calls made on behalf of organization members with `x-impersonate-user-id`.\n- Requests over a limit return `429 Too Many Requests` with a `Retry-After` header (in seconds). Wait that long before retrying.\n- Some endpoints have their own lower limit, stated in their description.\n\n## Base URL\n- **Production**: `https://ext.gojiberry.ai`\n\n## Endpoints\n\n### Contacts\n- `GET /v1/contact` - Get all contacts with filtering and pagination\n- `GET /v1/contact/{id}` - Get a specific contact\n- `GET /v1/contact/health` - Health check endpoint\n\n## Example Usage\n\n```bash\n# Get all contacts\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact\n\n# Get contacts with filtering\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     \"https://ext.gojiberry.ai/v1/contact?search=john&agent=1&dateFrom=2024-01-01\"\n\n# Get a specific contact\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact/123\n```\n\n## Webhooks\n\nGojiberry allows you to receive real-time notifications when new contacts are created or updated by configuring a webhook URL.\n\n### How to Configure Webhooks\n\n1. **Log in to your Gojiberry AI account** at [https://app.gojiberry.ai](https://app.gojiberry.ai)\n2. **Navigate to the Integrations page** at [https://app.gojiberry.ai/integrations](https://app.gojiberry.ai/integrations)\n3. **Add a Webhook integration** by clicking the Webhook option\n4. **Enter your webhook URL** where you want to receive notifications\n5. **Save the configuration**\n\nOnce configured, Gojiberry will send POST requests to your webhook URL whenever:\n- A new contact is created\n- A contact is updated\n- Other relevant events occur in your account\n\nThe webhook payload will include the full contact data in JSON format. Each webhook request includes a custom header `x-gojiberry-user-id` containing your user ID for verification purposes.\n\n### Verifying Webhook Signatures (optional)\n\nYou can optionally configure a signing secret on your Webhook integration. When a secret is set, every webhook request also includes:\n\n- `x-gojiberry-timestamp`: the Unix timestamp (in seconds) at which the request was sent\n- `x-gojiberry-signature`: `sha256=` followed by the hex-encoded HMAC-SHA256 of `{timestamp}.{rawBody}` computed with your signing secret\n\nTo verify a request:\n\n1. Read the raw request body as a string (do not re-serialize parsed JSON).\n2. Concatenate the value of `x-gojiberry-timestamp`, a `.` character, and the raw body.\n3. Compute the HMAC-SHA256 of that string using your signing secret, hex-encoded, and prefix it with `sha256=`.\n4. Compare it to `x-gojiberry-signature` using a constant-time comparison.\n5. Reject requests whose timestamp is too old (we recommend a 5 minute tolerance) to prevent replay attacks.\n\nExample in Node.js:\n\n```js\nconst crypto = require('crypto');\n\nfunction verifyGojiberrySignature(rawBody, headers, secret) {\n  const timestamp = headers['x-gojiberry-timestamp'];\n  const signature = headers['x-gojiberry-signature'];\n  if (!timestamp || !signature) return false;\n  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + rawBody).digest('hex');\n  return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));\n}\n```\n\nIf no signing secret is configured, these headers are not sent.\n\n## Support\n\nFor API support, please contact us at [hello@gojiberry.ai](mailto:hello@gojiberry.ai)\n      ",
+    "description": "\n# Gojiberry AI External API\n\nThis API allows you to programmatically access your Gojiberry AI data and integrate it with your applications.\n\n## How it works\n\nGojiberry runs your outreach as a pipeline of three building blocks:\n\n1. **Source agent — the lead finder.** A source agent continuously sources leads matching your targeting criteria (job titles, industries, locations, signals, ...) and scores them with AI.\n2. **List — where the leads land.** Every source agent is linked to a list (`listId` is required when creating an agent): the leads it finds are imported as contacts into that list. Lists can also be filled by importing contacts yourself.\n3. **Campaign — the outreach.** A campaign uses one or more lists as its lead source (`listIds` is required when creating a campaign) and runs its steps (LinkedIn invitations, messages, emails, ...) on the contacts of those lists, sending through your LinkedIn and/or email seats. Once activated, the campaign runs the outreach automatically on a daily basis.\n\n**Terminology.** In the Gojiberry platform, an **Agent** is a *campaign agent* — the campaign that performs the outreach. A **source agent** is the lead finder that sources the leads. The two are linked through a **list**: the source agent imports the leads it finds into the list, and the campaign agent reaches out to the contacts of that list.\n\n**Best practice: create a Full Cycle agent.** Always create the three resources in this order — first the list, then the source agent that fills it, then the campaign that reaches out to it. Together, the list + source agent + campaign agent form a **Full Cycle agent**: leads are sourced and outreached automatically, end to end. If you create a source agent without a campaign agent, it shows up as a **legacy agent** in the platform: it only sources leads and does **no outreach**. So it's best practice to always create all three.\n\nA typical setup through the API:\n\n```text\nPOST /v1/list                  # 1. create the list\nPOST /v1/agent                 # 2. create the source agent (lead finder) linked to that list (listId)\nPOST /v1/campaign              # 3. create the campaign agent using that list as lead source (listIds)\nGET  /v1/campaign/{id}/logs    # 4. follow the outreach activity\n```\n\n## Authentication\n\nAll API requests require authentication using a Bearer token. To get your API key:\n\n1. **Log in to your Gojiberry AI account** at [https://app.gojiberry.ai](https://app.gojiberry.ai)\n2. **Navigate to Settings** → **API** section\n3. **Click \"Create API Key\"** to generate a new token\n4. **Copy the API key** when it's displayed (you won't be able to see it again)\n5. **Use the token** in your requests by adding the header: `Authorization: Bearer YOUR_API_KEY`\n\n## Impersonation (organization owners)\n\nIf your API key belongs to the **owner of an organization**, you can perform any API call on behalf of another member of your organization by adding the `x-impersonate-user-id` header with the member's user ID:\n\n```bash\n# Get the contacts of the organization member with user ID 123\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     -H \"x-impersonate-user-id: 123\" \\\n     https://ext.gojiberry.ai/v1/contact\n```\n\nWhen impersonating, the request behaves exactly as if it was made by that member: you read and write their data (contacts, campaigns, lists, unibox, etc.).\n\nRules:\n- Your API key must belong to the **organization owner**; other members cannot impersonate.\n- The impersonated user must belong to the **same organization** as the API key user.\n- Requests that don't meet these rules are rejected with a `401 Unauthorized`.\n\nTip: use `GET /v1/organization/members` to list the members of your organization and their user IDs, and `GET /v1/user/me` to verify which user the current request acts as.\n\n## Rate Limits\n\n- **100 requests per minute** per account. Short bursts above this are tolerated.\n- **100,000 requests per day** per account.\n- Limits are shared by all API keys and AI app (MCP) connections of the same user, including calls made on behalf of organization members with `x-impersonate-user-id`.\n- Requests over a limit return `429 Too Many Requests` with a `Retry-After` header (in seconds). Wait that long before retrying.\n- Some endpoints have their own lower limit, stated in their description.\n\n## Base URL\n- **Production**: `https://ext.gojiberry.ai`\n\n## Endpoints\n\n### Contacts\n- `GET /v1/contact` - Get all contacts with filtering and pagination\n- `GET /v1/contact/{id}` - Get a specific contact\n- `GET /v1/contact/health` - Health check endpoint\n\n## Example Usage\n\n```bash\n# Get all contacts\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact\n\n# Get contacts with filtering\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     \"https://ext.gojiberry.ai/v1/contact?search=john&agent=1&dateFrom=2024-01-01\"\n\n# Get a specific contact\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact/123\n```\n\n## Webhooks\n\nGojiberry can send HTTP POST notifications to your endpoints when leads are created, updated, or reply on LinkedIn or email.\n\n### How to Configure Webhooks\n\nYou can manage webhooks either:\n\n- **Programmatically via the API:** `GET /v1/webhook`, `POST /v1/webhook`, `PATCH /v1/webhook/{id}`, and `DELETE /v1/webhook/{id}` (supports HTTPS URLs and optional custom request headers such as `Authorization: Bearer <token>`), or\n- **In the Gojiberry app:** navigate to [https://app.gojiberry.ai/integrations](https://app.gojiberry.ai/integrations) and open the Webhooks integration.\n\nSupported events:\n- `on_lead_interested`: a lead's LinkedIn or email reply is classified as interested (AI sentiment analysis or manually marked interested in the Inbox)\n- `on_daily_recap`: weekday 8:00 AM (account timezone) structured daily recap (new leads, waiting replies, top leads; also available on demand via `GET /v1/daily-recap`)\n- `on_lead_created`: a new lead is processed (or sent manually from Contacts)\n- `on_lead_updated`: a lead's data or status changes\n- `on_lead_reply`: a lead replies on LinkedIn (real-time, requires LinkedIn Inbox activated)\n- `on_lead_email_reply`: a lead writes an email in a campaign thread (checked roughly every 30 minutes)\n\nEach webhook request includes `x-gojiberry-user-id` containing your user ID, plus any custom headers configured on that webhook.\n\n### Verifying Webhook Signatures (optional)\n\nYou can optionally configure a signing secret on your Webhook integration. When a secret is set, every webhook request also includes:\n\n- `x-gojiberry-timestamp`: the Unix timestamp (in seconds) at which the request was sent\n- `x-gojiberry-signature`: `sha256=` followed by the hex-encoded HMAC-SHA256 of `{timestamp}.{rawBody}` computed with your signing secret\n\nTo verify a request:\n\n1. Read the raw request body as a string (do not re-serialize parsed JSON).\n2. Concatenate the value of `x-gojiberry-timestamp`, a `.` character, and the raw body.\n3. Compute the HMAC-SHA256 of that string using your signing secret, hex-encoded, and prefix it with `sha256=`.\n4. Compare it to `x-gojiberry-signature` using a constant-time comparison.\n5. Reject requests whose timestamp is too old (we recommend a 5 minute tolerance) to prevent replay attacks.\n\nExample in Node.js:\n\n```js\nconst crypto = require('crypto');\n\nfunction verifyGojiberrySignature(rawBody, headers, secret) {\n  const timestamp = headers['x-gojiberry-timestamp'];\n  const signature = headers['x-gojiberry-signature'];\n  if (!timestamp || !signature) return false;\n  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + rawBody).digest('hex');\n  return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));\n}\n```\n\nIf no signing secret is configured, these headers are not sent.\n\n## Support\n\nFor API support, please contact us at [hello@gojiberry.ai](mailto:hello@gojiberry.ai)\n      ",
     "version": "1.0",
     "contact": {}
   },
@@ -7159,6 +7712,83 @@
           "base64",
           "mimeType"
         ]
+      },
+      "CreateWebhookExternalDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "on_lead_created",
+              "on_lead_reply",
+              "on_lead_email_reply",
+              "on_lead_interested",
+              "on_lead_updated",
+              "on_daily_recap"
+            ],
+            "example": "on_lead_reply",
+            "description": "Event that triggers this webhook. `on_lead_interested` fires once per conversation when a LinkedIn or email reply is classified as interested (by AI sentiment analysis or manually marked interested in the Inbox). `on_daily_recap` fires weekdays at 8:00 AM in the account timezone with the structured daily recap JSON (new leads, waiting replies, interested replies, and top leads; works even if the daily recap email is turned off). `on_lead_reply` fires in real time on every LinkedIn reply (requires the LinkedIn Inbox activated). `on_lead_email_reply` fires for each email a lead writes in a campaign thread (checked roughly every 30 minutes). `on_lead_created` fires for new leads (after a 15-minute wait when automatic email enrichment is on) or manual sends. `on_lead_updated` fires on every contact change (high volume)."
+          },
+          "url": {
+            "type": "string",
+            "example": "https://hooks.example.com/gojiberry/replies",
+            "description": "HTTPS URL that receives the JSON POST payload. Must resolve to a public IP address (private, loopback, and metadata addresses are rejected)."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "Authorization": "Bearer your-receiver-token"
+            },
+            "description": "Optional custom HTTP headers sent on every delivery (at most 5 headers; values are write-only and never returned on read). Useful for authenticated receivers such as Grok Bot webhook triggers (`Authorization: Bearer <key>`). Reserved headers (`Host`, `Content-Type`, `Content-Length`, `x-gojiberry-*`, etc.) cannot be overridden."
+          },
+          "active": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether the webhook starts active (default: true)."
+          }
+        },
+        "required": [
+          "event",
+          "url"
+        ]
+      },
+      "UpdateWebhookExternalDto": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "on_lead_created",
+              "on_lead_reply",
+              "on_lead_email_reply",
+              "on_lead_interested",
+              "on_lead_updated",
+              "on_daily_recap"
+            ],
+            "example": "on_lead_reply",
+            "description": "Updated event type for this webhook."
+          },
+          "url": {
+            "type": "string",
+            "example": "https://hooks.example.com/gojiberry/replies-v2",
+            "description": "Updated HTTPS destination URL. Must resolve to a public IP address."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Replaces stored custom headers when provided. Omit to preserve existing headers; pass `{}` to clear them."
+          },
+          "active": {
+            "type": "boolean",
+            "example": true,
+            "description": "Enable (`true`) or pause (`false`) this webhook, including re-enabling a webhook disabled after repeated failures."
+          }
+        }
       }
     }
   }

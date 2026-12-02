@@ -149,6 +149,21 @@
             "pages": [
               "api-reference/companies/get-the-company-of-a-contact"
             ]
+          },
+          {
+            "group": "Daily Recap",
+            "pages": [
+              "api-reference/daily-recap/get-daily-recap"
+            ]
+          },
+          {
+            "group": "Webhooks",
+            "pages": [
+              "api-reference/webhooks/list-configured-webhooks",
+              "api-reference/webhooks/create-a-webhook",
+              "api-reference/webhooks/update-a-webhook",
+              "api-reference/webhooks/delete-a-webhook"
+            ]
           }
         ]
       },
