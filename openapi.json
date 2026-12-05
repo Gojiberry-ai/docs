@@ -2032,7 +2032,7 @@
         ]
       },
       "patch": {
-        "description": "Update a source agent by ID. Only the fields sent are changed. `variables` replaces the whole signal list: to add or edit one signal, send the full list returned by `GET /v1/agent/{id}` with your change applied. Signal values follow the same per-type formats as `POST /v1/agent`.",
+        "description": "Update a source agent by ID. Only the fields sent are changed. `variables` replaces the whole signal list: to add or edit one signal, send the full list returned by `GET /v1/agent/{id}` with your change applied. Signal values follow the same per-type formats as `POST /v1/agent`. Resuming a paused agent (`\"paused\": false`) needs a free active agent slot: each account can run 2 active source agents, plus one per AI Agent add-on in the organization. Beyond the 2 included slots, a free add-on from the organization is assigned automatically; with none left, the request fails and nothing is changed.",
         "operationId": "AgentExternalController_update",
         "parameters": [
           {
@@ -2075,7 +2075,7 @@
             }
           },
           "400": {
-            "description": "Invalid payload (e.g. fewer than 4 variables)"
+            "description": "Invalid payload (e.g. fewer than 4 variables), or no free active agent slot to resume the agent (`errorCode: MAX_AGENTS_REACHED`)"
           },
           "404": {
             "description": "Agent not found"
@@ -2304,9 +2304,6 @@
               }
             }
           },
-          "403": {
-            "description": "Advanced qualification is not available for this account."
-          },
           "404": {
             "description": "Agent not found."
           }
@@ -2366,9 +2363,6 @@
           },
           "400": {
             "description": "A criterion or part of one was refused, or there are more than 2 or duplicates once split."
-          },
-          "403": {
-            "description": "Advanced qualification is not available for this account."
           },
           "404": {
             "description": "Agent not found."
@@ -2434,9 +2428,6 @@
           },
           "400": {
             "description": "contactIds is missing, not a list of integers, or longer than 100."
-          },
-          "403": {
-            "description": "Advanced qualification is not available for this account."
           },
           "404": {
             "description": "Agent not found."
@@ -2509,9 +2500,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "Advanced qualification is not available for this account."
           },
           "404": {
             "description": "Agent not found, criterion not among the agent's current criteria, contact not on the agent's list, or no resolved answer to override."
