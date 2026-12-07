@@ -4211,6 +4211,104 @@
         ]
       }
     },
+    "/v1/linkedin-seat": {
+      "get": {
+        "description": "Retrieve the LinkedIn seats (LinkedIn accounts added to Gojiberry) of the authenticated user. It is mainly used to get the `linkedinSeatId` of the LinkedIn scraping imports (`/v1/linkedin-import/...`): the import runs through that seat's LinkedIn session, so **pick a seat with `connected: true`**. A seat with `connected: false` has no LinkedIn session and its imports are refused (400) until it is reconnected in the app. Prefer a seat with `importRunning: false`: an API import answers 409 while another API import, or a 1st-degree connections import started in the app, runs on the seat. For the Sales Navigator import (POST /v1/linkedin-import/salesnav), the LinkedIn account also needs a Sales Navigator subscription: only `linkedinPremium` is known here, and Sales Navigator access is checked when the import starts (400 without it). The same IDs are the `linkedinSeatId` of a campaign or Full Cycle agent (POST /v1/full-cycle-agent). When impersonating with the x-impersonate-user-id header, the LinkedIn seats of the impersonated user are returned.",
+        "operationId": "LinkedinSeatExternalController_getLinkedinSeats",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of LinkedIn seats",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "number",
+                        "description": "LinkedIn seat ID (the `linkedinSeatId` of campaigns, Full Cycle agents and LinkedIn imports)"
+                      },
+                      "name": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Name of the seat"
+                      },
+                      "firstName": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "First name on the LinkedIn profile"
+                      },
+                      "lastName": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Last name on the LinkedIn profile"
+                      },
+                      "picture": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Picture of the LinkedIn profile"
+                      },
+                      "publicIdentifier": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Slug of the LinkedIn profile URL (linkedin.com/in/<publicIdentifier>)"
+                      },
+                      "connected": {
+                        "type": "boolean",
+                        "description": "Whether a LinkedIn session (cookie) is connected on the seat. Required to use the seat for a LinkedIn scraping import: a disconnected seat cannot run campaigns or imports until it is reconnected in the app."
+                      },
+                      "linkedinPremium": {
+                        "type": "boolean",
+                        "description": "Whether LinkedIn reports the account as a Premium subscriber (Premium or Sales Navigator). It does not prove Sales Navigator access, which POST /v1/linkedin-import/salesnav checks when it starts."
+                      },
+                      "importRunning": {
+                        "type": "boolean",
+                        "description": "Whether an import started through the API, or a 1st-degree connections import started in the app, is running on the seat: starting another API import on it answers 409. Other imports started in the app are not counted, so `false` does not guarantee the seat is idle."
+                      },
+                      "country": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Country of the seat (ISO 3166-1 alpha-2)"
+                      },
+                      "launchHour": {
+                        "type": "number",
+                        "description": "Hour of the day (0-23) at which the daily LinkedIn outreach starts"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Date at which the seat was created"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get all LinkedIn seats",
+        "tags": [
+          "LinkedIn Seat"
+        ]
+      }
+    },
     "/v1/excluded-contact": {
       "get": {
         "description": "Excluded contacts are people your agents must never import again. A contact is excluded when it is deleted (from the platform or with DELETE /v1/contact/{id}): its LinkedIn profile URL, LinkedIn member ID and email, when known, are kept in your excluded contacts. The Lead sources agents skip any lead matching one of them, and POST /v1/contact refuses to create it again (CONTACT_ALREADY_EXCLUDED). Use this route to find the exclusions of a person, then DELETE /v1/excluded-contact/{id} each of them to allow the person to be imported again. A person can be covered by several exclusions (for example one holding their profile URL and another their email), and stays blocked while any of them remains: pass every identifier you know (identifier, profileId, email) to find them all. When several filters are provided, an exclusion matching any of them is returned. Results are sorted from the most recent exclusion to the oldest.",
@@ -5855,7 +5953,7 @@
     },
     "/v1/linkedin-import/post": {
       "post": {
-        "description": "Imports the people who reacted to and/or commented a post into a list. Preview the post first with `POST /v1/linkedin-import/post/preview`. Your credit balance must cover 1 credit per 30 reactions and comments selected. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
+        "description": "Imports the people who reacted to and/or commented a post into a list, at no credit cost. Preview the post first with `POST /v1/linkedin-import/post/preview`. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
         "operationId": "LinkedinImportExternalController_importPost",
         "parameters": [
           {
@@ -5890,7 +5988,7 @@
             }
           },
           "400": {
-            "description": "Neither comments nor reactions selected, expired preview, not enough credits, or LinkedIn seat or session unusable"
+            "description": "Neither comments nor reactions selected, expired preview, or LinkedIn seat or session unusable"
           },
           "404": {
             "description": "List not found"
@@ -7592,7 +7690,7 @@
           },
           "linkedinSeatId": {
             "type": "number",
-            "description": "LinkedIn seat sending the LinkedIn steps. Required when the campaign contains any LinkedIn step; not allowed on email-only campaigns.",
+            "description": "LinkedIn seat sending the LinkedIn steps. Required when the campaign contains any LinkedIn step; not allowed on email-only campaigns. Use GET /v1/linkedin-seat to list your LinkedIn seats and their IDs.",
             "example": 1
           },
           "emailSeatIds": {
@@ -8520,7 +8618,7 @@
           },
           "linkedinSeatId": {
             "type": "number",
-            "description": "LinkedIn seat sending the LinkedIn steps. Required when the campaign contains any LinkedIn step; not allowed on email-only campaigns.",
+            "description": "LinkedIn seat sending the LinkedIn steps. Required when the campaign contains any LinkedIn step; not allowed on email-only campaigns. Use GET /v1/linkedin-seat to list your LinkedIn seats and their IDs.",
             "example": 1
           },
           "emailSeatIds": {
@@ -9173,7 +9271,7 @@
         "properties": {
           "linkedinSeatId": {
             "type": "number",
-            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import.",
+            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import. Use GET /v1/linkedin-seat to list them.",
             "example": 12
           },
           "listId": {
@@ -9325,7 +9423,7 @@
         "properties": {
           "linkedinSeatId": {
             "type": "number",
-            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import.",
+            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import. Use GET /v1/linkedin-seat to list them.",
             "example": 12
           },
           "campaignId": {
@@ -9360,7 +9458,7 @@
         "properties": {
           "linkedinSeatId": {
             "type": "number",
-            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import. The LinkedIn account needs a Sales Navigator subscription.",
+            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import. Use GET /v1/linkedin-seat to list them. The LinkedIn account needs a Sales Navigator subscription.",
             "example": 12
           },
           "listId": {
@@ -9391,7 +9489,7 @@
         "properties": {
           "linkedinSeatId": {
             "type": "number",
-            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import.",
+            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import. Use GET /v1/linkedin-seat to list them.",
             "example": 12
           },
           "listId": {

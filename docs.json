@@ -117,7 +117,8 @@
             "pages": [
               "api-reference/account/get-the-authenticated-user",
               "api-reference/account/permissions",
-              "api-reference/account/email-seats"
+              "api-reference/account/email-seats",
+              "api-reference/account/get-all-linkedin-seats"
             ]
           },
           {
