@@ -1186,7 +1186,8 @@
     },
     "/v1/campaign": {
       "post": {
-        "description": "Create a campaign with its steps, lead source lists and sending seats. A campaign is the **campaign agent** — the outreach half of a **Full Cycle agent**: create the list first (`POST /v1/list`), then the source agent that fills it with leads (`POST /v1/agent`), then this campaign to reach out to them. **At least one list (lead source) is required.** The campaign reaches out to the contacts of its lists; lists are typically filled by a source agent (the lead finder, see `POST /v1/agent`) or by importing contacts. If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts), a `linkedinSeatId` is required. If it contains email steps, at least one `emailSeatId` is required; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, and `delayAfterLastStep` must be at least 1 day (see the `steps` field for per-type fields and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default. **Once activated, the campaign starts the outreach automatically on a daily basis.** The launch hours can be configured in the LinkedIn seat settings. A campaign created active (the default) needs free campaign capacity, as when activating one with `PATCH /v1/campaign/{id}/status`: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and no campaign is created. Pass `active: false` to create it paused.",
+        "deprecated": true,
+        "description": "**Deprecated: use `POST /v1/full-cycle-agent`**, which creates the list, the source agent and this campaign in one call, so no source agent is left without its campaign. This endpoint still works.\n\nCreate a campaign with its steps, lead source lists and sending seats. A campaign is the **campaign agent** — the outreach half of a **Full Cycle agent**. To create a new agent, use `POST /v1/full-cycle-agent`, which creates the list, the source agent and this campaign together. Existing integrations calling this route pass the lists to reach out to in `listIds`. **At least one list (lead source) is required.** The campaign reaches out to the contacts of its lists; lists are typically filled by a source agent (the lead finder, see `POST /v1/agent`) or by importing contacts. If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts), a `linkedinSeatId` is required. If it contains email steps, at least one `emailSeatId` is required; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, and `delayAfterLastStep` must be at least 1 day (see the `steps` field for per-type fields and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default. **Once activated, the campaign starts the outreach automatically on a daily basis.** The launch hours can be configured in the LinkedIn seat settings. A campaign created active (the default) needs free campaign capacity, as when activating one with `PATCH /v1/campaign/{id}/status`: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and no campaign is created. Pass `active: false` to create it paused.",
         "operationId": "CampaignExternalController_create",
         "parameters": [
           {
@@ -1759,7 +1760,7 @@
     },
     "/v1/list": {
       "post": {
-        "description": "Create a new list for the authenticated user. The list is the link between a source agent (which imports the leads it finds into the list) and a campaign agent (which reaches out to the contacts of the list). Creating the list is the first step of setting up a **Full Cycle agent**: create the list, then the source agent (`POST /v1/agent`), then the campaign (`POST /v1/campaign`).",
+        "description": "Create a new list for the authenticated user. The list is the link between a source agent (which imports the leads it finds into the list) and a campaign agent (which reaches out to the contacts of the list). To set up a new agent, call `POST /v1/full-cycle-agent` instead: it creates the list together with the source agent and the campaign. Use this endpoint for lists you fill yourself, for example by importing contacts.",
         "operationId": "ListExternalController_create",
         "parameters": [
           {
@@ -1892,7 +1893,8 @@
     },
     "/v1/agent": {
       "post": {
-        "description": "Create a new source agent (the lead finder) for the authenticated user. **A list is mandatory: the agent imports the leads it sources into a list, so you must create a list first (`POST /v1/list`) and link it to the agent through the required `listId` field.** If the active agent limit is reached, the agent is still created but paused. A source agent only finds leads — it does no outreach. Without a campaign agent attached to the same list, it shows up as a **legacy agent** in the platform. Best practice is to follow up with `POST /v1/campaign` using the same list as lead source, forming a **Full Cycle agent** (list + source agent + campaign agent) that sources and reaches out to leads automatically.\n\n**Signals (`variables`)**: the agent finds leads through its signals. `variables` is optional, but when sent it must hold 4 to 15 signals, and an \"autopilot\" agent created without it is accepted but has nothing to run. Each signal is a `{ \"type\", \"value\" }` object, and **the `value` format depends on the `type`**: a quoted keyword of 1 to 3 words for `SEARCH_KEYWORD` (`\"\\\"cold email\\\"\"`), a LinkedIn company page URL for `COMPETITOR_PAGE_URL` (`https://www.linkedin.com/company/lemlist`), a LinkedIn profile URL for `INFLUENCER_PAGE_URL` (`https://www.linkedin.com/in/johndoe`), the literal `\"true\"` for event signals (`RECENTLY_CHANGED_JOB`, `HIRING`, ...), and a lowercase technology name for `TECHNOLOGY` (`hubspot`). `VISITED_PROFILE` and `YOUR_COMPANY_FOLLOWERS` also need `needsUserToken: true` and a `linkedinSeatId`. The API does not validate values: a malformed keyword, URL, or technology is saved anyway, and that signal then finds no leads or the wrong ones. The `value` field of the variable schema lists the exact format for every type.",
+        "deprecated": true,
+        "description": "**Deprecated: use `POST /v1/full-cycle-agent`**, which creates the list, the source agent and its campaign in one call, even for an agent without signals. In Gojiberry a source agent always comes with its campaign; this endpoint still works but creates a source agent alone.\n\nCreate a new source agent (the lead finder) for the authenticated user. **A list is mandatory: the agent imports the leads it sources into a list, so you must create a list first (`POST /v1/list`) and link it to the agent through the required `listId` field.** If the active agent limit is reached, the agent is still created but paused. A source agent only finds leads — it does no outreach. Without a campaign agent attached to the same list, it shows up as a **legacy agent** in the platform. To create a new agent, use `POST /v1/full-cycle-agent`, which creates the list, the source agent and its campaign together as a **Full Cycle agent** that sources and reaches out to leads automatically.\n\n**Signals (`variables`)**: the agent finds leads through its signals. `variables` is optional, but when sent it must hold 4 to 15 signals, and an \"autopilot\" agent created without it is accepted but has nothing to run. Each signal is a `{ \"type\", \"value\" }` object, and **the `value` format depends on the `type`**: a quoted keyword of 1 to 3 words for `SEARCH_KEYWORD` (`\"\\\"cold email\\\"\"`), a LinkedIn company page URL for `COMPETITOR_PAGE_URL` (`https://www.linkedin.com/company/lemlist`), a LinkedIn profile URL for `INFLUENCER_PAGE_URL` (`https://www.linkedin.com/in/johndoe`), the literal `\"true\"` for event signals (`RECENTLY_CHANGED_JOB`, `HIRING`, ...), and a lowercase technology name for `TECHNOLOGY` (`hubspot`). `VISITED_PROFILE` and `YOUR_COMPANY_FOLLOWERS` also need `needsUserToken: true` and a `linkedinSeatId`. The API does not validate values: a malformed keyword, URL, or technology is saved anyway, and that signal then finds no leads or the wrong ones. The `value` field of the variable schema lists the exact format for every type.",
         "operationId": "AgentExternalController_create",
         "parameters": [
           {
@@ -2513,6 +2515,165 @@
         "summary": "Set an Advanced qualification answer by hand on a source agent's lead",
         "tags": [
           "Lead source agents"
+        ]
+      }
+    },
+    "/v1/full-cycle-agent": {
+      "post": {
+        "description": "**This is the endpoint to call to create a new agent.** A Full Cycle agent is a **source agent** (the lead finder) and a **campaign** (the outreach) linked through a **list**: the source agent imports the leads it finds into the list, and the campaign reaches out to them. In Gojiberry, a source agent always comes with its campaign, so **call this endpoint even when the agent has no signal** (`agent.variables` omitted or empty): the list, the source agent and the campaign are all created in this one call. It replaces the deprecated `POST /v1/agent` and `POST /v1/campaign`, and you no longer need to create a list first.\n\nThe three resources are created in this order: the list, then the campaign, then the source agent, all named after `name`. **If any step fails, what was already created is deleted** and the error of the failed step is returned. This cleanup is best effort: if it fails too, check `GET /v1/list` and `GET /v1/campaign` for a record named after `name` before retrying. The response holds the three of them; **the campaign `id` is the ID of the Full Cycle agent**, used by `PATCH` and `DELETE /v1/full-cycle-agent/{id}`.\n\n**Source agent (`agent`).** If the active agent limit is reached, the agent is still created but paused. Signals (`variables`) are optional; when sent, send 4 to 15, or 4 to 14 for a `website-visitor` agent, whose website visitor signal is added automatically and takes one place. Each signal is a `{ \"type\", \"value\" }` object, and **the `value` format depends on the `type`**: a quoted keyword of 1 to 3 words for `SEARCH_KEYWORD` (`\"\\\"cold email\\\"\"`), a LinkedIn company page URL for `COMPETITOR_PAGE_URL` (`https://www.linkedin.com/company/lemlist`), a LinkedIn profile URL for `INFLUENCER_PAGE_URL` (`https://www.linkedin.com/in/johndoe`), the literal `\"true\"` for event signals (`RECENTLY_CHANGED_JOB`, `HIRING`, ...), and a lowercase technology name for `TECHNOLOGY` (`hubspot`). `VISITED_PROFILE` and `YOUR_COMPANY_FOLLOWERS` also need `needsUserToken: true` and a `linkedinSeatId`. The API does not validate values: a malformed keyword, URL, or technology is saved anyway, and that signal then finds no leads or the wrong ones. The `value` field of the variable schema lists the exact format for every type.\n\n**Campaign (`campaign`).** If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts), a `linkedinSeatId` is required. If it contains email steps, at least one email seat is required in `campaign.emailSeatIds`; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, and `delayAfterLastStep` must be at least 1 day (see the `steps` field for per-type fields and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default. **Once activated, the campaign starts the outreach automatically on a daily basis.** The launch hours can be configured in the LinkedIn seat settings. A campaign created active (the default) needs free campaign capacity: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and the list is deleted again. Pass `campaign.active: false` to create it paused.",
+        "operationId": "FullCycleAgentExternalController_create",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFullCycleAgentExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Full Cycle agent created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FullCycleAgentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload (e.g. 1 to 3 signals, invalid steps or seat configuration), or no free campaign capacity to create the campaign active"
+          },
+          "404": {
+            "description": "LinkedIn seat or email seat not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a Full Cycle agent",
+        "tags": [
+          "Full Cycle agents"
+        ]
+      }
+    },
+    "/v1/full-cycle-agent/{id}": {
+      "patch": {
+        "description": "Update a Full Cycle agent by ID (the ID of its campaign). **Only the fields sent are changed**: omit `agent` or `campaign` to leave that part as it is, and omit a field inside them to keep its value. `name` renames the list, the source agent and the campaign together.\n\n**Source agent (`agent`).** `variables` replaces the whole signal list: send every signal to keep, with your change applied. An empty array removes every signal; otherwise send 4 to 15, in the same per-type formats as on creation. Resuming a paused agent (`\"paused\": false`) needs a free active agent slot: each account can run 2 active source agents, plus one per AI Agent add-on in the organization; beyond them, a free add-on from the organization is assigned automatically, and with none left the request fails. If the campaign has no source agent, or several, sending `agent` fails with 400: update each source agent with `PATCH /v1/agent/{id}` instead.\n\n**Campaign (`campaign`).** `steps` must keep the same length and type order: only the message content and the same/AI mode can be edited. `isManual` turns review mode on or off. `active` activates or deactivates the campaign, with the same capacity rule as on creation.\n\nThe changes are applied in this order: the campaign fields, the source agent, the list name, and the campaign `active` status last, so a refused source agent change never starts the outreach. They are not applied all-or-nothing: if a later part fails, the earlier ones stay changed.",
+        "operationId": "FullCycleAgentExternalController_update",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFullCycleAgentExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Full Cycle agent updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FullCycleAgentResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload (e.g. 1 to 3 signals, changed step structure), no free slot to resume the agent or activate the campaign, or `agent` sent when the campaign has no single source agent"
+          },
+          "404": {
+            "description": "Full Cycle agent not found"
+          },
+          "409": {
+            "description": "The campaign steps were changed by another save while this update was applied: fetch the campaign and retry"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a Full Cycle agent",
+        "tags": [
+          "Full Cycle agents"
+        ]
+      },
+      "delete": {
+        "description": "Permanently delete a Full Cycle agent by ID (the ID of its campaign): its source agent stops sourcing and is deleted with its run logs, and its campaign is deleted, so no further steps are sent (messages and invitations already sent are not retracted). **Every source agent filling one of the campaign lists is deleted**, including one added to the campaign later (for example through a list attached with `PATCH /v1/campaign/{id}`), since a source agent cannot exist without its campaign. The list and the leads already imported are **kept**, and the leads' campaign progress is reset so they can be enrolled into another campaign. **Deletion cannot be undone** — to stop a Full Cycle agent temporarily, use `PATCH /v1/full-cycle-agent/{id}` with `{ \"agent\": { \"paused\": true }, \"campaign\": { \"active\": false } }` instead.",
+        "operationId": "FullCycleAgentExternalController_delete",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Full Cycle agent deleted"
+          },
+          "404": {
+            "description": "Full Cycle agent not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a Full Cycle agent",
+        "tags": [
+          "Full Cycle agents"
         ]
       }
     },
@@ -3901,7 +4062,7 @@
     },
     "/v1/email-seat": {
       "get": {
-        "description": "Retrieve the email seats (connected Gmail / Outlook / IMAP-SMTP mailboxes) of the authenticated user. The seat IDs can be used in the emailSeatIds field when creating a campaign with POST /v1/campaign. When impersonating with the x-impersonate-user-id header, the email seats of the impersonated user are returned.",
+        "description": "Retrieve the email seats (connected Gmail / Outlook / IMAP-SMTP mailboxes) of the authenticated user. The seat IDs can be used in the campaign.emailSeatIds field when creating a Full Cycle agent with POST /v1/full-cycle-agent. When impersonating with the x-impersonate-user-id header, the email seats of the impersonated user are returned.",
         "operationId": "EmailSeatExternalController_getEmailSeats",
         "parameters": [
           {
@@ -3926,7 +4087,7 @@
                     "properties": {
                       "id": {
                         "type": "number",
-                        "description": "Email seat ID (usable in the emailSeatIds field of POST /v1/campaign)"
+                        "description": "Email seat ID (usable in the campaign.emailSeatIds field of POST /v1/full-cycle-agent)"
                       },
                       "email": {
                         "type": "string",
@@ -5651,7 +5812,7 @@
   },
   "info": {
     "title": "Gojiberry AI - External API",
-    "description": "\n# Gojiberry AI External API\n\nThis API allows you to programmatically access your Gojiberry AI data and integrate it with your applications.\n\n## How it works\n\nGojiberry runs your outreach as a pipeline of three building blocks:\n\n1. **Source agent — the lead finder.** A source agent continuously sources leads matching your targeting criteria (job titles, industries, locations, signals, ...) and scores them with AI.\n2. **List — where the leads land.** Every source agent is linked to a list (`listId` is required when creating an agent): the leads it finds are imported as contacts into that list. Lists can also be filled by importing contacts yourself.\n3. **Campaign — the outreach.** A campaign uses one or more lists as its lead source (`listIds` is required when creating a campaign) and runs its steps (LinkedIn invitations, messages, emails, ...) on the contacts of those lists, sending through your LinkedIn and/or email seats. Once activated, the campaign runs the outreach automatically on a daily basis.\n\n**Terminology.** In the Gojiberry platform, an **Agent** is a *campaign agent* — the campaign that performs the outreach. A **source agent** is the lead finder that sources the leads. The two are linked through a **list**: the source agent imports the leads it finds into the list, and the campaign agent reaches out to the contacts of that list.\n\n**Best practice: create a Full Cycle agent.** Always create the three resources in this order — first the list, then the source agent that fills it, then the campaign that reaches out to it. Together, the list + source agent + campaign agent form a **Full Cycle agent**: leads are sourced and outreached automatically, end to end. If you create a source agent without a campaign agent, it shows up as a **legacy agent** in the platform: it only sources leads and does **no outreach**. So it's best practice to always create all three.\n\nA typical setup through the API:\n\n```text\nPOST /v1/list                  # 1. create the list\nPOST /v1/agent                 # 2. create the source agent (lead finder) linked to that list (listId)\nPOST /v1/campaign              # 3. create the campaign agent using that list as lead source (listIds)\nGET  /v1/campaign/{id}/logs    # 4. follow the outreach activity\n```\n\n## Authentication\n\nAll API requests require authentication using a Bearer token. To get your API key:\n\n1. **Log in to your Gojiberry AI account** at [https://app.gojiberry.ai](https://app.gojiberry.ai)\n2. **Navigate to Settings** → **API** section\n3. **Click \"Create API Key\"** to generate a new token\n4. **Copy the API key** when it's displayed (you won't be able to see it again)\n5. **Use the token** in your requests by adding the header: `Authorization: Bearer YOUR_API_KEY`\n\n## Impersonation (organization owners)\n\nIf your API key belongs to the **owner of an organization**, you can perform any API call on behalf of another member of your organization by adding the `x-impersonate-user-id` header with the member's user ID:\n\n```bash\n# Get the contacts of the organization member with user ID 123\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     -H \"x-impersonate-user-id: 123\" \\\n     https://ext.gojiberry.ai/v1/contact\n```\n\nWhen impersonating, the request behaves exactly as if it was made by that member: you read and write their data (contacts, campaigns, lists, unibox, etc.).\n\nRules:\n- Your API key must belong to the **organization owner**; other members cannot impersonate.\n- The impersonated user must belong to the **same organization** as the API key user.\n- Requests that don't meet these rules are rejected with a `401 Unauthorized`.\n\nTip: use `GET /v1/organization/members` to list the members of your organization and their user IDs, and `GET /v1/user/me` to verify which user the current request acts as.\n\n## Rate Limits\n\n- **100 requests per minute** per account. Short bursts above this are tolerated.\n- **100,000 requests per day** per account.\n- Limits are shared by all API keys and AI app (MCP) connections of the same user, including calls made on behalf of organization members with `x-impersonate-user-id`.\n- Requests over a limit return `429 Too Many Requests` with a `Retry-After` header (in seconds). Wait that long before retrying.\n- Some endpoints have their own lower limit, stated in their description.\n\n## Base URL\n- **Production**: `https://ext.gojiberry.ai`\n\n## Endpoints\n\n### Contacts\n- `GET /v1/contact` - Get all contacts with filtering and pagination\n- `GET /v1/contact/{id}` - Get a specific contact\n- `GET /v1/contact/health` - Health check endpoint\n\n## Example Usage\n\n```bash\n# Get all contacts\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact\n\n# Get contacts with filtering\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     \"https://ext.gojiberry.ai/v1/contact?search=john&agent=1&dateFrom=2024-01-01\"\n\n# Get a specific contact\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact/123\n```\n\n## Webhooks\n\nGojiberry can send HTTP POST notifications to your endpoints when leads are created, updated, or reply on LinkedIn or email.\n\n### How to Configure Webhooks\n\nYou can manage webhooks either:\n\n- **Programmatically via the API:** `GET /v1/webhook`, `POST /v1/webhook`, `PATCH /v1/webhook/{id}`, and `DELETE /v1/webhook/{id}` (supports HTTPS URLs and optional custom request headers such as `Authorization: Bearer <token>`), or\n- **In the Gojiberry app:** navigate to [https://app.gojiberry.ai/integrations](https://app.gojiberry.ai/integrations) and open the Webhooks integration.\n\nSupported events:\n- `on_lead_interested`: a lead's LinkedIn or email reply is classified as interested (AI sentiment analysis or manually marked interested in the Inbox)\n- `on_daily_recap`: weekday 8:00 AM (account timezone) structured daily recap (new leads, waiting replies, top leads; also available on demand via `GET /v1/daily-recap`)\n- `on_lead_created`: a new lead is processed (or sent manually from Contacts)\n- `on_lead_updated`: a lead's data or status changes\n- `on_lead_reply`: a lead replies on LinkedIn (real-time, requires LinkedIn Inbox activated)\n- `on_lead_email_reply`: a lead writes an email in a campaign thread (checked roughly every 30 minutes)\n\nEach webhook request includes `x-gojiberry-user-id` containing your user ID, plus any custom headers configured on that webhook.\n\n### Verifying Webhook Signatures (optional)\n\nYou can optionally configure a signing secret on your Webhook integration. When a secret is set, every webhook request also includes:\n\n- `x-gojiberry-timestamp`: the Unix timestamp (in seconds) at which the request was sent\n- `x-gojiberry-signature`: `sha256=` followed by the hex-encoded HMAC-SHA256 of `{timestamp}.{rawBody}` computed with your signing secret\n\nTo verify a request:\n\n1. Read the raw request body as a string (do not re-serialize parsed JSON).\n2. Concatenate the value of `x-gojiberry-timestamp`, a `.` character, and the raw body.\n3. Compute the HMAC-SHA256 of that string using your signing secret, hex-encoded, and prefix it with `sha256=`.\n4. Compare it to `x-gojiberry-signature` using a constant-time comparison.\n5. Reject requests whose timestamp is too old (we recommend a 5 minute tolerance) to prevent replay attacks.\n\nExample in Node.js:\n\n```js\nconst crypto = require('crypto');\n\nfunction verifyGojiberrySignature(rawBody, headers, secret) {\n  const timestamp = headers['x-gojiberry-timestamp'];\n  const signature = headers['x-gojiberry-signature'];\n  if (!timestamp || !signature) return false;\n  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + rawBody).digest('hex');\n  return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));\n}\n```\n\nIf no signing secret is configured, these headers are not sent.\n\n## Support\n\nFor API support, please contact us at [hello@gojiberry.ai](mailto:hello@gojiberry.ai)\n      ",
+    "description": "\n# Gojiberry AI External API\n\nThis API allows you to programmatically access your Gojiberry AI data and integrate it with your applications.\n\n## How it works\n\nGojiberry runs your outreach as a pipeline of three building blocks:\n\n1. **Source agent — the lead finder.** A source agent continuously sources leads matching your targeting criteria (job titles, industries, locations, signals, ...) and scores them with AI.\n2. **List — where the leads land.** Every source agent is linked to a list: the leads it finds are imported as contacts into that list. Lists can also be filled by importing contacts yourself.\n3. **Campaign — the outreach.** A campaign uses one or more lists as its lead source and runs its steps (LinkedIn invitations, messages, emails, ...) on the contacts of those lists, sending through your LinkedIn and/or email seats. Once activated, the campaign runs the outreach automatically on a daily basis.\n\n**Terminology.** In the Gojiberry platform, an **Agent** is a *campaign agent* — the campaign that performs the outreach. A **source agent** is the lead finder that sources the leads. The two are linked through a **list**: the source agent imports the leads it finds into the list, and the campaign agent reaches out to the contacts of that list.\n\n**Create agents with `POST /v1/full-cycle-agent`.** Together, the list + source agent + campaign agent form a **Full Cycle agent**: leads are sourced and outreached automatically, end to end. In Gojiberry a source agent always comes with its campaign, so `POST /v1/full-cycle-agent` creates all three in one call — **even when the agent has no signal yet**. If any part fails, what was already created is deleted (best effort: the error of the failed part is returned either way). The campaign ID is the ID of the Full Cycle agent: update it with `PATCH /v1/full-cycle-agent/{id}` (only the fields you send are changed) and delete it with `DELETE /v1/full-cycle-agent/{id}`. `POST /v1/agent` and `POST /v1/campaign` are deprecated: a source agent created alone shows up as a **legacy agent** in the platform, which only sources leads and does **no outreach**.\n\nA typical setup through the API:\n\n```text\nPOST  /v1/full-cycle-agent       # 1. create the list, the source agent and the campaign in one call\nGET   /v1/campaign/{id}/logs     # 2. follow the outreach activity (id: the campaign ID returned)\nPATCH /v1/full-cycle-agent/{id}  # 3. adjust the targeting, signals or messages later\n```\n\n## Authentication\n\nAll API requests require authentication using a Bearer token. To get your API key:\n\n1. **Log in to your Gojiberry AI account** at [https://app.gojiberry.ai](https://app.gojiberry.ai)\n2. **Navigate to Settings** → **API** section\n3. **Click \"Create API Key\"** to generate a new token\n4. **Copy the API key** when it's displayed (you won't be able to see it again)\n5. **Use the token** in your requests by adding the header: `Authorization: Bearer YOUR_API_KEY`\n\n## Impersonation (organization owners)\n\nIf your API key belongs to the **owner of an organization**, you can perform any API call on behalf of another member of your organization by adding the `x-impersonate-user-id` header with the member's user ID:\n\n```bash\n# Get the contacts of the organization member with user ID 123\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     -H \"x-impersonate-user-id: 123\" \\\n     https://ext.gojiberry.ai/v1/contact\n```\n\nWhen impersonating, the request behaves exactly as if it was made by that member: you read and write their data (contacts, campaigns, lists, unibox, etc.).\n\nRules:\n- Your API key must belong to the **organization owner**; other members cannot impersonate.\n- The impersonated user must belong to the **same organization** as the API key user.\n- Requests that don't meet these rules are rejected with a `401 Unauthorized`.\n\nTip: use `GET /v1/organization/members` to list the members of your organization and their user IDs, and `GET /v1/user/me` to verify which user the current request acts as.\n\n## Rate Limits\n\n- **100 requests per minute** per account. Short bursts above this are tolerated.\n- **100,000 requests per day** per account.\n- Limits are shared by all API keys and AI app (MCP) connections of the same user, including calls made on behalf of organization members with `x-impersonate-user-id`.\n- Requests over a limit return `429 Too Many Requests` with a `Retry-After` header (in seconds). Wait that long before retrying.\n- Some endpoints have their own lower limit, stated in their description.\n\n## Base URL\n- **Production**: `https://ext.gojiberry.ai`\n\n## Endpoints\n\n### Contacts\n- `GET /v1/contact` - Get all contacts with filtering and pagination\n- `GET /v1/contact/{id}` - Get a specific contact\n- `GET /v1/contact/health` - Health check endpoint\n\n## Example Usage\n\n```bash\n# Get all contacts\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact\n\n# Get contacts with filtering\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     \"https://ext.gojiberry.ai/v1/contact?search=john&agent=1&dateFrom=2024-01-01\"\n\n# Get a specific contact\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact/123\n```\n\n## Webhooks\n\nGojiberry can send HTTP POST notifications to your endpoints when leads are created, updated, or reply on LinkedIn or email.\n\n### How to Configure Webhooks\n\nYou can manage webhooks either:\n\n- **Programmatically via the API:** `GET /v1/webhook`, `POST /v1/webhook`, `PATCH /v1/webhook/{id}`, and `DELETE /v1/webhook/{id}` (supports HTTPS URLs and optional custom request headers such as `Authorization: Bearer <token>`), or\n- **In the Gojiberry app:** navigate to [https://app.gojiberry.ai/integrations](https://app.gojiberry.ai/integrations) and open the Webhooks integration.\n\nSupported events:\n- `on_lead_interested`: a lead's LinkedIn or email reply is classified as interested (AI sentiment analysis or manually marked interested in the Inbox)\n- `on_daily_recap`: weekday 8:00 AM (account timezone) structured daily recap (new leads, waiting replies, top leads; also available on demand via `GET /v1/daily-recap`)\n- `on_lead_created`: a new lead is processed (or sent manually from Contacts)\n- `on_lead_updated`: a lead's data or status changes\n- `on_lead_reply`: a lead replies on LinkedIn (real-time, requires LinkedIn Inbox activated)\n- `on_lead_email_reply`: a lead writes an email in a campaign thread (checked roughly every 30 minutes)\n\nEach webhook request includes `x-gojiberry-user-id` containing your user ID, plus any custom headers configured on that webhook.\n\n### Verifying Webhook Signatures (optional)\n\nYou can optionally configure a signing secret on your Webhook integration. When a secret is set, every webhook request also includes:\n\n- `x-gojiberry-timestamp`: the Unix timestamp (in seconds) at which the request was sent\n- `x-gojiberry-signature`: `sha256=` followed by the hex-encoded HMAC-SHA256 of `{timestamp}.{rawBody}` computed with your signing secret\n\nTo verify a request:\n\n1. Read the raw request body as a string (do not re-serialize parsed JSON).\n2. Concatenate the value of `x-gojiberry-timestamp`, a `.` character, and the raw body.\n3. Compute the HMAC-SHA256 of that string using your signing secret, hex-encoded, and prefix it with `sha256=`.\n4. Compare it to `x-gojiberry-signature` using a constant-time comparison.\n5. Reject requests whose timestamp is too old (we recommend a 5 minute tolerance) to prevent replay attacks.\n\nExample in Node.js:\n\n```js\nconst crypto = require('crypto');\n\nfunction verifyGojiberrySignature(rawBody, headers, secret) {\n  const timestamp = headers['x-gojiberry-timestamp'];\n  const signature = headers['x-gojiberry-signature'];\n  if (!timestamp || !signature) return false;\n  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + rawBody).digest('hex');\n  return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));\n}\n```\n\nIf no signing secret is configured, these headers are not sent.\n\n## Support\n\nFor API support, please contact us at [hello@gojiberry.ai](mailto:hello@gojiberry.ai)\n      ",
     "version": "1.0",
     "contact": {}
   },
@@ -7111,7 +7272,7 @@
             ]
           },
           "variables": {
-            "description": "The agent's signals. **Replaces the whole list**: send every signal to keep, not only new or changed ones. Between 4 and 15 variables, with the same per-type `value` formats as `POST /v1/agent`. LOOKALIKE and JOB_SEARCH variables are refused.",
+            "description": "The agent's signals. **Replaces the whole list**: send every signal to keep, not only new or changed ones. Between 4 and 15 variables, with the same per-type `value` formats as `POST /v1/full-cycle-agent`. LOOKALIKE and JOB_SEARCH variables are refused.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AgentVariableV2Dto"
@@ -7399,6 +7560,450 @@
           "criterion",
           "result"
         ]
+      },
+      "FullCycleAgentSourceExternalDto": {
+        "type": "object",
+        "properties": {
+          "targetJobTitles": {
+            "description": "Target job titles to search for",
+            "example": [
+              "CTO",
+              "VP of Engineering"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetIndustries": {
+            "description": "Target industries to search in",
+            "example": [
+              "Computer Software"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetCompanySizes": {
+            "type": "array",
+            "description": "Target company sizes",
+            "example": [
+              "11-50",
+              "51-200"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "2-10",
+                "11-50",
+                "51-200",
+                "201-500",
+                "501-1000",
+                "1001-5000",
+                "5001-10000",
+                "10001+"
+              ]
+            }
+          },
+          "targetLocations": {
+            "description": "Target locations to search in",
+            "example": [
+              "France",
+              "Germany"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetCompanyTypes": {
+            "type": "array",
+            "description": "Target company types",
+            "example": [
+              "Private Company",
+              "Startup"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "All company types",
+                "Private Company",
+                "Public Company",
+                "Startup",
+                "Non-profit",
+                "Government",
+                "Educational Institution",
+                "Other"
+              ]
+            }
+          },
+          "agentType": {
+            "type": "string",
+            "description": "Type of agent: \"autopilot\" (default), \"lookalike\" or \"website-visitor\".",
+            "enum": [
+              "autopilot",
+              "lookalike",
+              "website-visitor"
+            ],
+            "default": "autopilot"
+          },
+          "ignoredCompanies": {
+            "description": "Companies to ignore in search results",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mandatoryKeywords": {
+            "description": "Keywords that must be present in the profile",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludeServiceProviders": {
+            "type": "boolean",
+            "description": "Exclude service providers from results"
+          },
+          "skipIcpFilter": {
+            "type": "boolean",
+            "description": "Skip ICP (Ideal Customer Profile) filter"
+          },
+          "includeOpenToWorkProfiles": {
+            "type": "boolean",
+            "description": "Include open-to-work profiles in results"
+          },
+          "leadWaterfall": {
+            "type": "boolean",
+            "description": "Enable smart lead finder mode, usually true"
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Create the agent paused. Note: the agent is also created paused when the active agent limit is reached."
+          },
+          "minLeadScore": {
+            "type": "number",
+            "description": "Minimum lead score threshold (0–1) - Usually 0.6 or 0.8"
+          },
+          "maxCreditUsage": {
+            "type": "number",
+            "description": "Max number of credits per month (website visitor agent only)"
+          },
+          "variables": {
+            "description": "The signals the source agent tracks to find leads. Each variable is one signal: one keyword, one LinkedIn URL, one event, or one technology. **Optional: an agent with no signal is still created with this endpoint** (omit the field or send an empty array). When sent with at least one signal, send between 4 and 15 variables, or 4 to 14 for \"website-visitor\" agents, whose website visitor signal is added automatically and takes one place. Not allowed for \"lookalike\" agents. Each variable needs a `type` and a `value` whose format depends on the type. See `value` for every type: quoted keyword, LinkedIn page URL, `\"true\"` for event signals, or lowercase technology name. **Values are not validated: a malformed keyword, URL, or technology is saved anyway, and that signal then finds no leads or the wrong ones.** LOOKALIKE variables are refused, and JOB_SEARCH variables are refused for now.",
+            "example": [
+              {
+                "type": "SEARCH_KEYWORD",
+                "value": "\"cold email\""
+              },
+              {
+                "type": "COMPETITOR_PAGE_URL",
+                "value": "https://www.linkedin.com/company/lemlist"
+              },
+              {
+                "type": "RECENTLY_CHANGED_JOB",
+                "value": "true"
+              },
+              {
+                "type": "TECHNOLOGY",
+                "value": "hubspot"
+              }
+            ],
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentVariableV2Dto"
+            }
+          }
+        },
+        "required": [
+          "targetJobTitles",
+          "targetIndustries",
+          "targetCompanySizes",
+          "targetLocations",
+          "targetCompanyTypes"
+        ]
+      },
+      "FullCycleAgentCampaignExternalDto": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "description": "Campaign steps, executed in order. Valid types: invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, email. Ordering rules: at most one Connection Request step (invitation or invitationNote); an invitation cannot come after a message or voiceMessage step. Common fields: delayAfterLastStep in days (integer >= 1, default 2). stepNumber is assigned automatically from the array order and unknown fields are ignored. message and email steps take a messageMode: 'ai' (content is generated by AI for each contact, the default when no content is provided) or 'same' (the provided content is sent as-is, supports the [FirstName], [LastName], [Company], [JobTitle], [SenderFirstName], [SenderName], [SenderFullName] and [SenderCompany] variables; an empty value removes the tag). In 'same' mode, message is required (max 1900 chars for LinkedIn messages) and email steps also require subject. invitationNote requires note (max 180 chars, 280 with a Sales Navigator seat); voiceMessage requires url to the audio file; likePosts accepts numberOfPosts (1-3, default 1); visitProfile and invitation need no extra fields.",
+            "items": {
+              "type": "object"
+            },
+            "example": [
+              {
+                "type": "invitationNote",
+                "note": "Hi [FirstName], let’s connect!",
+                "delayAfterLastStep": 1
+              },
+              {
+                "type": "message",
+                "messageMode": "ai",
+                "delayAfterLastStep": 2
+              },
+              {
+                "type": "email",
+                "subject": "Quick question",
+                "message": "Hi [FirstName], ...",
+                "delayAfterLastStep": 3
+              }
+            ]
+          },
+          "linkedinSeatId": {
+            "type": "number",
+            "description": "LinkedIn seat sending the LinkedIn steps. Required when the campaign contains any LinkedIn step; not allowed on email-only campaigns.",
+            "example": 1
+          },
+          "emailSeatIds": {
+            "description": "Email seats sending the email steps. Required when the campaign contains email steps. Multiple seats (up to 100) are only allowed on email-only campaigns. Use GET /v1/email-seat to list your email seats and their IDs.",
+            "example": [
+              1
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether the campaign starts active. Once active, the campaign starts the outreach automatically on a daily basis; the launch hours can be configured in the LinkedIn seat settings. Starting active needs free campaign capacity, otherwise the creation fails with 400.",
+            "example": true,
+            "default": true
+          },
+          "language": {
+            "type": "string",
+            "description": "Campaign language",
+            "example": "en-US"
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      },
+      "CreateFullCycleAgentExternalDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the Full Cycle agent, given to its list, source agent and campaign so they show up together in the platform",
+            "example": "SaaS CTOs - Europe"
+          },
+          "agent": {
+            "description": "The source agent (the lead finder): who to target and which signals to track.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FullCycleAgentSourceExternalDto"
+              }
+            ]
+          },
+          "campaign": {
+            "description": "The campaign (the outreach): its steps and the seats sending them.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FullCycleAgentCampaignExternalDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "agent",
+          "campaign"
+        ]
+      },
+      "FullCycleAgentResponseDto": {
+        "type": "object",
+        "properties": {
+          "campaign": {
+            "description": "The campaign. Its `id` is the ID of the Full Cycle agent, used by `PATCH` and `DELETE /v1/full-cycle-agent/{id}`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Campaign"
+              }
+            ]
+          },
+          "agent": {
+            "description": "The source agent feeding the campaign. Null when the campaign has no source agent, or several.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Agent"
+              }
+            ]
+          },
+          "list": {
+            "description": "The list linking them: the source agent imports its leads into it and the campaign reaches out to its contacts. Null when it can't be told apart.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/List"
+              }
+            ]
+          }
+        },
+        "required": [
+          "campaign",
+          "agent",
+          "list"
+        ]
+      },
+      "UpdateFullCycleAgentSourceExternalDto": {
+        "type": "object",
+        "properties": {
+          "targetJobTitles": {
+            "description": "Target job titles to search for",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetIndustries": {
+            "description": "Target industries to search in",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetCompanySizes": {
+            "description": "Target company sizes",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetLocations": {
+            "description": "Target locations to search in",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetCompanyTypes": {
+            "description": "Target company types",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "additionalCriteria": {
+            "type": "string",
+            "description": "Additional search criteria or instructions",
+            "deprecated": true,
+            "maxLength": 200
+          },
+          "agentType": {
+            "type": "string",
+            "description": "Type of agent, only \"autopilot\" is accepted",
+            "enum": [
+              "autopilot"
+            ]
+          },
+          "ignoredCompanies": {
+            "description": "Companies to ignore in search results",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mandatoryKeywords": {
+            "description": "Keywords that must be present in the profile",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludeServiceProviders": {
+            "type": "boolean",
+            "description": "Exclude service providers from results"
+          },
+          "skipIcpFilter": {
+            "type": "boolean",
+            "description": "Skip ICP (Ideal Customer Profile) filter"
+          },
+          "includeOpenToWorkProfiles": {
+            "type": "boolean",
+            "description": "Include open-to-work profiles in results"
+          },
+          "leadWaterfall": {
+            "type": "boolean",
+            "description": "Enable lead waterfall mode"
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "Whether the agent is paused"
+          },
+          "minLeadScore": {
+            "type": "number",
+            "description": "Minimum lead score threshold (0–1)"
+          },
+          "scriptInstalled": {
+            "type": "boolean",
+            "description": "Whether the visitor tracking script is installed on the website (website-visitor agents)"
+          },
+          "maxCreditUsage": {
+            "type": "number",
+            "description": "Max number of credits per month"
+          },
+          "variables": {
+            "description": "The source agent's signals. **Replaces the whole list**: send every signal to keep, not only new or changed ones. An empty array removes every signal; otherwise send between 4 and 15 variables, with the same per-type `value` formats as on creation. LOOKALIKE and JOB_SEARCH variables are refused.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentVariableV2Dto"
+            }
+          }
+        }
+      },
+      "UpdateFullCycleAgentCampaignExternalDto": {
+        "type": "object",
+        "properties": {
+          "isManual": {
+            "type": "boolean",
+            "description": "Review mode. true: every new lead waits in a review queue and is not contacted until a user accepts it. false: the campaign picks up new leads and contacts them without review. To list the leads waiting for review, take the campaign lists (GET /v1/list, lists whose campaignId is this campaign) and call GET /v1/contact?listId={listId}&review=to_review for each. Approve a lead with POST /v1/contact/{id}/approve; reject it with POST /v1/contact/{id}/reject. Switching to false lets the campaign pick up the leads still waiting for review, without review; rejected leads stay out. Switching to true sends the leads the campaign has not picked up yet to the review queue; leads already accepted keep going.",
+            "example": true
+          },
+          "steps": {
+            "type": "array",
+            "description": "Campaign steps. Must have the same length and step type order as the existing campaign; only message and messageMode are updated.",
+            "items": {
+              "type": "object"
+            }
+          },
+          "active": {
+            "type": "boolean",
+            "description": "`true` to activate the campaign, `false` to deactivate it. Activating needs free campaign capacity: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on; a free add-on from the organization is assigned automatically, otherwise the request fails with 400."
+          }
+        }
+      },
+      "UpdateFullCycleAgentExternalDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New name, given to the list, the source agent and the campaign",
+            "example": "SaaS CTOs - Europe"
+          },
+          "agent": {
+            "description": "Source agent fields to change. Only the fields sent are changed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateFullCycleAgentSourceExternalDto"
+              }
+            ]
+          },
+          "campaign": {
+            "description": "Campaign fields to change. Only the fields sent are changed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateFullCycleAgentCampaignExternalDto"
+              }
+            ]
+          }
+        }
       },
       "Unibox2Thread": {
         "type": "object",

@@ -164,6 +164,14 @@
               "api-reference/webhooks/update-a-webhook",
               "api-reference/webhooks/delete-a-webhook"
             ]
+          },
+          {
+            "group": "Full Cycle agents",
+            "pages": [
+              "api-reference/full-cycle-agents/create-a-full-cycle-agent",
+              "api-reference/full-cycle-agents/update-a-full-cycle-agent",
+              "api-reference/full-cycle-agents/delete-a-full-cycle-agent"
+            ]
           }
         ]
       },
