@@ -172,6 +172,31 @@
               "api-reference/full-cycle-agents/update-a-full-cycle-agent",
               "api-reference/full-cycle-agents/delete-a-full-cycle-agent"
             ]
+          },
+          {
+            "group": "LinkedIn imports",
+            "pages": [
+              "api-reference/linkedin-imports/preview-a-linkedin-post",
+              "api-reference/linkedin-imports/import-the-people-who-engaged-with-a-linkedin-post",
+              "api-reference/linkedin-imports/look-up-a-linkedin-company-page",
+              "api-reference/linkedin-imports/suggest-departments-for-an-icp-filtered-followers-import",
+              "api-reference/linkedin-imports/price-an-icp-filtered-followers-import",
+              "api-reference/linkedin-imports/import-the-followers-of-a-linkedin-company-page",
+              "api-reference/linkedin-imports/list-the-running-company-followers-imports",
+              "api-reference/linkedin-imports/import-your-1st-degree-linkedin-connections",
+              "api-reference/linkedin-imports/check-whether-an-import-is-running-on-a-linkedin-seat",
+              "api-reference/linkedin-imports/import-the-results-of-a-sales-navigator-search",
+              "api-reference/linkedin-imports/import-the-results-of-a-linkedin-search",
+              "api-reference/linkedin-imports/import-your-linkedin-profile-visitors",
+              "api-reference/linkedin-imports/import-one-linkedin-profile"
+            ]
+          },
+          {
+            "group": "Enrichment",
+            "pages": [
+              "api-reference/enrichment/find-the-email-of-a-linkedin-profile",
+              "api-reference/enrichment/find-the-mobile-phone-of-a-linkedin-profile"
+            ]
           }
         ]
       },

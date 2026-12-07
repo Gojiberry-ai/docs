@@ -2520,7 +2520,7 @@
     },
     "/v1/full-cycle-agent": {
       "post": {
-        "description": "**This is the endpoint to call to create a new agent.** A Full Cycle agent is a **source agent** (the lead finder) and a **campaign** (the outreach) linked through a **list**: the source agent imports the leads it finds into the list, and the campaign reaches out to them. In Gojiberry, a source agent always comes with its campaign, so **call this endpoint even when the agent has no signal** (`agent.variables` omitted or empty): the list, the source agent and the campaign are all created in this one call. It replaces the deprecated `POST /v1/agent` and `POST /v1/campaign`, and you no longer need to create a list first.\n\nThe three resources are created in this order: the list, then the campaign, then the source agent, all named after `name`. **If any step fails, what was already created is deleted** and the error of the failed step is returned. This cleanup is best effort: if it fails too, check `GET /v1/list` and `GET /v1/campaign` for a record named after `name` before retrying. The response holds the three of them; **the campaign `id` is the ID of the Full Cycle agent**, used by `PATCH` and `DELETE /v1/full-cycle-agent/{id}`.\n\n**Source agent (`agent`).** If the active agent limit is reached, the agent is still created but paused. Signals (`variables`) are optional; when sent, send 4 to 15, or 4 to 14 for a `website-visitor` agent, whose website visitor signal is added automatically and takes one place. Each signal is a `{ \"type\", \"value\" }` object, and **the `value` format depends on the `type`**: a quoted keyword of 1 to 3 words for `SEARCH_KEYWORD` (`\"\\\"cold email\\\"\"`), a LinkedIn company page URL for `COMPETITOR_PAGE_URL` (`https://www.linkedin.com/company/lemlist`), a LinkedIn profile URL for `INFLUENCER_PAGE_URL` (`https://www.linkedin.com/in/johndoe`), the literal `\"true\"` for event signals (`RECENTLY_CHANGED_JOB`, `HIRING`, ...), and a lowercase technology name for `TECHNOLOGY` (`hubspot`). `VISITED_PROFILE` and `YOUR_COMPANY_FOLLOWERS` also need `needsUserToken: true` and a `linkedinSeatId`. The API does not validate values: a malformed keyword, URL, or technology is saved anyway, and that signal then finds no leads or the wrong ones. The `value` field of the variable schema lists the exact format for every type.\n\n**Campaign (`campaign`).** If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts), a `linkedinSeatId` is required. If it contains email steps, at least one email seat is required in `campaign.emailSeatIds`; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, and `delayAfterLastStep` must be at least 1 day (see the `steps` field for per-type fields and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default. **Once activated, the campaign starts the outreach automatically on a daily basis.** The launch hours can be configured in the LinkedIn seat settings. A campaign created active (the default) needs free campaign capacity: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and the list is deleted again. Pass `campaign.active: false` to create it paused.",
+        "description": "**This is the endpoint to call to create a new agent.** A Full Cycle agent is a **source agent** (the lead finder) and a **campaign** (the outreach) linked through a **list**: the source agent imports the leads it finds into the list, and the campaign reaches out to them. In Gojiberry, a source agent always comes with its campaign, so **call this endpoint even when the agent has no signal** (`agent.variables` omitted or empty): the list, the source agent and the campaign are all created in this one call. It replaces the deprecated `POST /v1/agent` and `POST /v1/campaign`, and you no longer need to create a list first.\n\nThe three resources are created in this order: the list, then the campaign, then the source agent, all named after `name`. **If any step fails, what was already created is deleted** and the error of the failed step is returned. This cleanup is best effort: if it fails too, check `GET /v1/list` and `GET /v1/campaign` for a record named after `name` before retrying. The response holds the three of them; **the campaign `id` is the ID of the Full Cycle agent**, used by `PATCH` and `DELETE /v1/full-cycle-agent/{id}`.\n\n**The lead sourcing is optional: bring your own leads with `agent: false`.** The source agent is then created with no targeting, no signal and the smart lead finder off, so it never adds leads by itself. **You import the leads into the list yourself**, using `list.id` from the response: create contacts with `POST /v1/contact` (with `listId`), add existing contacts with `POST /v1/contact/list/{listId}/contacts`, or import them from LinkedIn with the `POST /v1/linkedin-import/...` routes (post engagers, company followers, 1st-degree connections, Sales Navigator or LinkedIn searches, profile visitors, single profiles). The campaign reaches out to every lead added to the list. The same applies to an `agent` object sent with no targeting and no signal: the smart lead finder is turned off, since it would otherwise fill the campaign with random people.\n\n**Source agent (`agent`).** If the active agent limit is reached, the agent is still created but paused. Signals (`variables`) are optional; when sent, send 4 to 15, or 4 to 14 for a `website-visitor` agent, whose website visitor signal is added automatically and takes one place. Each signal is a `{ \"type\", \"value\" }` object, and **the `value` format depends on the `type`**: a quoted keyword of 1 to 3 words for `SEARCH_KEYWORD` (`\"\\\"cold email\\\"\"`), a LinkedIn company page URL for `COMPETITOR_PAGE_URL` (`https://www.linkedin.com/company/lemlist`), a LinkedIn profile URL for `INFLUENCER_PAGE_URL` (`https://www.linkedin.com/in/johndoe`), the literal `\"true\"` for event signals (`RECENTLY_CHANGED_JOB`, `HIRING`, ...), and a lowercase technology name for `TECHNOLOGY` (`hubspot`). `VISITED_PROFILE` and `YOUR_COMPANY_FOLLOWERS` also need `needsUserToken: true` and a `linkedinSeatId`. The API does not validate values: a malformed keyword, URL, or technology is saved anyway, and that signal then finds no leads or the wrong ones. The `value` field of the variable schema lists the exact format for every type.\n\n**Campaign (`campaign`).** If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts), a `linkedinSeatId` is required. If it contains email steps, at least one email seat is required in `campaign.emailSeatIds`; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, and `delayAfterLastStep` must be at least 1 day (see the `steps` field for per-type fields and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default. **Once activated, the campaign starts the outreach automatically on a daily basis.** The launch hours can be configured in the LinkedIn seat settings. A campaign created active (the default) needs free campaign capacity: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and the list is deleted again. Pass `campaign.active: false` to create it paused.",
         "operationId": "FullCycleAgentExternalController_create",
         "parameters": [
           {
@@ -5808,11 +5808,777 @@
           "Webhooks"
         ]
       }
+    },
+    "/v1/linkedin-import/post/preview": {
+      "post": {
+        "description": "Returns the author, the number of reactions and comments, and the `activityUrn` and `importQuoteToken` that `POST /v1/linkedin-import/post` needs. Rate limited to 4 requests per minute.",
+        "operationId": "LinkedinImportExternalController_previewPost",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetLinkedinPostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Post preview"
+          },
+          "400": {
+            "description": "Not a LinkedIn post URL, or the post cannot be read"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Preview a LinkedIn post",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/post": {
+      "post": {
+        "description": "Imports the people who reacted to and/or commented a post into a list. Preview the post first with `POST /v1/linkedin-import/post/preview`. Your credit balance must cover 1 credit per 30 reactions and comments selected. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
+        "operationId": "LinkedinImportExternalController_importPost",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLinkedinPostLeadsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Import accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedinImportAcceptedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Neither comments nor reactions selected, expired preview, not enough credits, or LinkedIn seat or session unusable"
+          },
+          "404": {
+            "description": "List not found"
+          },
+          "409": {
+            "description": "Another import is already running on this LinkedIn seat"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import the people who engaged with a LinkedIn post",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/company": {
+      "post": {
+        "description": "Returns the name, follower count and the followers you already imported from this page (they are skipped and never charged again). Rate limited to 10 requests per minute.",
+        "operationId": "LinkedinImportExternalController_getCompany",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetLinkedinCompanyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Company page"
+          },
+          "400": {
+            "description": "Not a LinkedIn company page URL, or the page cannot be read"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Look up a LinkedIn company page",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/company-followers/suggested-departments": {
+      "post": {
+        "description": "Returns the department IDs the source agent's job titles point at. Followers are filtered by department, not by job title: pass these IDs as `departments` to the quote and the import. Rate limited to 10 requests per minute.",
+        "operationId": "LinkedinImportExternalController_suggestDepartments",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestLinkedinCompanyFollowersDepartmentsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Suggested department IDs"
+          },
+          "404": {
+            "description": "Agent not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Suggest departments for an ICP-filtered followers import",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/company-followers/quote": {
+      "post": {
+        "description": "Counts the followers of a company page matching a source agent's ICP and the departments, and returns the credits the import will charge, without charging anything. It can take a few tens of seconds. Rate limited to 6 requests per minute.",
+        "operationId": "LinkedinImportExternalController_quoteCompanyFollowers",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteLinkedinCompanyFollowersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quote"
+          },
+          "400": {
+            "description": "The ICP has nothing the follower filter can use"
+          },
+          "404": {
+            "description": "Agent not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Price an ICP-filtered followers import",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/company-followers": {
+      "post": {
+        "description": "Imports the followers of a company page into a list. **Charges 1 credit per 5 followers when the import is accepted**: all the followers requested, or with `agentId` only the followers matching its ICP (price them first with the quote route). Followers you already imported from this page are skipped. Uses no LinkedIn seat. Only one import per company page runs at a time in your workspace (409 otherwise). Followers are delivered in the background: you receive an email once the import is complete, and `GET /v1/linkedin-import/company-followers/running` lists the imports still running. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
+        "operationId": "LinkedinImportExternalController_importCompanyFollowers",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLinkedinCompanyFollowersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Import accepted and charged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedinImportAcceptedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid follower count for this page, nothing matching the ICP, or not enough credits"
+          },
+          "404": {
+            "description": "List or agent not found"
+          },
+          "409": {
+            "description": "An import of the followers of this page is already running in your workspace"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import the followers of a LinkedIn company page",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/company-followers/running": {
+      "get": {
+        "description": "The company followers imports of your workspace still running. Rate limited to 60 requests per minute.",
+        "operationId": "LinkedinImportExternalController_getRunningCompanyFollowersImports",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Running imports"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the running company followers imports",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/connections": {
+      "post": {
+        "description": "Imports the connections of a LinkedIn seat into a list named \"<sender> - 1st Network - <date>\" (one per seat and day; its ID is `listId` in the response). Pass `campaignId` to attach that list to a campaign, which then reaches out to the connections. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. `GET /v1/linkedin-import/connections/{linkedinSeatId}/status` tells whether an import is running on the seat. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
+        "operationId": "LinkedinImportExternalController_importConnections",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLinkedinConnectionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Import accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedinImportAcceptedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "LinkedIn seat or session unusable, scoring agent not found, or the campaign uses another LinkedIn seat"
+          },
+          "404": {
+            "description": "Campaign not found"
+          },
+          "409": {
+            "description": "Another import is already running on this LinkedIn seat"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import your 1st-degree LinkedIn connections",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/connections/{linkedinSeatId}/status": {
+      "get": {
+        "description": "`running` is true while an import started through the API (connections, post, search, Sales Navigator or profile visitors), or a connections import started in the app, runs on the seat. Rate limited to 60 requests per minute.",
+        "operationId": "LinkedinImportExternalController_getSeatImportStatus",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "linkedinSeatId",
+            "required": true,
+            "in": "path",
+            "description": "ID of your LinkedIn seat",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Import status"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check whether an import is running on a LinkedIn seat",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/salesnav": {
+      "post": {
+        "description": "Imports the leads of a Sales Navigator lead search into a list. The LinkedIn account of the seat needs a Sales Navigator subscription. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
+        "operationId": "LinkedinImportExternalController_importSalesNav",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLinkedinSalesNavLeadsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Import accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedinImportAcceptedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid Sales Navigator URL, no Sales Navigator access, or LinkedIn seat or session unusable"
+          },
+          "404": {
+            "description": "List not found"
+          },
+          "409": {
+            "description": "Another import is already running on this LinkedIn seat"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import the results of a Sales Navigator search",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/search": {
+      "post": {
+        "description": "Imports the people of a LinkedIn people search into a list. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
+        "operationId": "LinkedinImportExternalController_importSearch",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLinkedinSearchLeadsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Import accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedinImportAcceptedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "LinkedIn seat or session unusable"
+          },
+          "404": {
+            "description": "List not found"
+          },
+          "409": {
+            "description": "Another import is already running on this LinkedIn seat"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import the results of a LinkedIn search",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/profile-visitors": {
+      "post": {
+        "description": "Imports the people who visited the LinkedIn profile of the seat into a list. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
+        "operationId": "LinkedinImportExternalController_importProfileVisitors",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLinkedinProfileVisitorsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Import accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedinImportAcceptedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "LinkedIn seat or session unusable"
+          },
+          "404": {
+            "description": "List not found"
+          },
+          "409": {
+            "description": "Another import is already running on this LinkedIn seat"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import your LinkedIn profile visitors",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/linkedin-import/single-profile": {
+      "post": {
+        "description": "Imports one person into a list from their LinkedIn profile URL and returns the created contact. Uses no LinkedIn seat. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
+        "operationId": "LinkedinImportExternalController_importSingleProfile",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLinkedinSingleProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Contact created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Contact"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "List not found, or no profile found at this URL"
+          },
+          "409": {
+            "description": "This person is already a contact of your account"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Import one LinkedIn profile",
+        "tags": [
+          "LinkedIn imports"
+        ]
+      }
+    },
+    "/v1/enrichment/email": {
+      "post": {
+        "description": "Finds a verified professional email from a LinkedIn profile URL, without having to import the person first. The person's name and company are read from Gojiberry's database, or from LinkedIn when unknown, then the email providers are queried. **Consumes 1 credit when an email is found**; a search that finds nothing consumes no credit and answers `email: null`. Pass `importToListId` to also import the person as a contact into that list, with what was found saved on the contact; without it, **no contact is created** in Gojiberry. This call is synchronous: it queries several enrichment providers in sequence and answers within about 100 seconds, so set your HTTP client timeout above that. When the providers take longer, it answers `504` and charges nothing; with `importToListId`, once the enrichment of the contact has started, it returns the contact with `enrichmentPending: true` instead, and the enrichment goes on. Rate limited to 30 requests per minute and 1000 per day.",
+        "operationId": "EnrichmentExternalController_findEmail",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactLookupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search done: `email` is null when none was found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailLookupResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a LinkedIn profile URL"
+          },
+          "402": {
+            "description": "Not enough credits (an email lookup requires 1 credit)"
+          },
+          "404": {
+            "description": "List not found, or no LinkedIn profile found at this URL (with `importToListId`)"
+          },
+          "504": {
+            "description": "Took too long to answer: nothing was charged. With `importToListId`, the person may still be added to the list; calling again reuses that contact"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Find the email of a LinkedIn profile",
+        "tags": [
+          "Enrichment"
+        ]
+      }
+    },
+    "/v1/enrichment/phone": {
+      "post": {
+        "description": "Finds a mobile phone number from a LinkedIn profile URL, without having to import the person first. **Consumes 10 credits when a phone number is found**; a search that finds nothing consumes no credit and answers `phone: null`. Pass `importToListId` to also import the person as a contact into that list, with what was found saved on the contact; without it, **no contact is created** in Gojiberry. This call is synchronous: it queries several enrichment providers in sequence and answers within about 100 seconds, so set your HTTP client timeout above that. When the providers take longer, it answers `504` and charges nothing; with `importToListId`, once the enrichment of the contact has started, it returns the contact with `enrichmentPending: true` instead, and the enrichment goes on. Rate limited to 30 requests per minute and 1000 per day.",
+        "operationId": "EnrichmentExternalController_findPhone",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactLookupDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search done: `phone` is null when none was found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneLookupResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a LinkedIn profile URL"
+          },
+          "402": {
+            "description": "Not enough credits (a phone lookup requires 10 credits)"
+          },
+          "404": {
+            "description": "List not found, or no LinkedIn profile found at this URL (with `importToListId`)"
+          },
+          "504": {
+            "description": "Took too long to answer: nothing was charged. With `importToListId`, the person may still be added to the list; calling again reuses that contact"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Find the mobile phone of a LinkedIn profile",
+        "tags": [
+          "Enrichment"
+        ]
+      }
     }
   },
   "info": {
     "title": "Gojiberry AI - External API",
-    "description": "\n# Gojiberry AI External API\n\nThis API allows you to programmatically access your Gojiberry AI data and integrate it with your applications.\n\n## How it works\n\nGojiberry runs your outreach as a pipeline of three building blocks:\n\n1. **Source agent — the lead finder.** A source agent continuously sources leads matching your targeting criteria (job titles, industries, locations, signals, ...) and scores them with AI.\n2. **List — where the leads land.** Every source agent is linked to a list: the leads it finds are imported as contacts into that list. Lists can also be filled by importing contacts yourself.\n3. **Campaign — the outreach.** A campaign uses one or more lists as its lead source and runs its steps (LinkedIn invitations, messages, emails, ...) on the contacts of those lists, sending through your LinkedIn and/or email seats. Once activated, the campaign runs the outreach automatically on a daily basis.\n\n**Terminology.** In the Gojiberry platform, an **Agent** is a *campaign agent* — the campaign that performs the outreach. A **source agent** is the lead finder that sources the leads. The two are linked through a **list**: the source agent imports the leads it finds into the list, and the campaign agent reaches out to the contacts of that list.\n\n**Create agents with `POST /v1/full-cycle-agent`.** Together, the list + source agent + campaign agent form a **Full Cycle agent**: leads are sourced and outreached automatically, end to end. In Gojiberry a source agent always comes with its campaign, so `POST /v1/full-cycle-agent` creates all three in one call — **even when the agent has no signal yet**. If any part fails, what was already created is deleted (best effort: the error of the failed part is returned either way). The campaign ID is the ID of the Full Cycle agent: update it with `PATCH /v1/full-cycle-agent/{id}` (only the fields you send are changed) and delete it with `DELETE /v1/full-cycle-agent/{id}`. `POST /v1/agent` and `POST /v1/campaign` are deprecated: a source agent created alone shows up as a **legacy agent** in the platform, which only sources leads and does **no outreach**.\n\nA typical setup through the API:\n\n```text\nPOST  /v1/full-cycle-agent       # 1. create the list, the source agent and the campaign in one call\nGET   /v1/campaign/{id}/logs     # 2. follow the outreach activity (id: the campaign ID returned)\nPATCH /v1/full-cycle-agent/{id}  # 3. adjust the targeting, signals or messages later\n```\n\n## Authentication\n\nAll API requests require authentication using a Bearer token. To get your API key:\n\n1. **Log in to your Gojiberry AI account** at [https://app.gojiberry.ai](https://app.gojiberry.ai)\n2. **Navigate to Settings** → **API** section\n3. **Click \"Create API Key\"** to generate a new token\n4. **Copy the API key** when it's displayed (you won't be able to see it again)\n5. **Use the token** in your requests by adding the header: `Authorization: Bearer YOUR_API_KEY`\n\n## Impersonation (organization owners)\n\nIf your API key belongs to the **owner of an organization**, you can perform any API call on behalf of another member of your organization by adding the `x-impersonate-user-id` header with the member's user ID:\n\n```bash\n# Get the contacts of the organization member with user ID 123\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     -H \"x-impersonate-user-id: 123\" \\\n     https://ext.gojiberry.ai/v1/contact\n```\n\nWhen impersonating, the request behaves exactly as if it was made by that member: you read and write their data (contacts, campaigns, lists, unibox, etc.).\n\nRules:\n- Your API key must belong to the **organization owner**; other members cannot impersonate.\n- The impersonated user must belong to the **same organization** as the API key user.\n- Requests that don't meet these rules are rejected with a `401 Unauthorized`.\n\nTip: use `GET /v1/organization/members` to list the members of your organization and their user IDs, and `GET /v1/user/me` to verify which user the current request acts as.\n\n## Rate Limits\n\n- **100 requests per minute** per account. Short bursts above this are tolerated.\n- **100,000 requests per day** per account.\n- Limits are shared by all API keys and AI app (MCP) connections of the same user, including calls made on behalf of organization members with `x-impersonate-user-id`.\n- Requests over a limit return `429 Too Many Requests` with a `Retry-After` header (in seconds). Wait that long before retrying.\n- Some endpoints have their own lower limit, stated in their description.\n\n## Base URL\n- **Production**: `https://ext.gojiberry.ai`\n\n## Endpoints\n\n### Contacts\n- `GET /v1/contact` - Get all contacts with filtering and pagination\n- `GET /v1/contact/{id}` - Get a specific contact\n- `GET /v1/contact/health` - Health check endpoint\n\n## Example Usage\n\n```bash\n# Get all contacts\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact\n\n# Get contacts with filtering\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     \"https://ext.gojiberry.ai/v1/contact?search=john&agent=1&dateFrom=2024-01-01\"\n\n# Get a specific contact\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact/123\n```\n\n## Webhooks\n\nGojiberry can send HTTP POST notifications to your endpoints when leads are created, updated, or reply on LinkedIn or email.\n\n### How to Configure Webhooks\n\nYou can manage webhooks either:\n\n- **Programmatically via the API:** `GET /v1/webhook`, `POST /v1/webhook`, `PATCH /v1/webhook/{id}`, and `DELETE /v1/webhook/{id}` (supports HTTPS URLs and optional custom request headers such as `Authorization: Bearer <token>`), or\n- **In the Gojiberry app:** navigate to [https://app.gojiberry.ai/integrations](https://app.gojiberry.ai/integrations) and open the Webhooks integration.\n\nSupported events:\n- `on_lead_interested`: a lead's LinkedIn or email reply is classified as interested (AI sentiment analysis or manually marked interested in the Inbox)\n- `on_daily_recap`: weekday 8:00 AM (account timezone) structured daily recap (new leads, waiting replies, top leads; also available on demand via `GET /v1/daily-recap`)\n- `on_lead_created`: a new lead is processed (or sent manually from Contacts)\n- `on_lead_updated`: a lead's data or status changes\n- `on_lead_reply`: a lead replies on LinkedIn (real-time, requires LinkedIn Inbox activated)\n- `on_lead_email_reply`: a lead writes an email in a campaign thread (checked roughly every 30 minutes)\n\nEach webhook request includes `x-gojiberry-user-id` containing your user ID, plus any custom headers configured on that webhook.\n\n### Verifying Webhook Signatures (optional)\n\nYou can optionally configure a signing secret on your Webhook integration. When a secret is set, every webhook request also includes:\n\n- `x-gojiberry-timestamp`: the Unix timestamp (in seconds) at which the request was sent\n- `x-gojiberry-signature`: `sha256=` followed by the hex-encoded HMAC-SHA256 of `{timestamp}.{rawBody}` computed with your signing secret\n\nTo verify a request:\n\n1. Read the raw request body as a string (do not re-serialize parsed JSON).\n2. Concatenate the value of `x-gojiberry-timestamp`, a `.` character, and the raw body.\n3. Compute the HMAC-SHA256 of that string using your signing secret, hex-encoded, and prefix it with `sha256=`.\n4. Compare it to `x-gojiberry-signature` using a constant-time comparison.\n5. Reject requests whose timestamp is too old (we recommend a 5 minute tolerance) to prevent replay attacks.\n\nExample in Node.js:\n\n```js\nconst crypto = require('crypto');\n\nfunction verifyGojiberrySignature(rawBody, headers, secret) {\n  const timestamp = headers['x-gojiberry-timestamp'];\n  const signature = headers['x-gojiberry-signature'];\n  if (!timestamp || !signature) return false;\n  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + rawBody).digest('hex');\n  return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));\n}\n```\n\nIf no signing secret is configured, these headers are not sent.\n\n## Support\n\nFor API support, please contact us at [hello@gojiberry.ai](mailto:hello@gojiberry.ai)\n      ",
+    "description": "\n# Gojiberry AI External API\n\nThis API allows you to programmatically access your Gojiberry AI data and integrate it with your applications.\n\n## How it works\n\nGojiberry runs your outreach as a pipeline of three building blocks:\n\n1. **Source agent — the lead finder.** A source agent continuously sources leads matching your targeting criteria (job titles, industries, locations, signals, ...) and scores them with AI.\n2. **List — where the leads land.** Every source agent is linked to a list: the leads it finds are imported as contacts into that list. Lists can also be filled by importing contacts yourself.\n3. **Campaign — the outreach.** A campaign uses one or more lists as its lead source and runs its steps (LinkedIn invitations, messages, emails, ...) on the contacts of those lists, sending through your LinkedIn and/or email seats. Once activated, the campaign runs the outreach automatically on a daily basis.\n\n**Terminology.** In the Gojiberry platform, an **Agent** is a *campaign agent* — the campaign that performs the outreach. A **source agent** is the lead finder that sources the leads. The two are linked through a **list**: the source agent imports the leads it finds into the list, and the campaign agent reaches out to the contacts of that list.\n\n**Create agents with `POST /v1/full-cycle-agent`.** Together, the list + source agent + campaign agent form a **Full Cycle agent**: leads are sourced and outreached automatically, end to end. In Gojiberry a source agent always comes with its campaign, so `POST /v1/full-cycle-agent` creates all three in one call — **even when the agent has no signal yet**. If any part fails, what was already created is deleted (best effort: the error of the failed part is returned either way). The campaign ID is the ID of the Full Cycle agent: update it with `PATCH /v1/full-cycle-agent/{id}` (only the fields you send are changed) and delete it with `DELETE /v1/full-cycle-agent/{id}`. `POST /v1/agent` and `POST /v1/campaign` are deprecated: a source agent created alone shows up as a **legacy agent** in the platform, which only sources leads and does **no outreach**.\n\nA typical setup through the API:\n\n```text\nPOST  /v1/full-cycle-agent       # 1. create the list, the source agent and the campaign in one call\nGET   /v1/campaign/{id}/logs     # 2. follow the outreach activity (id: the campaign ID returned)\nPATCH /v1/full-cycle-agent/{id}  # 3. adjust the targeting, signals or messages later\n```\n\n**Lead sourcing is optional: bring your own leads.** Create the Full Cycle agent with `\"agent\": false`: the source agent is created with no targeting, no signal and the smart lead finder off, so it never finds leads by itself. Then **import the leads into its list** (`list.id` in the response), and the campaign reaches out to them:\n\n```text\nPOST /v1/full-cycle-agent                       # 1. \"agent\": false, keep list.id from the response\nPOST /v1/contact                                # 2a. create contacts with \"listId\"\nPOST /v1/linkedin-import/search                 # 2b. or import them from LinkedIn (202: runs in the background)\nGET  /v1/contact?listId={listId}                # 3. see the imported leads\n```\n\n**LinkedIn imports (`/v1/linkedin-import/...`)** scrape leads from LinkedIn into one of your lists: the people who liked or commented a post, the followers of a company page, your 1st-degree connections, the results of a Sales Navigator or LinkedIn search, your profile visitors, or a single profile. Most of them use one of your LinkedIn seats, and the API runs only one import per seat at a time. They answer `202 Accepted` once checked and run in the background: you receive an email when an import completes, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import that runs through a LinkedIn seat is not resumed after a server restart: start it again. A company followers import resumes on its own.\n\n**Find an email or a phone without importing (`POST /v1/enrichment/email`, `POST /v1/enrichment/phone`).** Send a LinkedIn profile URL: the same providers as the contact enrichment are queried, and nothing is created in Gojiberry unless you pass `importToListId`. A found email costs 1 credit and a found phone 10 credits; a search that finds nothing is free.\n\n## Authentication\n\nAll API requests require authentication using a Bearer token. To get your API key:\n\n1. **Log in to your Gojiberry AI account** at [https://app.gojiberry.ai](https://app.gojiberry.ai)\n2. **Navigate to Settings** → **API** section\n3. **Click \"Create API Key\"** to generate a new token\n4. **Copy the API key** when it's displayed (you won't be able to see it again)\n5. **Use the token** in your requests by adding the header: `Authorization: Bearer YOUR_API_KEY`\n\n## Impersonation (organization owners)\n\nIf your API key belongs to the **owner of an organization**, you can perform any API call on behalf of another member of your organization by adding the `x-impersonate-user-id` header with the member's user ID:\n\n```bash\n# Get the contacts of the organization member with user ID 123\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     -H \"x-impersonate-user-id: 123\" \\\n     https://ext.gojiberry.ai/v1/contact\n```\n\nWhen impersonating, the request behaves exactly as if it was made by that member: you read and write their data (contacts, campaigns, lists, unibox, etc.).\n\nRules:\n- Your API key must belong to the **organization owner**; other members cannot impersonate.\n- The impersonated user must belong to the **same organization** as the API key user.\n- Requests that don't meet these rules are rejected with a `401 Unauthorized`.\n\nTip: use `GET /v1/organization/members` to list the members of your organization and their user IDs, and `GET /v1/user/me` to verify which user the current request acts as.\n\n## Rate Limits\n\n- **100 requests per minute** per account. Short bursts above this are tolerated.\n- **100,000 requests per day** per account.\n- Limits are shared by all API keys and AI app (MCP) connections of the same user, including calls made on behalf of organization members with `x-impersonate-user-id`.\n- Requests over a limit return `429 Too Many Requests` with a `Retry-After` header (in seconds). Wait that long before retrying.\n- Some endpoints have their own lower limit, stated in their description.\n\n## Base URL\n- **Production**: `https://ext.gojiberry.ai`\n\n## Endpoints\n\n### Contacts\n- `GET /v1/contact` - Get all contacts with filtering and pagination\n- `GET /v1/contact/{id}` - Get a specific contact\n- `GET /v1/contact/health` - Health check endpoint\n\n## Example Usage\n\n```bash\n# Get all contacts\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact\n\n# Get contacts with filtering\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     \"https://ext.gojiberry.ai/v1/contact?search=john&agent=1&dateFrom=2024-01-01\"\n\n# Get a specific contact\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact/123\n```\n\n## Webhooks\n\nGojiberry can send HTTP POST notifications to your endpoints when leads are created, updated, or reply on LinkedIn or email.\n\n### How to Configure Webhooks\n\nYou can manage webhooks either:\n\n- **Programmatically via the API:** `GET /v1/webhook`, `POST /v1/webhook`, `PATCH /v1/webhook/{id}`, and `DELETE /v1/webhook/{id}` (supports HTTPS URLs and optional custom request headers such as `Authorization: Bearer <token>`), or\n- **In the Gojiberry app:** navigate to [https://app.gojiberry.ai/integrations](https://app.gojiberry.ai/integrations) and open the Webhooks integration.\n\nSupported events:\n- `on_lead_interested`: a lead's LinkedIn or email reply is classified as interested (AI sentiment analysis or manually marked interested in the Inbox)\n- `on_daily_recap`: weekday 8:00 AM (account timezone) structured daily recap (new leads, waiting replies, top leads; also available on demand via `GET /v1/daily-recap`)\n- `on_lead_created`: a new lead is processed (or sent manually from Contacts)\n- `on_lead_updated`: a lead's data or status changes\n- `on_lead_reply`: a lead replies on LinkedIn (real-time, requires LinkedIn Inbox activated)\n- `on_lead_email_reply`: a lead writes an email in a campaign thread (checked roughly every 30 minutes)\n\nEach webhook request includes `x-gojiberry-user-id` containing your user ID, plus any custom headers configured on that webhook.\n\n### Verifying Webhook Signatures (optional)\n\nYou can optionally configure a signing secret on your Webhook integration. When a secret is set, every webhook request also includes:\n\n- `x-gojiberry-timestamp`: the Unix timestamp (in seconds) at which the request was sent\n- `x-gojiberry-signature`: `sha256=` followed by the hex-encoded HMAC-SHA256 of `{timestamp}.{rawBody}` computed with your signing secret\n\nTo verify a request:\n\n1. Read the raw request body as a string (do not re-serialize parsed JSON).\n2. Concatenate the value of `x-gojiberry-timestamp`, a `.` character, and the raw body.\n3. Compute the HMAC-SHA256 of that string using your signing secret, hex-encoded, and prefix it with `sha256=`.\n4. Compare it to `x-gojiberry-signature` using a constant-time comparison.\n5. Reject requests whose timestamp is too old (we recommend a 5 minute tolerance) to prevent replay attacks.\n\nExample in Node.js:\n\n```js\nconst crypto = require('crypto');\n\nfunction verifyGojiberrySignature(rawBody, headers, secret) {\n  const timestamp = headers['x-gojiberry-timestamp'];\n  const signature = headers['x-gojiberry-signature'];\n  if (!timestamp || !signature) return false;\n  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + rawBody).digest('hex');\n  return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));\n}\n```\n\nIf no signing secret is configured, these headers are not sent.\n\n## Support\n\nFor API support, please contact us at [hello@gojiberry.ai](mailto:hello@gojiberry.ai)\n      ",
     "version": "1.0",
     "contact": {}
   },
@@ -7792,10 +8558,16 @@
             "example": "SaaS CTOs - Europe"
           },
           "agent": {
-            "description": "The source agent (the lead finder): who to target and which signals to track.",
-            "allOf": [
+            "description": "The source agent (the lead finder): who to target and which signals to track. **Send `false` for a Full Cycle agent without lead sourcing**: the source agent is created with no targeting, no signal and the smart lead finder off, so it finds no lead by itself. You then fill the list yourself (its ID is `list.id` in the response) with `POST /v1/contact` or the `POST /v1/linkedin-import/...` routes, and the campaign reaches out to those leads. To turn it into a sourcing agent later, `PATCH /v1/full-cycle-agent/{id}` with the `agent` targeting and signals **and `agent.leadWaterfall: true`**, which turns the smart lead finder back on.",
+            "oneOf": [
               {
                 "$ref": "#/components/schemas/FullCycleAgentSourceExternalDto"
+              },
+              {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
               }
             ]
           },
@@ -8382,6 +9154,412 @@
             "description": "Enable (`true`) or pause (`false`) this webhook, including re-enabling a webhook disabled after repeated failures."
           }
         }
+      },
+      "GetLinkedinPostDto": {
+        "type": "object",
+        "properties": {
+          "postUrl": {
+            "type": "string",
+            "description": "URL of the LinkedIn post.",
+            "example": "https://www.linkedin.com/posts/johndoe_activity-7300000000000000000-abcd"
+          }
+        },
+        "required": [
+          "postUrl"
+        ]
+      },
+      "ImportLinkedinPostLeadsDto": {
+        "type": "object",
+        "properties": {
+          "linkedinSeatId": {
+            "type": "number",
+            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import.",
+            "example": 12
+          },
+          "listId": {
+            "type": "number",
+            "description": "ID of the list the leads are imported into, for example `list.id` of a Full Cycle agent.",
+            "example": 345
+          },
+          "activityUrn": {
+            "type": "string",
+            "description": "`activityUrn` returned by the post preview.",
+            "example": "urn:li:activity:7300000000000000000"
+          },
+          "scrapeComments": {
+            "type": "boolean",
+            "description": "Import the people who commented the post."
+          },
+          "scrapeLikes": {
+            "type": "boolean",
+            "description": "Import the people who reacted to the post."
+          },
+          "importQuoteToken": {
+            "type": "string",
+            "description": "`importQuoteToken` returned by the post preview. It expires: preview the post again if the import says so."
+          }
+        },
+        "required": [
+          "linkedinSeatId",
+          "listId",
+          "activityUrn",
+          "scrapeComments",
+          "scrapeLikes",
+          "importQuoteToken"
+        ]
+      },
+      "LinkedinImportAcceptedDto": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "number",
+            "description": "ID of the list the leads are imported into.",
+            "example": 345
+          },
+          "message": {
+            "type": "string",
+            "example": "Import started. You will receive an email once it is complete."
+          }
+        },
+        "required": [
+          "listId",
+          "message"
+        ]
+      },
+      "GetLinkedinCompanyDto": {
+        "type": "object",
+        "properties": {
+          "companyUrl": {
+            "type": "string",
+            "description": "URL of the LinkedIn company page.",
+            "example": "https://www.linkedin.com/company/gojiberryai"
+          }
+        },
+        "required": [
+          "companyUrl"
+        ]
+      },
+      "SuggestLinkedinCompanyFollowersDepartmentsDto": {
+        "type": "object",
+        "properties": {
+          "agentId": {
+            "type": "number",
+            "description": "ID of the source agent whose job titles point at the departments."
+          }
+        },
+        "required": [
+          "agentId"
+        ]
+      },
+      "QuoteLinkedinCompanyFollowersDto": {
+        "type": "object",
+        "properties": {
+          "companyUrl": {
+            "type": "string",
+            "description": "URL of the LinkedIn company page.",
+            "example": "https://www.linkedin.com/company/gojiberryai"
+          },
+          "agentId": {
+            "type": "number",
+            "description": "ID of the source agent whose ICP (industries, company sizes, locations) filters the followers. Job titles don't filter followers: departments do."
+          },
+          "departments": {
+            "description": "Departments to keep, by ID; omit to keep every department. IDs: `1` Accounting, `2` Administrative, `3` Arts and Design, `4` Business Development, `5` Community and Social Services, `6` Consulting, `7` Education, `8` Engineering, `9` Entrepreneurship, `10` Finance, `11` Healthcare Services, `12` Human Resources, `13` Information Technology, `14` Legal, `15` Marketing, `16` Media and Communications, `17` Military and Protective Services, `18` Operations, `19` Product Management, `20` Program and Project Management, `21` Purchasing, `22` Quality Assurance, `23` Real Estate, `24` Research, `25` Sales, `26` Support.",
+            "example": [
+              "8",
+              "25"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "companyUrl",
+          "agentId"
+        ]
+      },
+      "ImportLinkedinCompanyFollowersDto": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "number",
+            "description": "ID of the list the leads are imported into, for example `list.id` of a Full Cycle agent.",
+            "example": 345
+          },
+          "companyUrl": {
+            "type": "string",
+            "description": "URL of the LinkedIn company page.",
+            "example": "https://www.linkedin.com/company/gojiberryai"
+          },
+          "numberOfFollowers": {
+            "type": "number",
+            "description": "Number of followers to import, from 100 to 10000 (at most 2500 with `agentId`), and no more than the page has.",
+            "example": 500
+          },
+          "agentId": {
+            "type": "number",
+            "description": "ID of a source agent: only the followers matching its ICP are imported and charged. Get the price first with the quote route."
+          },
+          "departments": {
+            "description": "With `agentId`: the `departments` returned by the quote, so the import filters exactly what was priced. Departments to keep, by ID; omit to keep every department. IDs: `1` Accounting, `2` Administrative, `3` Arts and Design, `4` Business Development, `5` Community and Social Services, `6` Consulting, `7` Education, `8` Engineering, `9` Entrepreneurship, `10` Finance, `11` Healthcare Services, `12` Human Resources, `13` Information Technology, `14` Legal, `15` Marketing, `16` Media and Communications, `17` Military and Protective Services, `18` Operations, `19` Product Management, `20` Program and Project Management, `21` Purchasing, `22` Quality Assurance, `23` Real Estate, `24` Research, `25` Sales, `26` Support.",
+            "example": [
+              "8",
+              "25"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "listId",
+          "companyUrl",
+          "numberOfFollowers"
+        ]
+      },
+      "ImportLinkedinConnectionsDto": {
+        "type": "object",
+        "properties": {
+          "linkedinSeatId": {
+            "type": "number",
+            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import.",
+            "example": 12
+          },
+          "campaignId": {
+            "type": "number",
+            "description": "ID of a campaign (for example a Full Cycle agent ID) the \"<sender> - 1st Network\" list is attached to, so the campaign reaches out to the imported connections."
+          },
+          "numberOfContacts": {
+            "type": "number",
+            "description": "Number of connections to read, from 1 to 1000. Reading is paced to protect the LinkedIn account: 1000 connections take about 25 minutes.",
+            "example": 200
+          },
+          "startFrom": {
+            "type": "string",
+            "description": "`latest` (default) starts from the most recent connections; `lastStop` continues after the connections the previous imports of this LinkedIn account already read.",
+            "enum": [
+              "latest",
+              "lastStop"
+            ]
+          },
+          "scoringAgentId": {
+            "type": "number",
+            "description": "ID of a source agent whose ICP filters the import: only the connections scoring at or above its minimum lead score are imported."
+          }
+        },
+        "required": [
+          "linkedinSeatId",
+          "numberOfContacts"
+        ]
+      },
+      "ImportLinkedinSalesNavLeadsDto": {
+        "type": "object",
+        "properties": {
+          "linkedinSeatId": {
+            "type": "number",
+            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import. The LinkedIn account needs a Sales Navigator subscription.",
+            "example": 12
+          },
+          "listId": {
+            "type": "number",
+            "description": "ID of the list the leads are imported into, for example `list.id` of a Full Cycle agent.",
+            "example": 345
+          },
+          "salesNavUrl": {
+            "type": "string",
+            "description": "URL of a Sales Navigator lead search.",
+            "example": "https://www.linkedin.com/sales/search/people?query=(...)"
+          },
+          "numberOfLeads": {
+            "type": "number",
+            "description": "Number of leads to import, from 1 to 2000.",
+            "example": 100
+          }
+        },
+        "required": [
+          "linkedinSeatId",
+          "listId",
+          "salesNavUrl",
+          "numberOfLeads"
+        ]
+      },
+      "ImportLinkedinSearchLeadsDto": {
+        "type": "object",
+        "properties": {
+          "linkedinSeatId": {
+            "type": "number",
+            "description": "ID of one of your LinkedIn seats (the `linkedinSeatId` your campaigns use) whose LinkedIn session runs the import.",
+            "example": 12
+          },
+          "listId": {
+            "type": "number",
+            "description": "ID of the list the leads are imported into, for example `list.id` of a Full Cycle agent.",
+            "example": 345
+          },
+          "searchUrl": {
+            "type": "string",
+            "description": "URL of a LinkedIn people search.",
+            "example": "https://www.linkedin.com/search/results/people/?keywords=cto"
+          },
+          "numberOfLeads": {
+            "type": "number",
+            "description": "Number of leads to import, from 1 to 2000.",
+            "example": 100
+          }
+        },
+        "required": [
+          "linkedinSeatId",
+          "listId",
+          "searchUrl",
+          "numberOfLeads"
+        ]
+      },
+      "ImportLinkedinProfileVisitorsDto": {
+        "type": "object",
+        "properties": {
+          "linkedinSeatId": {
+            "type": "number",
+            "description": "ID of your LinkedIn seat whose profile visitors are imported.",
+            "example": 12
+          },
+          "listId": {
+            "type": "number",
+            "description": "ID of the list the leads are imported into, for example `list.id` of a Full Cycle agent.",
+            "example": 345
+          },
+          "numberOfLeads": {
+            "type": "number",
+            "description": "Number of visitors to import, from 1 to 2000.",
+            "example": 100
+          }
+        },
+        "required": [
+          "linkedinSeatId",
+          "listId",
+          "numberOfLeads"
+        ]
+      },
+      "ImportLinkedinSingleProfileDto": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "number",
+            "description": "ID of the list the leads are imported into, for example `list.id` of a Full Cycle agent.",
+            "example": 345
+          },
+          "profileUrl": {
+            "type": "string",
+            "description": "URL of the LinkedIn profile.",
+            "example": "https://www.linkedin.com/in/johndoe"
+          }
+        },
+        "required": [
+          "listId",
+          "profileUrl"
+        ]
+      },
+      "ContactLookupDto": {
+        "type": "object",
+        "properties": {
+          "linkedinUrl": {
+            "type": "string",
+            "description": "URL of the LinkedIn profile of the person.",
+            "example": "https://www.linkedin.com/in/johndoe"
+          },
+          "importToListId": {
+            "type": "number",
+            "description": "Also import the person as a contact into this list, and save what is found on the contact. When the person already is one of your contacts, that contact is enriched instead and stays in its list. Omit to only look the data up, without creating any contact.",
+            "example": 345
+          }
+        },
+        "required": [
+          "linkedinUrl"
+        ]
+      },
+      "EmailLookupResultDto": {
+        "type": "object",
+        "properties": {
+          "linkedinUrl": {
+            "type": "string",
+            "example": "https://www.linkedin.com/in/johndoe"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "The verified email found, or null when none was found.",
+            "example": "john.doe@acme.com"
+          },
+          "catchAll": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "True when the email's domain accepts any address, so no check can confirm the mailbox exists. Null when unknown or when no email was found."
+          },
+          "creditsCharged": {
+            "type": "number",
+            "description": "Credits this call consumed: 1 when an email was found, 0 otherwise.",
+            "example": 1
+          },
+          "contact": {
+            "description": "The contact the person was imported as, or already was. Only with `importToListId`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Contact"
+              }
+            ]
+          },
+          "enrichmentPending": {
+            "type": "boolean",
+            "description": "Only with `importToListId`: true when the contact is still being enriched, because the providers were still searching when this call had to answer, or because another enrichment of this contact was already running. That enrichment goes on and is charged as usual if it finds a value: poll `GET /v1/contact/{id}` until `emailEnriched` is true.",
+            "example": true
+          }
+        },
+        "required": [
+          "linkedinUrl",
+          "email",
+          "catchAll",
+          "creditsCharged"
+        ]
+      },
+      "PhoneLookupResultDto": {
+        "type": "object",
+        "properties": {
+          "linkedinUrl": {
+            "type": "string",
+            "example": "https://www.linkedin.com/in/johndoe"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "The mobile phone number found, or null when none was found.",
+            "example": "+33612345678"
+          },
+          "creditsCharged": {
+            "type": "number",
+            "description": "Credits this call consumed: 10 when a phone number was found, 0 otherwise.",
+            "example": 10
+          },
+          "contact": {
+            "description": "The contact the person was imported as, or already was. Only with `importToListId`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Contact"
+              }
+            ]
+          },
+          "enrichmentPending": {
+            "type": "boolean",
+            "description": "Only with `importToListId`: true when the contact is still being enriched, because the providers were still searching when this call had to answer, or because another enrichment of this contact was already running. That enrichment goes on and is charged as usual if it finds a value: poll `GET /v1/contact/{id}` until `phoneEnriched` is true.",
+            "example": true
+          }
+        },
+        "required": [
+          "linkedinUrl",
+          "phone",
+          "creditsCharged"
+        ]
       }
     }
   }
