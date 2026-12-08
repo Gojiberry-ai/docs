@@ -198,6 +198,15 @@
               "api-reference/enrichment/find-the-email-of-a-linkedin-profile",
               "api-reference/enrichment/find-the-mobile-phone-of-a-linkedin-profile"
             ]
+          },
+          {
+            "group": "AI Templates",
+            "pages": [
+              "api-reference/ai-templates/get-all-ai-templates",
+              "api-reference/ai-templates/create-an-ai-template",
+              "api-reference/ai-templates/get-one-ai-template",
+              "api-reference/ai-templates/update-an-ai-template"
+            ]
           }
         ]
       },
