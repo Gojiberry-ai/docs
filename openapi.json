@@ -3600,7 +3600,7 @@
     },
     "/v1/unibox/messages/send-message": {
       "post": {
-        "description": "Sends a LinkedIn message in a unibox thread. Provide chatId and message in the body. chatId is the internal unibox thread id returned as id by GET /v1/unibox/threads; it is not the LinkedIn conversationUrn. Optional multipart fields: file, voiceMessage.",
+        "description": "Sends a LinkedIn message in a unibox thread. Provide chatId and message in the body. chatId is the internal unibox thread id returned as id by GET /v1/unibox/threads; it is not the LinkedIn conversationUrn. To attach a file, either upload it in the multipart field file, or pass fileUrl and we download it for you. Without an upload, the body can also be sent as application/json with chatId, message, fileUrl and fileName. Videos (MP4 or MOV) are delivered as playable LinkedIn videos. LinkedIn accepts attachments up to 20 MB.",
         "operationId": "UniboxExternalController_sendMessage",
         "parameters": [
           {
@@ -3629,13 +3629,24 @@
                   },
                   "message": {
                     "type": "string",
-                    "description": "Text message to send. Optional only when sending a file or voiceMessage.",
+                    "description": "Text message to send. Optional only when sending a file, fileUrl or voiceMessage.",
                     "example": "Hi, thanks for your reply."
                   },
                   "file": {
                     "type": "string",
                     "format": "binary",
-                    "description": "Optional file attachment. Do not send together with voiceMessage."
+                    "description": "Optional file attachment. Do not send together with voiceMessage or fileUrl."
+                  },
+                  "fileUrl": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "Optional public http(s) URL of a file to attach, instead of uploading it in file. It must point directly to the file (not to a share page such as Google Drive or Loom) and be at most 20 MB. Do not send together with file or voiceMessage.",
+                    "example": "https://cdn.example.com/videos/intro-jane.mp4"
+                  },
+                  "fileName": {
+                    "type": "string",
+                    "description": "Optional file name shown to the recipient for fileUrl, extension included. Defaults to the file name the download server sends (Content-Disposition header), then to the last segment of the final URL.",
+                    "example": "intro-jane.mp4"
                   },
                   "voiceMessage": {
                     "type": "string",
@@ -3659,7 +3670,10 @@
             }
           },
           "400": {
-            "description": "The message could not be sent, for example because LinkedIn rejected it or the LinkedIn session expired and the account must be reconnected."
+            "description": "The message could not be sent, for example because LinkedIn rejected it, the LinkedIn session expired and the account must be reconnected, or fileUrl could not be downloaded."
+          },
+          "429": {
+            "description": "Too many requests: over the API rate limits, or too many fileUrl sends are in progress on our side (from your account or overall). Wait the number of seconds in the Retry-After header, then retry."
           },
           "503": {
             "description": "LinkedIn could not be reached for this account for a moment. The account is still connected: retry after a minute, do not reconnect it."
