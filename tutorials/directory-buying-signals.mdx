@@ -44,7 +44,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
     | --- | --- |
     | `isCompanyHiring: true` | Leads whose company has at least one active job posting |
     | `hasRecentFundingRound: true` | Leads whose company had a funding round in the last 6 months |
-    | `companyLastFundingRoundSince: "YYYY-MM-DD"` | Leads whose company had a funding round since that date, for a window other than 6 months |
+    | `companyLastFundingRoundSince: "YYYY-MM-DD"` | Leads whose company had a funding round since that date. Use it instead of `hasRecentFundingRound` for another window. |
     | `hasRecentlyChangedJob: true` | People who started their current position in the last 3 months |
     | `hasRecentActivity: true` | People who posted, commented, or reacted on LinkedIn in the last 90 days. People whose last activity date is unknown are left out. |
 
@@ -70,7 +70,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
   <Step title="Tune the volume">
     Signals cut volume fast. Check `total` before revealing anything:
 
-    - **Too few leads:** drop the signal that matters least, widen `companySize`, add job title variants, or use `companyLastFundingRoundSince` with an earlier date.
+    - **Too few leads:** drop the signal that matters least, widen `companySize`, add job title variants, or replace `hasRecentFundingRound` with `companyLastFundingRoundSince` and an earlier date. Sent together, both apply, so the 6-month window still holds.
     - **Too many leads:** add `hasRecentActivity` so your messages reach people who read LinkedIn, or `hasRecentlyChangedJob` for new decision makers.
 
     Results are deterministic: the same filters and `page` return the same leads, so you can page through with `page` and `limit` (up to 100).

@@ -77,7 +77,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
     | Filter | What it keeps |
     | --- | --- |
     | `companySize` | Size brackets: `2-10`, `11-50`, `51-200`, `201-500`, `501-1000`, `1001-5000`, `5001-10000`, `10001+` |
-    | `headquarters` | Headquarters countries or locations. A region name such as `"Europe"` expands to a sample of its countries. |
+    | `headquarters` | Headquarters countries or locations. A region name such as `"Europe"` expands to all of its countries. |
     | `industry` | Ranks matching companies first rather than excluding the others. Values from `GET /v1/directory/industries` match best. |
     | `isHiring` | Companies with at least one active job posting |
     | `isB2b` | `true` for B2B companies only, `false` for B2C only |
@@ -88,10 +88,10 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
 
     A company "uses" a technology when it was mentioned in at least one of its job offers in the past months, or in its website sources. It shows the company hires for or runs that tool; it is not a verified install base.
 
-    The MCP tool has every filter except `employeeCountries` and `employeeLocations`.
+    The MCP tool has every filter except the four employee filters: `employeeCountries`, `minEmployeesInCountry`, `employeeLocations`, and `minEmployeesInLocation`.
   </Step>
   <Step title="Reveal the companies you want">
-    `POST /v1/directory/companies/reveal` returns the full companies for the `id`s you pick: name, description, website, LinkedIn page, exact headcount, and more.
+    `POST /v1/directory/companies/reveal` returns the full companies for the `id`s you pick: name, description, website, LinkedIn page, the number of LinkedIn profiles linked to the company (`employeesCount`), and more. That count can be far below the size bracket, since not every employee has a profile linked to the company.
 
     **MCP tool:** `reveal_companies`
 
@@ -115,12 +115,12 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
         }
       ],
       "requested": 2,
-      "revealed": 2,
-      "creditsUsed": 1
+      "revealed": 1,
+      "creditsUsed": 0.5
     }
     ```
 
-    Each revealed company costs **0.5 credit**, and ids that match no company are not charged. Send up to 100 ids per call. If your credits don't cover every id, only the first ones are revealed and the response includes a `warning`.
+    Each revealed company costs **0.5 credit**, and ids that match no company are not charged, as for the second id here. Send up to 100 ids per call. If your credits don't cover every id, only the first ones are revealed and the response includes a `warning`.
 
     Revealed companies are returned in the response only: they are not saved to your Gojiberry account, and revealing the same company again costs again. Keep what you revealed.
   </Step>

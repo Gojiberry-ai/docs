@@ -31,6 +31,8 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
   <Step title="Find your LinkedIn seat">
     `GET /v1/linkedin-seat` lists your LinkedIn seats and whether each one is connected. Its `id` is the `linkedinSeatId` that sends the LinkedIn steps.
 
+    Pick a seat with `connected: true` and a `quotas.activeDays` that isn't `null`. A seat whose schedule was never saved never launches its campaigns, even active ones: save its limits and days in the app first.
+
     **MCP tool:** `list_linkedin_seats`
 
     ```bash
@@ -83,10 +85,10 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
       "https://ext.gojiberry.ai/v1/directory/leads/search"
     ```
 
-    Keep the `id` of each lead you want. Leads with `alreadyInContacts: true` are already among your contacts: they won't be charged or added again.
+    Keep the `id` of each lead you want. Leads with `alreadyInContacts: true` are already among your own contacts: they won't be charged or added again.
   </Step>
   <Step title="Reveal the leads into the campaign's list">
-    `POST /v1/directory/leads/reveal` with the campaign's `listId` returns the full leads and saves them as contacts in that list, at no extra cost.
+    `POST /v1/directory/leads/reveal` with the campaign's `listId` returns the full leads and saves them as contacts in that list. The save itself costs nothing more.
 
     **MCP tool:** `reveal_leads`
 
@@ -97,20 +99,22 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
       "https://ext.gojiberry.ai/v1/directory/leads/reveal"
     ```
 
-    Each revealed lead costs **0.5 credit**, up to 100 ids per call. `savedToList` counts the leads saved: leads already in your workspace, excluded, or without a first and last name are skipped. The save happens during the call, so allow a longer HTTP timeout for large reveals. For more than 100 leads, call it again with the next ids.
+    Each revealed lead costs **0.5 credit**, up to 100 ids per call. `savedToList` counts the leads saved: leads already among your own contacts, excluded, or without a first and last name are skipped. Your teammates' contacts are not checked, so two members can reveal and contact the same person. The save happens during the call, so allow a longer HTTP timeout for large reveals. For more than 100 leads, call it again with the next ids.
+
+    If your workspace finds emails or phones automatically for new contacts, each saved lead is also queued for those lookups, which use credits on top of the reveal.
   </Step>
   <Step title="Check the leads">
-    `GET /v1/contact?listId=321` lists the contacts in the list. Remove the ones you don't want with `DELETE /v1/contact/list/{listId}/contacts`, or reject them with `POST /v1/contact/{id}/reject`.
+    `GET /v1/contact?listId=321&limit=50` lists the contacts in the list. It returns 20 per page by default: read every page, up to `totalPages`, before you activate. Remove the ones you don't want with `DELETE /v1/contact/list/{listId}/contacts`, or reject them with `POST /v1/contact/{id}/reject`.
 
     **MCP tools:** `list_contacts`, `remove_contacts_from_list`, and `reject_contact`.
 
     ```bash
     curl -H "Authorization: Bearer YOUR_API_KEY" \
-      "https://ext.gojiberry.ai/v1/contact?listId=321"
+      "https://ext.gojiberry.ai/v1/contact?listId=321&limit=50"
     ```
   </Step>
   <Step title="Activate the campaign">
-    `PATCH /v1/full-cycle-agent/{id}` with `campaign.active` set to `true` starts the daily outreach, at the launch hours and on the active days of the LinkedIn seat.
+    `PATCH /v1/full-cycle-agent/{id}` with `campaign.active` set to `true` starts the daily outreach, at the launch hours and on the active days of the LinkedIn seat. To approve each lead before it is contacted, also send `"isManual": true` in `campaign` to turn review mode on; sent in the same call, it applies before the activation.
 
     **MCP tool:** `update_full_cycle_agent`
 
@@ -123,7 +127,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
 
     Each account runs 2 campaigns at once, plus one per Full-cycle Agent add-on. At capacity, a free add-on from your organization is assigned automatically; without one, the call fails with `400`.
 
-    Once the campaign is active, every lead you reveal into its list is contacted from its next launch. To approve each new lead first, send `"isManual": true` in `campaign` to turn review mode on, then approve leads with `POST /v1/contact/{id}/approve` (MCP `approve_contact`).
+    Once the campaign is active, the eligible leads in its list can be picked up from its next launch, within the seat's daily limits: at most 30 invitations and 50 messages a day, less if the weekly limits are lower. 50 leads take several days to reach. Rejected and excluded leads are skipped. With review mode on, only leads you approved with `POST /v1/contact/{id}/approve` (MCP `approve_contact`) are contacted.
   </Step>
 </Steps>
 
