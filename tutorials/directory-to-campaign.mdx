@@ -101,7 +101,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
 
     Each revealed lead costs **0.5 credit**, up to 100 ids per call. `savedToList` counts the leads saved: leads already among your own contacts, excluded, or without a first and last name are skipped. Your teammates' contacts are not checked, so two members can reveal and contact the same person. The save happens during the call, so allow a longer HTTP timeout for large reveals. For more than 100 leads, call it again with the next ids.
 
-    If your workspace finds emails or phones automatically for new contacts, each saved lead is also queued for those lookups, which use credits on top of the reveal.
+    If your workspace finds emails or phones automatically for new contacts, those lookups can also run on each saved lead if enough credits remain after the reveal, and they use credits on top of it.
   </Step>
   <Step title="Check the leads">
     `GET /v1/contact?listId=321&limit=50` lists the contacts in the list. It returns 20 per page by default: read every page, up to `totalPages`, before you activate. Remove the ones you don't want with `DELETE /v1/contact/list/{listId}/contacts`, or reject them with `POST /v1/contact/{id}/reject`.
