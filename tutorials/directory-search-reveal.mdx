@@ -9,7 +9,6 @@ keywords:
   - "leads"
   - "credits"
   - "mcp"
-hidden: true
 ---
 
 ## Why
@@ -20,15 +19,15 @@ With the [MCP server](/mcp-server), ask in plain language:
 
 > *"Find Heads of Sales in France at companies of 51 to 200 people that are hiring. Show me the first 25, then reveal the ones at SaaS companies into my 'Heads of Sales FR' list."*
 
-The assistant searches with `search_leads`, tells you how many credits the reveal uses, and waits for your approval before calling `reveal_leads`.
+The assistant searches with `search_leads`, which is free. `reveal_leads` tells it to say how many credits the reveal uses and wait for your OK; that is an instruction to the assistant, so also set your assistant to ask before tools that spend credits.
 
 Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberry.ai`.
 
 <Steps>
   <Step title="Pick filter values (optional)">
-    `GET /v1/directory/industries` and `GET /v1/directory/locations` return the industry and location values the Directory uses, such as `"Software Development & SaaS"` or `"California, United States"`. Other values are accepted, but these give the best matches. Both calls are free.
+    `GET /v1/directory/industries` and `GET /v1/directory/locations` return the industry and location values the Directory uses, such as `"Software Development"` or `"California, United States"`. Other values are accepted, but these give the best matches. Both calls are free. `industry` ranks matching leads first rather than excluding the others, so use job titles, sizes, and locations to narrow the search.
 
-    **MCP tool:** `get_directory_industries`. Locations have no MCP tool yet; the assistant passes country or region names directly.
+    **MCP tools:** `get_directory_industries` and `get_directory_locations`.
   </Step>
   <Step title="Search, for free">
     `POST /v1/directory/leads/search` returns a page of matching leads. At least one filter is required.

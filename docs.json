@@ -21,7 +21,16 @@
           "core-concepts"
         ]
       },
-      "tutorials",
+      {
+        "group": "Tutorials",
+        "pages": [
+          "tutorials",
+          "tutorials/directory-search-reveal",
+          "tutorials/full-outbound-play",
+          "tutorials/sync-linkedin-inbox",
+          "tutorials/crm-sync"
+        ]
+      },
       {
         "group": "MCP server",
         "pages": [
