@@ -1,6 +1,6 @@
 ---
 title: "A full outbound play from one prompt"
-description: "Create a list, a source agent for your ideal customer, and a campaign, then activate it."
+description: "Create a source agent for your ideal customer, a list, and a campaign in one call with POST /v1/full-cycle-agent, then activate it."
 icon: "rocket"
 keywords:
   - "full cycle agent"
@@ -8,8 +8,8 @@ keywords:
   - "source agent"
   - "campaign"
   - "activate"
+  - "full-cycle-agent"
   - "mcp"
-hidden: true
 ---
 
 ## Why
@@ -20,59 +20,15 @@ With the [MCP server](/mcp-server), one prompt builds all three:
 
 > *"Create a list called 'Heads of Sales FR', a source agent that finds Heads of Sales at French SaaS companies of 51 to 200 people who use HubSpot or are hiring, and a LinkedIn campaign with a connection request and two AI messages. Show me everything before you activate it."*
 
-The assistant builds all three with one tool, `create_full_cycle_agent`: see [Launch a Full Cycle agent from one prompt](/mcp/use-cases/launch-a-full-cycle-agent). The steps below build the same pieces one by one through the API, which is useful to add a source agent or a campaign to an existing list. For a new agent, [`POST /v1/full-cycle-agent`](/api-reference/full-cycle-agents/create-a-full-cycle-agent) does it in one call.
+The assistant builds all three with one tool, `create_full_cycle_agent`: see [Launch a Full Cycle agent from one prompt](/mcp/use-cases/launch-a-full-cycle-agent). Through the API, [`POST /v1/full-cycle-agent`](/api-reference/full-cycle-agents/create-a-full-cycle-agent) does the same in one call. It replaces `POST /v1/agent` and `POST /v1/campaign`, which still work but are deprecated.
 
 Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberry.ai`.
 
 <Steps>
-  <Step title="Create the list">
-    `POST /v1/list` creates the list that links the agent and the campaign.
-
-    **MCP tool:** `create_list`
-
-    ```bash
-    curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{ "name": "Heads of Sales FR" }' \
-      "https://ext.gojiberry.ai/v1/list"
-    ```
-
-    The response is the list. Keep its `id`, here `321`.
-  </Step>
-  <Step title="Create the source agent">
-    `POST /v1/agent` describes your ideal customer and the signals that make a lead worth contacting now. `listId` is the list from the previous step.
-
-    **MCP tool:** `create_source`
-
-    ```bash
-    curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
-      -H "Content-Type: application/json" \
-      -d '{
-        "name": "Heads of Sales FR",
-        "listId": 321,
-        "targetJobTitles": ["Head of Sales", "VP Sales"],
-        "targetIndustries": ["Computer Software"],
-        "targetCompanySizes": ["51-200"],
-        "targetLocations": ["France"],
-        "targetCompanyTypes": ["Private Company", "Startup"],
-        "variables": [
-          { "type": "SEARCH_KEYWORD", "value": "\"sales pipeline\"" },
-          { "type": "COMPETITOR_PAGE_URL", "value": "https://www.linkedin.com/company/lemlist" },
-          { "type": "TECHNOLOGY", "value": "hubspot" },
-          { "type": "HIRING", "value": "true" }
-        ],
-        "leadWaterfall": true,
-        "minLeadScore": 0.6
-      }' \
-      "https://ext.gojiberry.ai/v1/agent"
-    ```
-
-    `variables` are the signals, 4 to 15 of them. The `value` format depends on the `type`: a quoted keyword of 1 to 3 words, a LinkedIn page URL, `"true"` for events like `HIRING`, or a lowercase technology name. Values are not validated, so a typo saves fine and then finds nothing.
-
-    The response is the agent. If your account is at its active agent limit, the agent is created paused.
-  </Step>
   <Step title="Find your LinkedIn seat">
     LinkedIn steps are sent from a connected LinkedIn seat. `GET /v1/linkedin-seat` lists your LinkedIn seats, whether each one is connected, and its weekly quotas: its `id` is the `linkedinSeatId`. For email steps, `GET /v1/email-seat` lists your mailboxes.
+
+    Pick a seat with `connected: true` and a `quotas.activeDays` that isn't `null`. A seat whose schedule was never saved never launches its campaigns, even active ones: save its limits and days in the app first.
 
     **MCP tool:** `list_linkedin_seats`, and `list_email_seats` for email.
 
@@ -81,54 +37,78 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
       "https://ext.gojiberry.ai/v1/linkedin-seat"
     ```
   </Step>
-  <Step title="Create the campaign, inactive">
-    `POST /v1/campaign` defines the outreach. `listIds` holds the list from the first step. A new campaign starts **active by default**, so pass `"active": false` to review it before anything is sent.
+  <Step title="Create the Full Cycle agent, paused">
+    `POST /v1/full-cycle-agent` creates the list, the campaign, and the source agent, all named after `name`. If one step fails, Gojiberry tries to delete what was already created; that cleanup is best effort, so check `GET /v1/list` and `GET /v1/campaign` for a record with the same name before you retry. A new campaign starts **active by default**, so pass `"active": false` in `campaign` to check the leads and the sequence before anything is sent.
 
-    **MCP tool:** `create_campaign`
+    **MCP tool:** `create_full_cycle_agent`
 
     ```bash
     curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
       -H "Content-Type: application/json" \
       -d '{
         "name": "Heads of Sales FR",
-        "listIds": [321],
-        "linkedinSeatId": 14,
-        "active": false,
-        "language": "en-US",
-        "steps": [
-          { "type": "invitationNote", "note": "Hi [FirstName], happy to connect.", "delayAfterLastStep": 1 },
-          { "type": "message", "messageMode": "ai", "delayAfterLastStep": 2 },
-          { "type": "message", "messageMode": "ai", "delayAfterLastStep": 4 }
-        ]
+        "agent": {
+          "targetJobTitles": ["Head of Sales", "VP Sales"],
+          "targetIndustries": ["Computer Software"],
+          "targetCompanySizes": ["51-200"],
+          "targetLocations": ["France"],
+          "targetCompanyTypes": ["Private Company", "Startup"],
+          "variables": [
+            { "type": "SEARCH_KEYWORD", "value": "\"sales pipeline\"" },
+            { "type": "COMPETITOR_PAGE_URL", "value": "https://www.linkedin.com/company/lemlist" },
+            { "type": "TECHNOLOGY", "value": "hubspot" },
+            { "type": "HIRING", "value": "true" }
+          ],
+          "leadWaterfall": true,
+          "minLeadScore": 0.6
+        },
+        "campaign": {
+          "linkedinSeatId": 14,
+          "active": false,
+          "language": "en-US",
+          "steps": [
+            { "type": "invitationNote", "note": "Hi [FirstName], happy to connect.", "delayAfterLastStep": 1 },
+            { "type": "message", "messageMode": "ai", "delayAfterLastStep": 2 },
+            { "type": "message", "messageMode": "ai", "delayAfterLastStep": 4 }
+          ]
+        }
       }' \
-      "https://ext.gojiberry.ai/v1/campaign"
+      "https://ext.gojiberry.ai/v1/full-cycle-agent"
     ```
 
-    Steps run in order. A campaign has at most one connection request, which cannot come after a message, and every `delayAfterLastStep` is at least 1 day. `"messageMode": "ai"` writes each message for each contact; `"same"` sends your `message` as is, with variables such as `[FirstName]` and `[Company]`.
+    The five targeting fields are required; send `[]` when one doesn't apply. `variables` are the signals, 4 to 15 of them, and optional. The `value` format depends on the `type`: a quoted keyword of 1 to 3 words, a LinkedIn page URL, `"true"` for events like `HIRING`, or a lowercase technology name. Values are not validated, so a typo saves fine and then finds nothing. If your account is at its active agent limit, the source agent is created paused.
 
-    The response is the campaign. Keep its `id`, here `55`.
+    Steps run in order. A campaign has at most one connection request, which cannot come after a message, and every `delayAfterLastStep` is at least 1 day. `"messageMode": "ai"` writes each message for each contact, usually when its step is due, so don't expect every AI message to be ready while the campaign is paused. If your workspace generates AI LinkedIn messages automatically, a lead's first message can be written as soon as it lands in the list; `"same"` sends your `message` as is, with variables such as `[FirstName]` and `[Company]`, so you can review the exact text before launch.
+
+    The response holds `campaign`, `agent`, and `list`. The campaign `id`, here `55`, is the id of the Full Cycle agent. The source agent `id`, here `78`, is a different id. The list `id`, here `321`, is where the leads land.
+  </Step>
+  <Step title="Check the first leads">
+    While the campaign is paused, the source agent still fills the list. `GET /v1/contact?listId=321` lists the leads it added, 20 per page by default (use `limit` and `page`, up to `totalPages`), and `GET /v1/agent/78/logs`, with the source agent's id, shows what it searched.
+
+    **MCP tools:** `list_contacts` and `get_agent_logs`.
   </Step>
   <Step title="Activate it">
-    `PATCH /v1/campaign/{id}/status` starts the daily outreach. The launch hours are set in the LinkedIn seat settings in the app.
+    `PATCH /v1/full-cycle-agent/{id}` with `campaign.active` set to `true` starts the daily outreach, at the launch hours and on the active days of the LinkedIn seat, within its daily limits. Those are set in the LinkedIn seat settings in the app.
 
-    **MCP tool:** `activate_campaign`. It starts real outreach: set your assistant to ask before running it.
+    **MCP tool:** `update_full_cycle_agent`. It starts real outreach: set your assistant to ask before running it.
 
     ```bash
     curl -X PATCH -H "Authorization: Bearer YOUR_API_KEY" \
       -H "Content-Type: application/json" \
-      -d '{ "active": true }' \
-      "https://ext.gojiberry.ai/v1/campaign/55/status"
+      -d '{ "campaign": { "active": true } }' \
+      "https://ext.gojiberry.ai/v1/full-cycle-agent/55"
     ```
 
-    Each account runs 2 campaigns at once, plus one per Full-cycle Agent add-on. At capacity, a free add-on from your organization is assigned automatically; without one, the call fails with `400`. This endpoint allows 10 calls per minute.
+    Each account runs 2 campaigns at once, plus one per Full-cycle Agent add-on. At capacity, a free add-on from your organization is assigned automatically; without one, the call fails with `400`.
   </Step>
   <Step title="Follow the results">
-    - `GET /v1/agent/{id}/logs` shows what the source agent did (MCP `get_agent_logs`).
-    - `GET /v1/contact?listId=321` lists the leads it added (MCP `list_contacts`).
+    - `GET /v1/contact?listId=321` lists the leads (MCP `list_contacts`).
     - `GET /v1/campaign/{id}/logs` shows invitations, messages, and replies (MCP `get_campaign_logs`).
 
     Replies land in the LinkedIn inbox: see [Sync my LinkedIn Inbox](/tutorials/sync-linkedin-inbox).
   </Step>
 </Steps>
 
-Every field is listed on [Create a list](/api-reference/lists/create-a-list), [Create a source agent](/api-reference/agents/create-a-source-agent), [Create a campaign](/api-reference/campaigns/create-a-campaign), and [Activate or deactivate a campaign](/api-reference/campaigns/status).
+To contact leads you already picked instead of letting a source agent find them, send `"agent": false`: the source agent then never adds leads, and you fill the list yourself, as in [From the Directory to a campaign](/tutorials/directory-to-campaign).
+
+Every field is listed on [Create a Full Cycle agent](/api-reference/full-cycle-agents/create-a-full-cycle-agent) and [Update a Full Cycle agent](/api-reference/full-cycle-agents/update-a-full-cycle-agent).

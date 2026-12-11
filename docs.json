@@ -21,7 +21,19 @@
           "core-concepts"
         ]
       },
-      "tutorials",
+      {
+        "group": "Tutorials",
+        "pages": [
+          "tutorials",
+          "tutorials/directory-search-reveal",
+          "tutorials/directory-find-companies",
+          "tutorials/directory-buying-signals",
+          "tutorials/directory-to-campaign",
+          "tutorials/full-outbound-play",
+          "tutorials/sync-linkedin-inbox",
+          "tutorials/crm-sync"
+        ]
+      },
       {
         "group": "MCP server",
         "pages": [
@@ -47,6 +59,7 @@
             "group": "Use cases",
             "pages": [
               "mcp/use-cases/find-leads-with-buying-signals",
+              "mcp/use-cases/build-a-list-from-the-directory",
               "mcp/use-cases/triage-linkedin-replies",
               "mcp/use-cases/launch-a-full-cycle-agent",
               "mcp/use-cases/linkedin-post-engagers-to-campaign",
@@ -246,11 +259,7 @@
             ]
           }
         ]
-      },
-      "tutorials/sync-linkedin-inbox",
-      "tutorials/crm-sync",
-      "tutorials/full-outbound-play",
-      "tutorials/directory-search-reveal"
+      }
     ]
   },
   "logo": {

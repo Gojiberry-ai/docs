@@ -9,7 +9,6 @@ keywords:
   - "threads"
   - "messages"
   - "mcp"
-hidden: true
 ---
 
 ## Why manage your LinkedIn inbox outside the app
@@ -112,14 +111,14 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
 
     `senderIsSelf` is true when the message was sent from your LinkedIn seat, and false when the other person sent it. `deliveredAt` is when LinkedIn delivered the message. `createdAt` is when Gojiberry stored the row, which can be later for older history.
 
-    To fetch an attachment's file, pass the message `id` and the attachment `id` to [Download an attachment](/api-reference/unibox/download-attachment). This call has no MCP tool yet.
+    To fetch an attachment's file, pass the message `id` and the attachment `id` to [Download an attachment](/api-reference/unibox/download-attachment). **MCP tool:** `download_unibox_attachment`.
 
     On the next sync, pass the newest `lastMessageDate` you stored as `dateFrom` so you only pull threads that changed.
   </Step>
   <Step title="Reply (optional)">
     `POST /v1/unibox/messages/send-message` sends a LinkedIn message in the thread, from the thread's seat. `chatId` is the thread `id`. You can attach a `file` or a `voiceMessage` as multipart fields.
 
-    **MCP tool:** `send_unibox_message`. Files and voice messages are passed as base64. Try asking: *"Draft a reply to Jane proposing Tuesday at 10am, and send it once I approve."*
+    **MCP tool:** `send_unibox_message`. To attach a file, give the assistant a direct public link to it (up to 20 MB), passed as `fileUrl`; files embedded in the request only work under about 5 KB. Try asking: *"Draft a reply to Jane proposing Tuesday at 10am, and send it once I approve."*
 
     ```bash
     curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \

@@ -10,7 +10,6 @@ keywords:
   - "signals"
   - "reject"
   - "mcp"
-hidden: true
 ---
 
 ## Why sync both ways
@@ -59,7 +58,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
   <Step title="Push first-party signals">
     `POST /v1/contact/{id}/signals` adds what the lead did in your product or stack, next to the signals Gojiberry agents detect. Describe the event in `intent`, add a short label in `intentKeyword`, and leave `intentType` empty.
 
-    **MCP tool:** none yet. Call the API from your CRM workflow, backend, Zapier, Make, or n8n.
+    **MCP tool:** `add_contact_signal`. For automatic pushes, call the API from your CRM workflow, backend, Zapier, Make, or n8n.
 
     ```bash
     curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
@@ -82,7 +81,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
       "https://ext.gojiberry.ai/v1/contact/90210/reject"
     ```
 
-    Other reason codes cover a wrong company size, industry, location, title, or seniority, and `other` takes a free-text `reasonText`. A rejection is reversible with `POST /v1/contact/{id}/unreject` (MCP tool `unreject_contact`), which puts the contact back in the review queue, not in a campaign.
+    Other reason codes cover a wrong company size, industry, location, title, or seniority, and `other` takes a free-text `reasonText`. A rejection is reversible with `POST /v1/contact/{id}/unreject` (MCP tool `unreject_contact`), which clears the rejection. In a campaign with review mode on, the contact goes back to the review queue; in an automatic campaign, it can be contacted at a next launch if it is still in the campaign's list.
 
     <Warning>
       For people who must never be imported again, `DELETE /v1/contact/{id}` removes the contact and adds them to your excluded contacts, so agents skip them and `POST /v1/contact` refuses them. Deleting cannot be undone.
