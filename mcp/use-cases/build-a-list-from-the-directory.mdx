@@ -1,0 +1,44 @@
+---
+title: "Build a lead list from the Directory with your AI assistant"
+sidebarTitle: "Build a list from the Directory"
+description: "Ask ChatGPT, Claude, or any MCP assistant connected to Gojiberry to search the B2B lead directory for free, preview the matches, and reveal the leads you pick into a list, ready for a campaign."
+icon: "address-book"
+keywords: ["directory", "lead list", "B2B leads", "prospect list", "lead database", "find leads", "search_leads", "reveal_leads", "search_companies", "create_list"]
+---
+
+The Directory is Gojiberry's pool of B2B leads and companies. Your assistant can search it for free, show you who matches, and reveal only the leads you pick, straight into a Gojiberry list.
+
+## Ask
+
+> *"Find Heads of Growth at B2B SaaS companies of 11 to 50 people in the UK that are hiring. Show me the first 25 with their job title and location. Then reveal the 10 you think fit best into a new list called 'Growth UK'."*
+
+## What the assistant does
+
+1. `get_directory_industries` or `get_directory_locations` when it needs the exact labels. Free.
+2. `search_leads` with the job titles, location, company size, and `isCompanyHiring`. Free. The preview shows each lead's first name, job title, location, and industry, and how many leads match in total.
+3. `create_list` to create 'Growth UK', and `list_lists` to find an existing list.
+4. `reveal_leads` with the ids you picked and the list's `listId`. Each revealed lead costs 0.5 credit and includes its company. The leads are saved as contacts in the list at no extra cost, and leads already among your contacts are skipped and not charged.
+
+The `reveal_leads` tool tells the assistant to say how many credits the reveal uses and wait for your OK, and to ask whether to save the leads into a list. That is an instruction to the assistant: also set your assistant to ask before tools that spend credits.
+
+## Follow up
+
+| Ask | Tools | Cost |
+| --- | --- | --- |
+| *"Only keep the ones who changed jobs in the last 3 months."* | `search_leads` with `hasRecentlyChangedJob` | Free |
+| *"Show me the next 25."* | `search_leads` with the next `page` | Free |
+| *"Find SaaS companies in the UK that use HubSpot, then their Heads of Growth."* | `search_companies`, `reveal_companies`, then `search_leads` with `companyIdentifier` | Searches are free; 0.5 credit per company revealed |
+| *"Find their work emails."* | `enrich_contact_email` | 1 credit per email found |
+| *"Create a paused LinkedIn campaign and move these leads into its list."* | `create_full_cycle_agent` with `agent: false` and `campaign.active: false`, then `add_contacts_to_list` | Free |
+
+<Tip>
+  Ask for the preview first and pick from it. Searching and paging are free, so narrow the filters until the list looks right, then reveal only the leads you want.
+</Tip>
+
+<Warning>
+  If the list already belongs to an active campaign, the leads you reveal into it are contacted from the campaign's next launch, unless the campaign is in review mode.
+</Warning>
+
+## Same thing with the API
+
+[Find leads in the Directory](/tutorials/directory-search-reveal), [Find target companies](/tutorials/directory-find-companies), [Directory leads with buying signals](/tutorials/directory-buying-signals), and [From the Directory to a campaign](/tutorials/directory-to-campaign).

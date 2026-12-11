@@ -1,0 +1,87 @@
+---
+title: "Find Directory leads with buying signals"
+sidebarTitle: "Directory leads with buying signals"
+description: "Filter Gojiberry's lead directory on buying signals: companies that are hiring or just raised, people who just changed jobs or are active on LinkedIn. Search for free, reveal only the leads worth contacting now."
+icon: "signal"
+keywords:
+  - "directory"
+  - "buying signals"
+  - "intent signals"
+  - "funding"
+  - "hiring"
+  - "job change"
+  - "LinkedIn activity"
+  - "search_leads"
+  - "mcp"
+---
+
+## Why
+
+A good fit is not enough: the best time to reach out is when something just changed. A company that raised money or is hiring has budget and new priorities. Someone who started a new job in the last three months is setting up their stack. Someone who posts or comments on LinkedIn sees your message. The Directory's lead search filters on these signals for free, so you reveal and pay only for the leads worth contacting now.
+
+With the [MCP server](/mcp-server), ask in plain language:
+
+> *"Find VPs of Marketing in Germany at companies of 201 to 1000 people that raised a round recently and are hiring. Only people active on LinkedIn. Show me the first 25."*
+
+The assistant turns the request into one `search_leads` call with the matching signal filters. Searching is free.
+
+<Note>
+  This guide searches the shared Directory. To rank the leads your own agents already found by their signals, see [Find leads with buying signals from your AI assistant](/mcp/use-cases/find-leads-with-buying-signals).
+</Note>
+
+Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberry.ai`.
+
+<Steps>
+  <Step title="Describe who you want">
+    Start from your ideal customer: `jobTitle`, `location`, and `companySize` narrow the search. `industry` ranks matching leads first rather than excluding the others. `GET /v1/directory/industries` and `GET /v1/directory/locations` return the values that match best, for free.
+
+    **MCP tools:** `get_directory_industries` and `get_directory_locations`.
+  </Step>
+  <Step title="Add the signals">
+    Each signal filter narrows the results: a lead has to match every filter you send.
+
+    | Filter | Keeps |
+    | --- | --- |
+    | `isCompanyHiring: true` | Leads whose company has at least one active job posting |
+    | `hasRecentFundingRound: true` | Leads whose company had a funding round in the last 6 months |
+    | `companyLastFundingRoundSince: "YYYY-MM-DD"` | Leads whose company had a funding round since that date, for a window other than 6 months |
+    | `hasRecentlyChangedJob: true` | People who started their current position in the last 3 months |
+    | `hasRecentActivity: true` | People who posted, commented, or reacted on LinkedIn in the last 90 days. People whose last activity date is unknown are left out. |
+
+    **MCP tool:** `search_leads`
+
+    ```bash
+    curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "jobTitle": ["VP Marketing", "Head of Marketing"],
+        "location": ["Germany"],
+        "companySize": ["201-500", "501-1000"],
+        "hasRecentFundingRound": true,
+        "isCompanyHiring": true,
+        "hasRecentActivity": true,
+        "limit": 25
+      }' \
+      "https://ext.gojiberry.ai/v1/directory/leads/search"
+    ```
+
+    The response lists previews with `id`, `firstName`, `jobTitle`, `location`, and `industry`, plus `total`, the number of matching leads. Leads already among your contacts carry `alreadyInContacts: true`.
+  </Step>
+  <Step title="Tune the volume">
+    Signals cut volume fast. Check `total` before revealing anything:
+
+    - **Too few leads:** drop the signal that matters least, widen `companySize`, add job title variants, or use `companyLastFundingRoundSince` with an earlier date.
+    - **Too many leads:** add `hasRecentActivity` so your messages reach people who read LinkedIn, or `hasRecentlyChangedJob` for new decision makers.
+
+    Results are deterministic: the same filters and `page` return the same leads, so you can page through with `page` and `limit` (up to 100).
+  </Step>
+  <Step title="Reveal and reach out">
+    Reveal the leads you want with `POST /v1/directory/leads/reveal` (MCP `reveal_leads`), 0.5 credit each, and pass a `listId` to save them as contacts: see [Find leads in the Directory](/tutorials/directory-search-reveal). To contact them, attach the list to a campaign: see [From the Directory to a campaign](/tutorials/directory-to-campaign).
+  </Step>
+</Steps>
+
+<Tip>
+  To keep finding leads with these signals every day instead of searching once, create a [Full Cycle agent](/tutorials/full-outbound-play) whose source agent tracks the matching signals, such as `HIRING` or `RECENTLY_CHANGED_JOB`.
+</Tip>
+
+Every field is listed on [Search leads](/api-reference/directory/search-leads).

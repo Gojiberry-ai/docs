@@ -1,0 +1,147 @@
+---
+title: "Find target companies, then the people who work there"
+sidebarTitle: "Find companies in the Directory"
+description: "Search Gojiberry's company directory by size, industry, headquarters, hiring, SaaS, and technologies, reveal the accounts you want, then find the decision makers at those companies."
+icon: "building"
+keywords:
+  - "directory"
+  - "companies"
+  - "account-based"
+  - "ABM"
+  - "target accounts"
+  - "technologies"
+  - "search_companies"
+  - "reveal_companies"
+  - "mcp"
+---
+
+## Why
+
+Account-based outreach starts with the accounts, not the people: pick companies that fit, then find who to talk to inside them. The Directory's company search filters on what defines a good account, such as size, headquarters, whether the company is hiring, whether it sells SaaS, and the tools it uses. Searching is free; you pay only for the companies you reveal.
+
+With the [MCP server](/mcp-server), ask in plain language:
+
+> *"Find B2B SaaS companies of 51 to 200 people headquartered in France that use HubSpot and are hiring. Show me 20, reveal the 5 that look most like our customers, then find their Heads of Sales."*
+
+The assistant searches with `search_companies`, reveals with `reveal_companies`, then looks for people with `search_leads`. `reveal_companies` tells the assistant to say how many credits the reveal uses and wait for your OK; that is an instruction to the assistant, so also set your assistant to ask before tools that spend credits.
+
+<Note>
+  You don't need this to get a lead's company. [Revealing a lead](/tutorials/directory-search-reveal) already includes its company name, size, LinkedIn page, and website for its 0.5 credit. Use the company search when you start from accounts.
+</Note>
+
+Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberry.ai`.
+
+<Steps>
+  <Step title="Search companies, for free">
+    `POST /v1/directory/companies/search` returns a page of matching companies. At least one filter is required.
+
+    **MCP tool:** `search_companies`
+
+    ```bash
+    curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "companySize": ["51-200"],
+        "headquarters": ["France"],
+        "isB2b": true,
+        "isSaas": true,
+        "isHiring": true,
+        "technologiesUsed": ["hubspot"],
+        "limit": 20,
+        "page": 1
+      }' \
+      "https://ext.gojiberry.ai/v1/directory/companies/search"
+    ```
+
+    ```json
+    {
+      "companies": [
+        {
+          "id": 1441,
+          "size": "51-200 employees",
+          "industry": "Software Development",
+          "headquarters": "Paris, Île-de-France, France",
+          "name": "",
+          "website": "",
+          "linkedinProfileUrl": ""
+        }
+      ],
+      "total": 312,
+      "page": 1,
+      "limit": 20
+    }
+    ```
+
+    The preview fills only `id`, `size`, `industry`, and `headquarters`; the name, website, and other fields stay empty until you reveal. Results are deterministic, so the same filters and page always return the same companies. `limit` goes up to 100, and `total` is capped at 10,000.
+
+    | Filter | What it keeps |
+    | --- | --- |
+    | `companySize` | Size brackets: `2-10`, `11-50`, `51-200`, `201-500`, `501-1000`, `1001-5000`, `5001-10000`, `10001+` |
+    | `headquarters` | Headquarters countries or locations. A region name such as `"Europe"` expands to a sample of its countries. |
+    | `industry` | Ranks matching companies first rather than excluding the others. Values from `GET /v1/directory/industries` match best. |
+    | `isHiring` | Companies with at least one active job posting |
+    | `isB2b` | `true` for B2B companies only, `false` for B2C only |
+    | `isSaas` | `true` for companies that sell software as a service, `false` for the others |
+    | `technologiesUsed` | Lowercase technology slugs such as `hubspot`, `salesforce`, or `snowflake` |
+    | `employeeCountries`, `minEmployeesInCountry` | Companies with employees in a country, whatever their headquarters, optionally at least that many. API only. |
+    | `employeeLocations`, `minEmployeesInLocation` | Companies with employees in a location such as `"Paris"`. API only. |
+
+    A company "uses" a technology when it was mentioned in at least one of its job offers in the past months, or in its website sources. It shows the company hires for or runs that tool; it is not a verified install base.
+
+    The MCP tool has every filter except `employeeCountries` and `employeeLocations`.
+  </Step>
+  <Step title="Reveal the companies you want">
+    `POST /v1/directory/companies/reveal` returns the full companies for the `id`s you pick: name, description, website, LinkedIn page, exact headcount, and more.
+
+    **MCP tool:** `reveal_companies`
+
+    ```bash
+    curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{ "ids": [1441, 10667] }' \
+      "https://ext.gojiberry.ai/v1/directory/companies/reveal"
+    ```
+
+    ```json
+    {
+      "companies": [
+        {
+          "id": 1441,
+          "name": "Acme",
+          "website": "https://acme.io",
+          "linkedinIdentifier": "acme",
+          "linkedinProfileUrl": "https://www.linkedin.com/company/acme",
+          "employeesCount": 140
+        }
+      ],
+      "requested": 2,
+      "revealed": 2,
+      "creditsUsed": 1
+    }
+    ```
+
+    Each revealed company costs **0.5 credit**, and ids that match no company are not charged. Send up to 100 ids per call. If your credits don't cover every id, only the first ones are revealed and the response includes a `warning`.
+
+    Revealed companies are returned in the response only: they are not saved to your Gojiberry account, and revealing the same company again costs again. Keep what you revealed.
+  </Step>
+  <Step title="Find the people at those companies">
+    Search leads at the revealed companies with `companyIdentifier`, the slug in `linkedin.com/company/<identifier>`, or `companyUrl`, the LinkedIn page URL. Both restrict the search to those companies. Add job titles to find the decision makers.
+
+    **MCP tool:** `search_leads`
+
+    ```bash
+    curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "companyIdentifier": ["acme"],
+        "jobTitle": ["Head of Sales", "VP Sales", "Chief Revenue Officer"],
+        "limit": 25
+      }' \
+      "https://ext.gojiberry.ai/v1/directory/leads/search"
+    ```
+
+    This search is free too. Reveal the leads you want into a list, then contact them: see [Find leads in the Directory](/tutorials/directory-search-reveal) and [From the Directory to a campaign](/tutorials/directory-to-campaign).
+  </Step>
+</Steps>
+
+Every field is listed on [Search companies](/api-reference/directory/search-companies), [Reveal companies](/api-reference/directory/reveal-companies), and [Search leads](/api-reference/directory/search-leads).

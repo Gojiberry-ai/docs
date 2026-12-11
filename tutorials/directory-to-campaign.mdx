@@ -1,0 +1,136 @@
+---
+title: "From the Directory to a campaign"
+description: "Create a campaign for leads you pick yourself, reveal Directory leads straight into its list, review them, and start the LinkedIn outreach. With the API or from your AI assistant."
+icon: "paper-plane"
+keywords:
+  - "directory"
+  - "campaign"
+  - "list"
+  - "reveal"
+  - "bring your own leads"
+  - "full cycle agent"
+  - "outreach"
+  - "mcp"
+---
+
+## Why
+
+A search gives you leads; a campaign turns them into conversations. This guide goes from one to the other: you create a campaign that only contacts the leads you add, reveal the Directory leads you picked straight into its list, check them, then switch the outreach on.
+
+Use this when you want to choose every lead yourself. To let Gojiberry find new leads every day instead, see [A full outbound play from one prompt](/tutorials/full-outbound-play).
+
+With the [MCP server](/mcp-server), ask in plain language:
+
+> *"Create a paused LinkedIn campaign called 'CFOs Benelux' with a connection request and two AI messages, and no lead finding. Then find CFOs in Belgium and the Netherlands at companies of 51 to 500 people that are hiring, and reveal the first 50 into its list. Show me the leads before you activate anything."*
+
+The assistant uses `create_full_cycle_agent`, `search_leads`, `reveal_leads`, and `list_contacts`, then `update_full_cycle_agent` when you are ready. `reveal_leads` spends credits and `update_full_cycle_agent` can start outreach: set your assistant to ask before running tools that spend credits or send messages.
+
+Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberry.ai`.
+
+<Steps>
+  <Step title="Find your LinkedIn seat">
+    `GET /v1/linkedin-seat` lists your LinkedIn seats and whether each one is connected. Its `id` is the `linkedinSeatId` that sends the LinkedIn steps.
+
+    **MCP tool:** `list_linkedin_seats`
+
+    ```bash
+    curl -H "Authorization: Bearer YOUR_API_KEY" \
+      "https://ext.gojiberry.ai/v1/linkedin-seat"
+    ```
+  </Step>
+  <Step title="Create a paused campaign without lead finding">
+    `POST /v1/full-cycle-agent` with `"agent": false` creates a list and a campaign that only contacts the leads you add to it: the source agent gets no targeting and never adds leads by itself. `"active": false` keeps the campaign paused until you have checked the leads, since a new campaign is active by default.
+
+    **MCP tool:** `create_full_cycle_agent`
+
+    ```bash
+    curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "name": "CFOs Benelux",
+        "agent": false,
+        "campaign": {
+          "linkedinSeatId": 14,
+          "active": false,
+          "language": "en-US",
+          "steps": [
+            { "type": "invitationNote", "note": "Hi [FirstName], happy to connect.", "delayAfterLastStep": 1 },
+            { "type": "message", "messageMode": "ai", "delayAfterLastStep": 2 },
+            { "type": "message", "messageMode": "ai", "delayAfterLastStep": 4 }
+          ]
+        }
+      }' \
+      "https://ext.gojiberry.ai/v1/full-cycle-agent"
+    ```
+
+    The response holds `campaign`, `agent`, and `list`. Keep the campaign `id`, here `55`, which is the id of the Full Cycle agent, and the list `id`, here `321`.
+  </Step>
+  <Step title="Search the Directory, for free">
+    `POST /v1/directory/leads/search` returns previews of matching leads. Narrow with job titles, locations, company sizes, and [buying signals](/tutorials/directory-buying-signals), or scope the search to [companies you picked](/tutorials/directory-find-companies).
+
+    **MCP tool:** `search_leads`
+
+    ```bash
+    curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "jobTitle": ["CFO", "Chief Financial Officer"],
+        "location": ["Belgium", "Netherlands"],
+        "companySize": ["51-200", "201-500"],
+        "isCompanyHiring": true,
+        "limit": 50
+      }' \
+      "https://ext.gojiberry.ai/v1/directory/leads/search"
+    ```
+
+    Keep the `id` of each lead you want. Leads with `alreadyInContacts: true` are already among your contacts: they won't be charged or added again.
+  </Step>
+  <Step title="Reveal the leads into the campaign's list">
+    `POST /v1/directory/leads/reveal` with the campaign's `listId` returns the full leads and saves them as contacts in that list, at no extra cost.
+
+    **MCP tool:** `reveal_leads`
+
+    ```bash
+    curl -X POST -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{ "ids": [1234567890, 987654321], "listId": 321 }' \
+      "https://ext.gojiberry.ai/v1/directory/leads/reveal"
+    ```
+
+    Each revealed lead costs **0.5 credit**, up to 100 ids per call. `savedToList` counts the leads saved: leads already in your workspace, excluded, or without a first and last name are skipped. The save happens during the call, so allow a longer HTTP timeout for large reveals. For more than 100 leads, call it again with the next ids.
+  </Step>
+  <Step title="Check the leads">
+    `GET /v1/contact?listId=321` lists the contacts in the list. Remove the ones you don't want with `DELETE /v1/contact/list/{listId}/contacts`, or reject them with `POST /v1/contact/{id}/reject`.
+
+    **MCP tools:** `list_contacts`, `remove_contacts_from_list`, and `reject_contact`.
+
+    ```bash
+    curl -H "Authorization: Bearer YOUR_API_KEY" \
+      "https://ext.gojiberry.ai/v1/contact?listId=321"
+    ```
+  </Step>
+  <Step title="Activate the campaign">
+    `PATCH /v1/full-cycle-agent/{id}` with `campaign.active` set to `true` starts the daily outreach, at the launch hours and on the active days of the LinkedIn seat.
+
+    **MCP tool:** `update_full_cycle_agent`
+
+    ```bash
+    curl -X PATCH -H "Authorization: Bearer YOUR_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{ "campaign": { "active": true } }' \
+      "https://ext.gojiberry.ai/v1/full-cycle-agent/55"
+    ```
+
+    Each account runs 2 campaigns at once, plus one per Full-cycle Agent add-on. At capacity, a free add-on from your organization is assigned automatically; without one, the call fails with `400`.
+
+    Once the campaign is active, every lead you reveal into its list is contacted from its next launch. To approve each new lead first, send `"isManual": true` in `campaign` to turn review mode on, then approve leads with `POST /v1/contact/{id}/approve` (MCP `approve_contact`).
+  </Step>
+</Steps>
+
+## Follow the results
+
+- `GET /v1/campaign/{id}/logs` shows invitations, messages, and replies (MCP `get_campaign_logs`).
+- Replies land in the LinkedIn inbox: see [Sync my LinkedIn Inbox](/tutorials/sync-linkedin-inbox).
+- Revealed leads have no email or phone. Find them per contact with `POST /v1/contact/{id}/enrich/email` and `POST /v1/contact/{id}/enrich/phone` (MCP `enrich_contact_email` and `enrich_contact_phone`), which use credits too.
+
+Every field is listed on [Create a Full Cycle agent](/api-reference/full-cycle-agents/create-a-full-cycle-agent), [Search leads](/api-reference/directory/search-leads), [Reveal leads](/api-reference/directory/reveal-leads), and [Update a Full Cycle agent](/api-reference/full-cycle-agents/update-a-full-cycle-agent).
