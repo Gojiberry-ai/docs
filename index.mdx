@@ -30,7 +30,7 @@ With them you can:
 
 ## Your first call
 
-Get an API key in **Settings → API**, then list the Directory's industries. This call is free:
+With an active subscription, create an API key in **Settings → API**, then list the Directory's industries. This call uses no credits:
 
 ```bash
 curl -H "Authorization: Bearer YOUR_API_KEY" https://ext.gojiberry.ai/v1/directory/industries
@@ -50,7 +50,7 @@ These docs are published in formats that coding assistants and LLMs read directl
 | Markdown pages | Add `.md` to any page URL, such as [`https://dev.gojiberry.ai/quickstart.md`](https://dev.gojiberry.ai/quickstart.md) | Read one page without the site around it. |
 | Docs search MCP | `https://dev.gojiberry.ai/mcp` | Let a coding assistant search these docs. |
 
-The menu at the top of every page also copies it as Markdown or opens it in ChatGPT, Claude, Perplexity, Cursor, or VS Code.
+The menu at the top of every page also copies it as Markdown, opens it in ChatGPT, Claude, or Perplexity, or installs the docs search MCP in Cursor or VS Code.
 
 <Note>
   The docs search MCP only reads these docs. To work with your Gojiberry account (contacts, campaigns, the Directory, your LinkedIn inbox), connect the [Gojiberry MCP server](/mcp-server) at `https://mcp.gojiberry.ai/mcp` instead.
