@@ -252,11 +252,7 @@
             ]
           }
         ]
-      },
-      "tutorials/sync-linkedin-inbox",
-      "tutorials/crm-sync",
-      "tutorials/full-outbound-play",
-      "tutorials/directory-search-reveal"
+      }
     ]
   },
   "logo": {

@@ -28,6 +28,8 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
   <Step title="Find your LinkedIn seat">
     LinkedIn steps are sent from a connected LinkedIn seat. `GET /v1/linkedin-seat` lists your LinkedIn seats, whether each one is connected, and its weekly quotas: its `id` is the `linkedinSeatId`. For email steps, `GET /v1/email-seat` lists your mailboxes.
 
+    Pick a seat with `connected: true` and a `quotas.activeDays` that isn't `null`. A seat whose schedule was never saved never launches its campaigns, even active ones: save its limits and days in the app first.
+
     **MCP tool:** `list_linkedin_seats`, and `list_email_seats` for email.
 
     ```bash
@@ -36,7 +38,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
     ```
   </Step>
   <Step title="Create the Full Cycle agent, paused">
-    `POST /v1/full-cycle-agent` creates the list, the campaign, and the source agent, all named after `name`. If one step fails, what was already created is deleted. A new campaign starts **active by default**, so pass `"active": false` in `campaign` to review the leads and messages before anything is sent.
+    `POST /v1/full-cycle-agent` creates the list, the campaign, and the source agent, all named after `name`. If one step fails, Gojiberry tries to delete what was already created; that cleanup is best effort, so check `GET /v1/list` and `GET /v1/campaign` for a record with the same name before you retry. A new campaign starts **active by default**, so pass `"active": false` in `campaign` to check the leads and the sequence before anything is sent.
 
     **MCP tool:** `create_full_cycle_agent`
 
@@ -76,17 +78,17 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
 
     The five targeting fields are required; send `[]` when one doesn't apply. `variables` are the signals, 4 to 15 of them, and optional. The `value` format depends on the `type`: a quoted keyword of 1 to 3 words, a LinkedIn page URL, `"true"` for events like `HIRING`, or a lowercase technology name. Values are not validated, so a typo saves fine and then finds nothing. If your account is at its active agent limit, the source agent is created paused.
 
-    Steps run in order. A campaign has at most one connection request, which cannot come after a message, and every `delayAfterLastStep` is at least 1 day. `"messageMode": "ai"` writes each message for each contact; `"same"` sends your `message` as is, with variables such as `[FirstName]` and `[Company]`.
+    Steps run in order. A campaign has at most one connection request, which cannot come after a message, and every `delayAfterLastStep` is at least 1 day. `"messageMode": "ai"` writes each message for each contact when its step is due, so there is no AI draft to read while the campaign is paused; `"same"` sends your `message` as is, with variables such as `[FirstName]` and `[Company]`, so you can review the exact text before launch.
 
-    The response holds `campaign`, `agent`, and `list`. The campaign `id`, here `55`, is the id of the Full Cycle agent. The list `id`, here `321`, is where the leads land.
+    The response holds `campaign`, `agent`, and `list`. The campaign `id`, here `55`, is the id of the Full Cycle agent. The source agent `id`, here `78`, is a different id. The list `id`, here `321`, is where the leads land.
   </Step>
   <Step title="Check the first leads">
-    While the campaign is paused, the source agent still fills the list. `GET /v1/contact?listId=321` lists the leads it added, and `GET /v1/agent/{id}/logs` shows what it searched.
+    While the campaign is paused, the source agent still fills the list. `GET /v1/contact?listId=321` lists the leads it added, 20 per page by default (use `limit` and `page`, up to `totalPages`), and `GET /v1/agent/78/logs`, with the source agent's id, shows what it searched.
 
     **MCP tools:** `list_contacts` and `get_agent_logs`.
   </Step>
   <Step title="Activate it">
-    `PATCH /v1/full-cycle-agent/{id}` with `campaign.active` set to `true` starts the daily outreach. The launch hours are set in the LinkedIn seat settings in the app.
+    `PATCH /v1/full-cycle-agent/{id}` with `campaign.active` set to `true` starts the daily outreach, at the launch hours and on the active days of the LinkedIn seat, within its daily limits. Those are set in the LinkedIn seat settings in the app.
 
     **MCP tool:** `update_full_cycle_agent`. It starts real outreach: set your assistant to ask before running it.
 

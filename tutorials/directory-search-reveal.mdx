@@ -17,7 +17,7 @@ The Directory is Gojiberry's pool of B2B leads. Searching it is free and shows y
 
 With the [MCP server](/mcp-server), ask in plain language:
 
-> *"Find Heads of Sales in France at companies of 51 to 200 people that are hiring. Show me the first 25, then reveal the ones at SaaS companies into my 'Heads of Sales FR' list."*
+> *"Find Heads of Sales in France at companies of 51 to 200 people that are hiring. Show me the first 25, then reveal the first 10 into my 'Heads of Sales FR' list."*
 
 The assistant searches with `search_leads`, which is free. `reveal_leads` tells it to say how many credits the reveal uses and wait for your OK; that is an instruction to the assistant, so also set your assistant to ask before tools that spend credits.
 
@@ -68,12 +68,12 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
     }
     ```
 
-    The preview fills only `id`, `firstName`, `jobTitle`, `location`, and `industry`; the other fields stay empty until you reveal. Results are deterministic, so the same filters and page always return the same leads. `limit` goes up to 100, and `total` is capped at 10,000.
+    The preview fills only `id`, `firstName`, `jobTitle`, `location`, and `industry`; the other fields stay empty until you reveal. Results are deterministic, so the same filters and page always return the same leads. `limit` goes up to 100. `total` is the exact number of matches, but paging stops at the 10,000th result.
 
     Other filters: `industry`, `company`, `companyUrl`, `companyIdentifier`, `name`, and the signals `hasRecentlyChangedJob`, `hasRecentActivity`, `hasRecentFundingRound`, and `companyLastFundingRoundSince`.
   </Step>
   <Step title="Reveal the leads you want">
-    `POST /v1/directory/leads/reveal` returns the full leads for the `id`s you pick: last name, company, LinkedIn profile URL, website, and more. Pass `listId` to also save them as contacts in that list, at no extra cost.
+    `POST /v1/directory/leads/reveal` returns the full leads for the `id`s you pick: last name, company, LinkedIn profile URL, website, and more. Pass `listId` to also save them as contacts in that list; the save itself costs nothing more.
 
     **MCP tool:** `reveal_leads`
 
@@ -88,15 +88,18 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
     {
       "leads": [ { "id": 1234567890, "firstName": "Jane", "lastName": "Doe", "company": "Acme", "profileUrl": "https://www.linkedin.com/in/janedoe" } ],
       "requested": 2,
-      "revealed": 2,
-      "creditsUsed": 1,
-      "savedToList": 2
+      "revealed": 1,
+      "creditsUsed": 0.5,
+      "alreadyInContacts": [ { "id": 987654321, "contactId": 4521 } ],
+      "savedToList": 1
     }
     ```
 
-    Each revealed lead costs **0.5 credit**, and that includes the lead's company name, size, LinkedIn page, and website. Leads you already have as contacts are skipped and not charged: they come back in `alreadyInContacts` with their `contactId`, and the search marks them with `alreadyInContacts: true`. Revealing a lead you didn't save as a contact costs again, so pass `listId` or keep what you revealed. Send up to 100 ids per call. If your credits don't cover every id, only the first ones are revealed and the response includes a `warning`.
+    Each revealed lead costs **0.5 credit**, and that includes the lead's company name, size, LinkedIn page, and website. Leads you already have among your own contacts are skipped and not charged, here `987654321`: they come back in `alreadyInContacts` with their `contactId`, and the search marks them with `alreadyInContacts: true`. Revealing a lead you didn't save as a contact costs again, so pass `listId` or keep what you revealed. Send up to 100 ids per call. If your credits don't cover every id, only the first ones are revealed and the response includes a `warning`.
 
-    With `listId`, leads already in your workspace, excluded, or without a first and last name are skipped, so `savedToList` can be lower than `revealed`. The save happens during the call: allow a longer HTTP timeout for large reveals.
+    With `listId`, leads already among your own contacts, excluded, or without a first and last name are skipped, so `savedToList` can be lower than `revealed`. Only your own contacts are checked, not your teammates', so two members can reveal and contact the same person. The save happens during the call: allow a longer HTTP timeout for large reveals.
+
+    If your workspace finds emails or phones automatically for new contacts, each saved lead is also queued for those lookups, which use credits on top of the reveal.
   </Step>
   <Step title="Reach out">
     Revealed leads have no email or phone. Get them per contact with `POST /v1/contact/{id}/enrich/email` and `POST /v1/contact/{id}/enrich/phone` (MCP `enrich_contact_email` and `enrich_contact_phone`), which use credits too.
