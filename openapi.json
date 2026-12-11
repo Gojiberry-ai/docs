@@ -1187,7 +1187,7 @@
     "/v1/campaign": {
       "post": {
         "deprecated": true,
-        "description": "**Deprecated: use `POST /v1/full-cycle-agent`**, which creates the list, the source agent and this campaign in one call, so no source agent is left without its campaign. This endpoint still works.\n\nCreate a campaign with its steps, lead source lists and sending seats. A campaign is the **campaign agent** — the outreach half of a **Full Cycle agent**. To create a new agent, use `POST /v1/full-cycle-agent`, which creates the list, the source agent and this campaign together. Existing integrations calling this route pass the lists to reach out to in `listIds`. **At least one list (lead source) is required.** The campaign reaches out to the contacts of its lists; lists are typically filled by a source agent (the lead finder, see `POST /v1/agent`) or by importing contacts. If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts), a `linkedinSeatId` is required. If it contains email steps, at least one `emailSeatId` is required; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, and `delayAfterLastStep` must be at least 1 day (see the `steps` field for per-type fields and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default (`excludeFirstDegreeFromCampaigns: false` keeps them). **Once activated, the campaign starts the outreach automatically on a daily basis**, at the launch hour and on the active days of its LinkedIn seat (set in the app); an email-only campaign takes its own `launchHour` and `activeDays`. The other settings (invite window `skipInvitationAfterDays`, split messages, `tone`, `goal`) and the pre-invite profile visit and post likes of the Connection Request step are described on their fields. A campaign created active (the default) needs free campaign capacity, as when activating one with `PATCH /v1/campaign/{id}/status`: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and no campaign is created. Pass `active: false` to create it paused.",
+        "description": "**Deprecated: use `POST /v1/full-cycle-agent`**, which creates the list, the source agent and this campaign in one call, so no source agent is left without its campaign. This endpoint still works.\n\nCreate a campaign with its steps, lead source lists and sending seats. A campaign is the **campaign agent** — the outreach half of a **Full Cycle agent**. To create a new agent, use `POST /v1/full-cycle-agent`, which creates the list, the source agent and this campaign together. Existing integrations calling this route pass the lists to reach out to in `listIds`. **At least one list (lead source) is required.** The campaign reaches out to the contacts of its lists; lists are typically filled by a source agent (the lead finder, see `POST /v1/agent`) or by importing contacts. If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts), a `linkedinSeatId` is required. When the feature is enabled for your account, `linkedinSeatIds` sends the LinkedIn steps from several of your seats: new leads rotate across them and each lead keeps the same seat for the whole sequence. If it contains email steps, at least one `emailSeatId` is required; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, and `delayAfterLastStep` must be at least 1 day (see the `steps` field for per-type fields and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default (`excludeFirstDegreeFromCampaigns: false` keeps them). **Once activated, the campaign starts the outreach automatically on a daily basis**, at the launch hour and on the active days of its LinkedIn seat (set in the app); an email-only campaign takes its own `launchHour` and `activeDays`. The other settings (invite window `skipInvitationAfterDays`, split messages, `tone`, `goal`) and the pre-invite profile visit and post likes of the Connection Request step are described on their fields. A campaign created active (the default) needs free campaign capacity, as when activating one with `PATCH /v1/campaign/{id}/status`: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and no campaign is created. Pass `active: false` to create it paused.",
         "operationId": "CampaignExternalController_create",
         "parameters": [
           {
@@ -1223,6 +1223,9 @@
           },
           "400": {
             "description": "Invalid steps or seat configuration, or no free campaign capacity to create it active"
+          },
+          "403": {
+            "description": "Several `linkedinSeatIds` sent while the feature is not enabled for the account"
           },
           "404": {
             "description": "List or seat not found"
@@ -1546,7 +1549,7 @@
     },
     "/v1/campaign/{id}/queue": {
       "get": {
-        "description": "**For LinkedIn and multi-channel campaigns** (campaigns with a LinkedIn seat). For email-only campaigns, use `GET /v1/campaign/{id}/email-queue`. Returns the actions queued for this campaign, as shown in the Scheduled tab of the app: one entry per contact with the step to run (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts or email), its message filled with the contact variables, and the last step the contact already received. The queue is capped at the LinkedIn seat's full daily quotas (today's LinkedIn actions are not subtracted), shared between the campaigns running on the same LinkedIn seat, and at the remaining daily quota of the email seats, divided between the active campaigns using each email seat. **Preview only:** it lists the contacts already scheduled by the hourly planner. It sends nothing and does not pull new contacts into the campaign, generate AI messages, or look up emails, so no credit is spent. As on the campaign page, the planner still updates the contacts it reads: a contact with no step left is marked finished, a step it cannot perform (no email, unsubscribed, no LinkedIn profile) is marked skipped or the contact excluded, and a blocklisted company is flagged. An inactive campaign has an empty queue.",
+        "description": "**For LinkedIn and multi-channel campaigns** (campaigns with a LinkedIn seat). For email-only campaigns, use `GET /v1/campaign/{id}/email-queue`. Returns the actions queued for this campaign, as shown in the Scheduled tab of the app: one entry per contact with the step to run (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts or email), its message filled with the contact variables, the last step the contact already received, and the LinkedIn seat that will run it (`linkedinSeatId`). The queue is capped at the LinkedIn seat's full daily quotas (today's LinkedIn actions are not subtracted), shared between the campaigns running on the same LinkedIn seat, and at the remaining daily quota of the email seats, divided between the active campaigns using each email seat. **Preview only:** it lists the contacts already scheduled by the hourly planner. It sends nothing and does not pull new contacts into the campaign, generate AI messages, or look up emails, so no credit is spent. As on the campaign page, the planner still updates the contacts it reads: a contact with no step left is marked finished, a step it cannot perform (no email, unsubscribed, no LinkedIn profile) is marked skipped or the contact excluded, and a blocklisted company is flagged. An inactive campaign has an empty queue. With several LinkedIn senders, a disconnected sender queues nothing until it is reconnected.",
         "operationId": "CampaignExternalController_findQueue",
         "parameters": [
           {
@@ -1593,6 +1596,10 @@
                         "type": "object",
                         "nullable": true,
                         "description": "The last step already performed on the contact, absent for a contact entering the campaign"
+                      },
+                      "linkedinSeatId": {
+                        "type": "number",
+                        "description": "The LinkedIn seat that will run the step, one of the campaign `linkedinSeatIds`"
                       }
                     }
                   }
@@ -1613,6 +1620,242 @@
           }
         ],
         "summary": "Get the scheduled queue of a LinkedIn or multi-channel campaign",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/v1/campaign/{id}/linkedin-seat": {
+      "get": {
+        "description": "Returns the LinkedIn seats sending for this campaign, the first sender (`linkedinSeatId`) first, with whether each one is connected and how many leads are paused waiting for it (leads it had contacted when it was removed). New leads rotate across the senders; each lead keeps the same seat for the whole sequence.",
+        "operationId": "CampaignExternalController_listLinkedinSenders",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "LinkedIn senders of the campaign",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "number",
+                        "description": "LinkedIn seat ID"
+                      },
+                      "name": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "firstName": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "lastName": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "picture": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "connected": {
+                        "type": "boolean",
+                        "description": "false when the LinkedIn session must be reconnected in the app"
+                      },
+                      "is_sales_nav": {
+                        "type": "boolean"
+                      },
+                      "pausedContacts": {
+                        "type": "number",
+                        "description": "Leads paused when this seat was removed from the campaign"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Campaign not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the LinkedIn senders of a campaign",
+        "tags": [
+          "Campaigns"
+        ]
+      },
+      "post": {
+        "description": "Adds one of your LinkedIn seats as another sender of the campaign, when the feature is enabled for your account (403 otherwise). The campaign must already have a first sender and a LinkedIn step. New leads then rotate across the senders; leads already contacted keep their seat. The seat must be able to send the steps: a Sales Navigator or Premium account for InMails, and the invitation note length of its account type. `warnings` contains `own-voice` when the campaign sends a voice message recorded in your voice: every sender sends that same recording.",
+        "operationId": "CampaignExternalController_addLinkedinSender",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddLinkedinSenderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The senders of the campaign, after the add",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "senders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "own-voice"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The seat already sends for the campaign, the campaign has no first sender or no LinkedIn step, or the seat cannot send its steps"
+          },
+          "403": {
+            "description": "Several LinkedIn senders per campaign are not enabled for the account"
+          },
+          "404": {
+            "description": "Campaign or LinkedIn seat not found"
+          },
+          "409": {
+            "description": "Another change to the campaign's LinkedIn senders is in progress: retry in a moment"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a LinkedIn sender to a campaign",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/v1/campaign/{id}/linkedin-seat/{seatId}": {
+      "delete": {
+        "description": "Removes a LinkedIn seat from the campaign senders. The leads it already contacted on LinkedIn stay with it, and those still in progress are paused, so no other account continues their conversation; the leads it had not contacted yet go to the other senders. Adding the seat back with `POST /v1/campaign/{id}/linkedin-seat` keeps them paused; resume them from the app. Removing the last sender leaves the campaign without a LinkedIn seat and pauses every lead that started LinkedIn outreach, as in the app.",
+        "operationId": "CampaignExternalController_removeLinkedinSender",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "seatId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How many leads were paused and how many went to the other senders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "pausedContacts": {
+                      "type": "number"
+                    },
+                    "reassignedContacts": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Campaign not found, or the seat does not send for it"
+          },
+          "409": {
+            "description": "Another change to the campaign's LinkedIn senders is in progress: retry in a moment"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a LinkedIn sender from a campaign",
         "tags": [
           "Campaigns"
         ]
@@ -6535,7 +6778,7 @@
     },
     "/v1/linkedin-import/connections": {
       "post": {
-        "description": "Imports the connections of a LinkedIn seat into a list named \"<sender> - 1st Network - <date>\" (one per seat and day; its ID is `listId` in the response). Pass `campaignId` to attach that list to a campaign, which then reaches out to the connections. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. `GET /v1/linkedin-import/connections/{linkedinSeatId}/status` tells whether an import is running on the seat. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
+        "description": "Imports the connections of a LinkedIn seat into a list named \"<sender> - 1st Network - <date>\" (one per seat and day; its ID is `listId` in the response). Pass `campaignId` to attach that list to a campaign, which then reaches out to the connections; the seat must be one of the campaign's LinkedIn senders (`linkedinSeatIds`), and when the campaign has several, each imported connection is contacted by this seat. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. `GET /v1/linkedin-import/connections/{linkedinSeatId}/status` tells whether an import is running on the seat. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.",
         "operationId": "LinkedinImportExternalController_importConnections",
         "parameters": [
           {
@@ -6570,7 +6813,7 @@
             }
           },
           "400": {
-            "description": "LinkedIn seat or session unusable, scoring agent not found, or the campaign uses another LinkedIn seat"
+            "description": "LinkedIn seat or session unusable, scoring agent not found, or the seat is not one of the campaign's LinkedIn senders"
           },
           "404": {
             "description": "Campaign not found"
@@ -7255,6 +7498,13 @@
             "type": "number",
             "description": "LinkedIn seat ID for this campaign"
           },
+          "linkedinSeatIds": {
+            "description": "Every LinkedIn seat sending for this campaign, linkedinSeatId first. Each lead keeps the same seat for the whole sequence. Empty when the campaign has no LinkedIn seat.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
           "launchHour": {
             "type": "number",
             "description": "Email-only campaigns: hour of the day (UTC) at which the campaign sends. Campaigns with LinkedIn steps run on their LinkedIn seat schedule."
@@ -7699,6 +7949,11 @@
               }
             ]
           },
+          "linkedinSeatId": {
+            "type": "number",
+            "description": "LinkedIn seat that sends to this contact in its campaign, when the campaign has several LinkedIn senders. Null until one of them takes the contact, and always null in a single-sender campaign, whose seat is the campaign's linkedinSeatId.",
+            "nullable": true
+          },
           "readyForCampaign": {
             "type": "boolean",
             "description": "Whether the contact can be enrolled in the campaign. On a manual campaign (isManual=true), false with no rejectedAt means the contact is in review: the user must review and accept it before the agent adds it. A contact with rejectedAt set is rejected whatever this flag says. On an automatic campaign (isManual=false), the agent sets it to true itself when the contact is needed.",
@@ -8087,6 +8342,17 @@
             "description": "LinkedIn seat sending the LinkedIn steps. Required when the campaign contains any LinkedIn step; not allowed on email-only campaigns. Use GET /v1/linkedin-seat to list your LinkedIn seats and their IDs.",
             "example": 1
           },
+          "linkedinSeatIds": {
+            "description": "Several LinkedIn seats sending the LinkedIn steps, when the feature is enabled for your account (403 otherwise). New leads rotate across them and each lead keeps the same seat for the whole sequence. The first sender is `linkedinSeatId` when you send it (it must then be in this list), otherwise the first ID of the list. Every seat must be yours, and each must be able to send the steps: an invitation note over 180 characters needs every seat to be Premium. You can also add senders later with `POST /v1/campaign/{id}/linkedin-seat`.",
+            "example": [
+              1,
+              2
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
           "emailSeatIds": {
             "description": "Email seats sending the email steps. Required when the campaign contains email steps. Multiple seats (up to 100) are only allowed on email-only campaigns. Use GET /v1/email-seat to list your email seats and their IDs.",
             "example": [
@@ -8113,6 +8379,18 @@
           "name",
           "steps",
           "listIds"
+        ]
+      },
+      "AddLinkedinSenderDto": {
+        "type": "object",
+        "properties": {
+          "linkedinSeatId": {
+            "type": "number",
+            "description": "Id of one of your LinkedIn seats, added as a sender of the agent"
+          }
+        },
+        "required": [
+          "linkedinSeatId"
         ]
       },
       "UpdateCampaignExternalDto": {

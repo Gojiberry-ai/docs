@@ -101,7 +101,10 @@
               "api-reference/campaigns/logs",
               "api-reference/campaigns/queue",
               "api-reference/campaigns/email-queue",
-              "api-reference/campaigns/status"
+              "api-reference/campaigns/status",
+              "api-reference/campaigns/list-the-linkedin-senders-of-a-campaign",
+              "api-reference/campaigns/add-a-linkedin-sender-to-a-campaign",
+              "api-reference/campaigns/remove-a-linkedin-sender-from-a-campaign"
             ]
           },
           {
