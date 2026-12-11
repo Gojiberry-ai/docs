@@ -28,11 +28,35 @@ With them you can:
   </Card>
 </Columns>
 
-## Base URL
+## Your first call
 
-**Production:** `https://ext.gojiberry.ai`
+With an active subscription, create an API key in **Settings → API**, then list the Directory's industries. This call uses no credits:
 
-## Example usage
+```bash
+curl -H "Authorization: Bearer YOUR_API_KEY" https://ext.gojiberry.ai/v1/directory/industries
+```
+
+The base URL is `https://ext.gojiberry.ai`.
+
+## For AI agents and code generators
+
+These docs are published in formats that coding assistants and LLMs read directly:
+
+| Resource | URL | Use it to |
+| --- | --- | --- |
+| OpenAPI spec | [`https://dev.gojiberry.ai/openapi.json`](https://dev.gojiberry.ai/openapi.json) | Generate a client, or give the full API to a coding agent. |
+| `llms.txt` | [`https://dev.gojiberry.ai/llms.txt`](https://dev.gojiberry.ai/llms.txt) | Get an index of every page, with a one-line summary each. |
+| `llms-full.txt` | [`https://dev.gojiberry.ai/llms-full.txt`](https://dev.gojiberry.ai/llms-full.txt) | Get every page in one file. |
+| Markdown pages | Add `.md` to any page URL, such as [`https://dev.gojiberry.ai/quickstart.md`](https://dev.gojiberry.ai/quickstart.md) | Read one page without the site around it. |
+| Docs search MCP | `https://dev.gojiberry.ai/mcp` | Let a coding assistant search these docs. |
+
+The menu at the top of every page also copies it as Markdown, opens it in ChatGPT, Claude, or Perplexity, or installs the docs search MCP in Cursor or VS Code.
+
+<Note>
+  The docs search MCP only reads these docs. To work with your Gojiberry account (contacts, campaigns, the Directory, your LinkedIn inbox), connect the [Gojiberry MCP server](/mcp-server) at `https://mcp.gojiberry.ai/mcp` instead.
+</Note>
+
+## More examples
 
 ```bash
 # Get all contacts
