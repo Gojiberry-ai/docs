@@ -1,0 +1,42 @@
+---
+title: "Connect Claude to Gojiberry"
+sidebarTitle: "Claude"
+description: "Add Gojiberry as a custom connector in claude.ai, Claude Desktop, and the Claude mobile apps, then ask Claude to find leads, run outreach, and answer LinkedIn replies."
+icon: "/images/mcp/claude.svg"
+keywords: ["Claude", "Claude connector", "custom connector", "Claude Desktop", "claude.ai", "Anthropic", "Gojiberry Claude", "MCP"]
+---
+
+Claude connects to Gojiberry through a custom connector. You add it once on claude.ai, and it works in Claude Desktop and the mobile apps too.
+
+<Steps>
+  <Step title="Add the connector">
+    In Claude, open [**Settings → Connectors**](https://claude.ai/settings/connectors) and click **Add custom connector**.
+
+    - **Name:** `Gojiberry`
+    - **URL:** `https://mcp.gojiberry.ai/mcp`
+  </Step>
+  <Step title="Sign in to Gojiberry">
+    Click **Connect** next to the new connector. A Gojiberry page opens: check the account, then click **Allow access**. See [Authentication](/mcp/authentication#sign-in-to-gojiberry-oauth) for what this creates.
+  </Step>
+  <Step title="Use it in a chat">
+    In a conversation, make sure Gojiberry is turned on in the tools menu of the message box, then ask:
+
+    > *"Using Gojiberry, who should I contact today, and why?"*
+
+    Claude asks before running anything that changes data. You can allow read-only tools once for all chats.
+  </Step>
+</Steps>
+
+<Note>
+  On Claude Team and Enterprise plans, an organization owner may have to add the connector for the organization first, in the organization's connector settings. Members then click **Connect** to sign in with their own Gojiberry account.
+</Note>
+
+## Claude Code
+
+The terminal version of Claude has its own command: see [Claude Code](/mcp/clients/claude-code).
+
+## Next
+
+- Try the [use cases](/mcp/use-cases/find-leads-with-buying-signals).
+- Check the [tools reference](/mcp/tools) and [what costs credits](/mcp/credits-and-limits).
+- Something wrong? See [Troubleshooting](/mcp/troubleshooting).

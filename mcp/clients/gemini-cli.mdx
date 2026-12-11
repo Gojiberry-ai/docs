@@ -1,0 +1,46 @@
+---
+title: "Connect Gemini CLI to Gojiberry"
+sidebarTitle: "Gemini CLI"
+description: "Add the Gojiberry MCP server to Google's Gemini CLI with gemini mcp add or settings.json, sign in with /mcp auth, or use an API key header."
+icon: "terminal"
+keywords: ["Gemini CLI", "Gemini", "Google", "gemini mcp add", "settings.json", "MCP"]
+---
+
+<Steps>
+  <Step title="Add the server">
+    ```bash
+    gemini mcp add --transport http gojiberry https://mcp.gojiberry.ai/mcp
+    ```
+
+    This writes the server to your `settings.json`.
+  </Step>
+  <Step title="Sign in">
+    In Gemini CLI, run `/mcp auth gojiberry`. Sign in to Gojiberry in the browser and click **Allow access**.
+  </Step>
+  <Step title="Ask">
+    > *"Using Gojiberry, how many contacts do I have per intent type?"*
+  </Step>
+</Steps>
+
+## Use an API key instead
+
+Add the server to `~/.gemini/settings.json` with an [API key](/mcp/authentication#send-an-api-key) header. Gemini CLI replaces `$NAME` with the environment variable:
+
+```json ~/.gemini/settings.json
+{
+  "mcpServers": {
+    "gojiberry": {
+      "httpUrl": "https://mcp.gojiberry.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer $GOJIBERRY_API_KEY"
+      }
+    }
+  }
+}
+```
+
+## Next
+
+- Try the [use cases](/mcp/use-cases/find-leads-with-buying-signals).
+- Check the [tools reference](/mcp/tools) and [what costs credits](/mcp/credits-and-limits).
+- Something wrong? See [Troubleshooting](/mcp/troubleshooting).

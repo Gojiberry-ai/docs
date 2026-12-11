@@ -1,0 +1,76 @@
+---
+title: "MCP troubleshooting"
+sidebarTitle: "Troubleshooting"
+description: "Fixes for common Gojiberry MCP server problems: tools not showing, 401 and 403 errors, sign-in page errors, rate limits, blocked attachments, refused imports, and campaigns that won't start."
+icon: "life-ring"
+keywords: ["MCP troubleshooting", "MCP not working", "no tools", "401", "403", "Request blocked", "User-Agent", "Authentication required", "subscription required", "connection request expired", "429", "409", "connector not working"]
+---
+
+## Connection
+
+<AccordionGroup>
+  <Accordion title="The Gojiberry tools don't show up in my assistant">
+    - Check the URL: it is `https://mcp.gojiberry.ai/mcp`, ending in `/mcp`. Older instructions gave `https://mcp.gojiberry.ai` without it.
+    - Finish the sign-in: most clients list the tools only after you have allowed access on the Gojiberry page.
+    - Restart or reload the client after editing a config file (in Cursor and VS Code, reload the window; in Claude Desktop, quit and reopen).
+    - In claude.ai and ChatGPT, turn the Gojiberry connector on for the conversation from the tools menu.
+  </Accordion>
+  <Accordion title="I clicked &quot;I've added the URL&quot; in the app, but nothing happened">
+    That button on the app's **MCP** page only closes the window: the connection happens in your assistant. Once you have signed in from there, a key named **MCP - _app name_** appears in **Settings → API**.
+  </Accordion>
+  <Accordion title="403 on every request from my own client">
+    Requests without a `User-Agent` header are rejected with `403` before they reach Gojiberry. Send any non-empty value, for example `User-Agent: my-app`. See [Authentication](/mcp/authentication#required-user-agent-header).
+  </Accordion>
+  <Accordion title="401 &quot;Authentication required&quot; or &quot;Not authenticated&quot;">
+    The server received no key, or a key it cannot use:
+    - Signed-in apps: reconnect from your assistant. The **MCP - _app name_** key may have been deleted.
+    - API key in a header: check the `Bearer ` prefix and that the key still exists in **Settings → API**.
+    - In both cases, the workspace needs an active Gojiberry plan.
+  </Accordion>
+  <Accordion title="The assistant acts on the wrong account">
+    Ask *"Who am I connected as?"*. The assistant answers with `get_current_user`, which shows the member you act for if you switched to one. Ask it to stop acting as that member, or delete the key and sign in again with the right account.
+  </Accordion>
+</AccordionGroup>
+
+## Sign-in page errors
+
+| Message | What to do |
+| --- | --- |
+| **This connection request has expired** | Requests last 10 minutes. Start the connection again from your assistant. |
+| **A subscription is required** | Connecting an AI app needs an active Gojiberry plan, like API keys. |
+| **Switch back to your own account** | You are viewing someone else's account in Gojiberry. Return to your own account, then retry. |
+| **This connection link is invalid** | The link is incomplete or was changed. Start again from your assistant, and open the link it gives you as is. |
+| **This page can't be shown here** | The page was opened inside another site's frame. Open the link in a normal browser tab. |
+
+## Errors from tools
+
+<AccordionGroup>
+  <Accordion title="429: rate limit exceeded">
+    Your account went over 100 requests per minute or 100,000 per day, or over a tool's own limit. Every key and AI app of the same user shares these limits. Wait the number of seconds in the error, and avoid asking the assistant to check things in a loop. See [Rate limits](/mcp/credits-and-limits#rate-limits).
+  </Accordion>
+  <Accordion title="403 &quot;Request blocked&quot; when sending a file in a LinkedIn message">
+    The file was sent inside the request, which only works for files under about 5 KB: bigger requests are blocked before they reach Gojiberry. Give the assistant a public link to the file instead (an image, a PDF, or an MP4 or MOV video, up to 20 MB). It passes the link as `fileUrl`, and Gojiberry downloads and sends the file. The link must point to the file itself, not to a Google Drive, Dropbox, or Loom share page.
+  </Accordion>
+  <Accordion title="A LinkedIn import is refused (409)">
+    Another import is already running on that LinkedIn seat, or on that company page for company followers. One import runs at a time per seat. Wait for the completion email, or ask *"Is an import running on my LinkedIn account?"* (`get_linkedin_seat_import_status`), then try again.
+  </Accordion>
+  <Accordion title="An import or a campaign says the LinkedIn account is not connected">
+    The LinkedIn session of that seat expired. Reconnect LinkedIn in the Gojiberry app, then ask again. *"Which LinkedIn accounts are connected?"* (`list_linkedin_seats`) shows the state of each seat.
+  </Accordion>
+  <Accordion title="The campaign won't start (400)">
+    Each account runs 2 campaigns at once, plus one per Full-cycle Agent add-on. At capacity, a free add-on from your organization is assigned automatically; without one, activation fails. Pause another campaign, or add an add-on in the app.
+  </Accordion>
+  <Accordion title="An email or phone lookup takes a long time">
+    Enrichment waits on outside providers. `enrich_contact_email` and `enrich_contact_phone` run in the background: the assistant checks the contact again until the result is in. A lookup by LinkedIn URL can take up to about 100 seconds.
+  </Accordion>
+  <Accordion title="403 on team activity">
+    Team activity is for organization owners and admins. A member's account gets `403`.
+  </Accordion>
+  <Accordion title="&quot;Contact already exists&quot;">
+    A contact with that LinkedIn profile URL is already in your account. Ask the assistant to find it and update it instead.
+  </Accordion>
+</AccordionGroup>
+
+## Still stuck
+
+Write to [hello@gojiberry.ai](mailto:hello@gojiberry.ai) with the assistant you use, the time of the error (with your time zone), and the exact message. Step-by-step screenshots of the connection are in the [Help Center guide](https://help.gojiberry.ai/en/articles/14540015-using-the-gojiberry-mcp-server).

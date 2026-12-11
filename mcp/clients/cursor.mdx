@@ -1,0 +1,60 @@
+---
+title: "Connect Cursor to Gojiberry"
+sidebarTitle: "Cursor"
+description: "Install the Gojiberry MCP server in Cursor in one click, with the Gojiberry Cursor plugin, or with mcp.json, then use your leads and campaigns from Cursor's agent."
+icon: "arrow-pointer"
+keywords: ["Cursor", "Cursor MCP", "mcp.json", "Add to Cursor", "Cursor plugin", "Cursor agent", "MCP"]
+---
+
+## One-click install
+
+<Card title="Add Gojiberry to Cursor" icon="arrow-pointer" href="https://cursor.com/install-mcp?name=gojiberry&config=eyJ1cmwiOiJodHRwczovL21jcC5nb2ppYmVycnkuYWkvbWNwIn0%3D" cta="Install" horizontal>
+  Opens Cursor and adds the server. Then click **Connect** next to **gojiberry** in **Cursor Settings → MCP**, and sign in to Gojiberry.
+</Card>
+
+## Add it to mcp.json
+
+Add the server to `~/.cursor/mcp.json` for every project, or to `.cursor/mcp.json` in one repository:
+
+```json ~/.cursor/mcp.json
+{
+  "mcpServers": {
+    "gojiberry": {
+      "url": "https://mcp.gojiberry.ai/mcp"
+    }
+  }
+}
+```
+
+Open **Cursor Settings → MCP**, click **Connect** next to **gojiberry**, then sign in to Gojiberry and click **Allow access**.
+
+## Use an API key instead
+
+To skip the sign-in, send an [API key](/mcp/authentication#send-an-api-key) as a header. Cursor reads `${env:NAME}` from your environment:
+
+```json ~/.cursor/mcp.json
+{
+  "mcpServers": {
+    "gojiberry": {
+      "url": "https://mcp.gojiberry.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:GOJIBERRY_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+The [Gojiberry Cursor plugin](https://github.com/Gojiberry-ai/gojiberry-cursor-plugin) sets up the same thing and asks for your key on install.
+
+## Ask
+
+In Cursor's agent chat:
+
+> *"Using Gojiberry, create a webhook that sends every interested reply to https://hooks.example.com/gojiberry."*
+
+## Next
+
+- Try the [use cases](/mcp/use-cases/find-leads-with-buying-signals).
+- Check the [tools reference](/mcp/tools) and [what costs credits](/mcp/credits-and-limits).
+- Something wrong? See [Troubleshooting](/mcp/troubleshooting).

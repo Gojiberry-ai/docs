@@ -1,0 +1,43 @@
+---
+title: "Turn a LinkedIn post's likers into leads"
+sidebarTitle: "Turn a LinkedIn post into leads"
+description: "Ask your AI assistant to import the people who liked or commented a LinkedIn post into a Gojiberry list, for free, and reach them with a campaign."
+icon: "thumbs-up"
+keywords: ["LinkedIn post", "post likers", "post commenters", "post engagers", "LinkedIn import", "competitor post", "social selling", "preview_linkedin_post", "import_linkedin_post_engagers"]
+---
+
+People who react to a post about your problem, or to a competitor's post, are warm leads. Gojiberry imports them from any LinkedIn post for free, and your assistant can do it from a link.
+
+## Ask
+
+> *"Import the people who liked or commented this LinkedIn post into a new Gojiberry agent with no lead finding, and draft a LinkedIn sequence that mentions the post. Keep the campaign off until I've seen the leads: https://www.linkedin.com/posts/..."*
+
+## What the assistant does
+
+1. `preview_linkedin_post` shows you the author and the number of reactions and comments. The preview is valid for 15 minutes.
+2. `create_full_cycle_agent` with `agent: false` and the campaign off creates the list and the campaign. To use a list you already have, skip this step and name the list.
+3. `list_linkedin_seats` picks the LinkedIn account the import runs on, and asks you if you have several.
+4. `import_linkedin_post_engagers` starts the import into the list. It is free, and leads already in your account are skipped. If automatic email or phone enrichment is on in your Gojiberry settings, each new lead is enriched at the usual price.
+
+The import runs in the background: leads appear in the list as they arrive, and you get an email when it is done. One import runs at a time per LinkedIn seat.
+
+<Warning>
+  If the list belongs to an active campaign, its leads are contacted as soon as they land. That is why the assistant flags the import as an action to confirm.
+</Warning>
+
+## Other LinkedIn imports
+
+| Ask | Tool | Cost |
+| --- | --- | --- |
+| *"Import 500 followers of linkedin.com/company/acme into list 12."* | `get_linkedin_company_page`, `quote_company_followers_import`, `import_company_followers` | 1 credit per 5 followers; the assistant shows the price first |
+| *"Import my 1st-degree connections into agent 9."* | `import_linkedin_connections` | Free |
+| *"Import this Sales Navigator search into list 12."* | `import_sales_navigator_search` | Free, needs a Sales Navigator seat |
+| *"Import this LinkedIn search into list 12."* | `import_linkedin_search` | Free |
+| *"Import the people who visited my profile."* | `import_profile_visitors` | Free |
+| *"Add linkedin.com/in/johndoe to list 12."* | `import_linkedin_profile` | Free |
+
+Imports share a limit of 10 starts per minute and 50 per day.
+
+## Same thing with the API
+
+[Preview a LinkedIn post](/api-reference/linkedin-imports/preview-a-linkedin-post) and [Import the people who engaged with a LinkedIn post](/api-reference/linkedin-imports/import-the-people-who-engaged-with-a-linkedin-post).

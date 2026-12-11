@@ -1,0 +1,65 @@
+---
+title: "MCP credits, rate limits, and safety"
+sidebarTitle: "Credits, limits, and safety"
+description: "Which Gojiberry MCP tools use credits and how many, the rate limits the MCP server shares with your API keys, and how to keep an AI assistant from sending or deleting anything you did not approve."
+icon: "shield-check"
+keywords: ["MCP credits", "credit cost", "rate limit", "429", "Retry-After", "destructiveHint", "confirmation", "review mode", "safety", "privacy", "data retention"]
+---
+
+## Credits
+
+The MCP server adds no charge of its own. A tool costs credits only when the API endpoint behind it does, at the same price as in the app and the API.
+
+| Tool | Cost |
+| --- | --- |
+| `enrich_contact_email`, `find_email_by_linkedin_url` | 1 credit when an email is found, nothing otherwise |
+| `enrich_contact_phone`, `find_phone_by_linkedin_url` | 10 credits when a mobile phone is found, nothing otherwise |
+| `reveal_leads` | 0.5 credit per lead revealed, up to 100 per call. Revealing the same lead again charges again. |
+| `reveal_companies` | 0.5 credit per company revealed, up to 100 per call |
+| `launch_source_signal` | 10 credits per launch, even if no new lead is found |
+| `import_company_followers` | 1 credit per 5 followers imported. `quote_company_followers_import` gives the price first, for free. |
+
+Every other tool is free, including searching the Directory (`search_leads`, `search_companies`), the other LinkedIn imports, and everything that reads your leads, campaigns, replies, and team activity.
+
+<Note>
+  If automatic email or phone enrichment is on in your Gojiberry settings, every new lead a LinkedIn import adds is enriched at the usual price: 1 credit per email and 10 per phone found.
+</Note>
+
+## Rate limits
+
+The MCP server calls the [external API](/quickstart#rate-limits) with your key, so it shares its limits:
+
+- **100 requests per minute** per account, with short bursts tolerated, and **100,000 requests per day**.
+- All your API keys and AI app connections share these limits. Connecting Claude, ChatGPT, and a script under the same user adds their traffic together.
+- Some tools have a lower limit of their own: activating or pausing a campaign and downloading an attachment (10 per minute), `get_contact_company` (30 per minute, 5,000 per day), and the LinkedIn imports (10 starts per minute and 50 per day, shared by every import type).
+- One LinkedIn import runs at a time per LinkedIn seat. A second one on the same seat is refused until the first finishes.
+- Over a limit, the tool returns the API's `429` error with the number of seconds to wait. Assistants usually wait and retry, or tell you.
+
+<Tip>
+  An assistant that checks your inbox in a loop can use up the daily allowance of every other key you own. Ask for a summary when you need one, or use a [webhook](/api-reference/webhooks) for real-time events.
+</Tip>
+
+## Safety
+
+Each tool declares whether it only reads, adds data, or changes or deletes data (`readOnlyHint` and `destructiveHint`). Clients that support these hints run reads freely and ask before the rest. The [tools reference](/mcp/tools) shows the type of every tool.
+
+These tools have effects outside Gojiberry or cannot be undone:
+
+- `send_unibox_message` sends a real LinkedIn message.
+- `activate_campaign`, `create_full_cycle_agent` (its campaign starts active unless you ask otherwise), `approve_contact`, `add_contacts_to_list`, and the LinkedIn imports into a list linked to an active campaign all lead to real outreach.
+- `delete_contact`, `delete_campaign`, `delete_source`, `delete_full_cycle_agent`, and `delete_webhook` are permanent. Deleting a contact also keeps it out of future imports.
+- `create_webhook` and `update_webhook` send lead data to the URL you give.
+
+To stay in control:
+
+- Keep your client's confirmation on for destructive tools, and read what the assistant is about to do before you approve.
+- Ask the assistant to create agents with their campaign off, then start the outreach once you have checked the targeting and messages.
+- Turn on review mode on a campaign, so new leads wait for your approval before anyone is contacted.
+- To stop for a while, ask to pause a campaign or an agent instead of deleting it.
+
+## Data and privacy
+
+- The MCP server keeps no copy of your leads, campaigns, or messages. Every answer is read live from your Gojiberry account through the API.
+- It remembers your session (which key, and which member you act as) for up to 7 days, so a conversation survives a restart of the server.
+- The assistant's own provider (OpenAI, Anthropic, xAI, and so on) receives the tool results it shows you, under that provider's terms.
+- Delete the key in **Settings → API** to cut access at any time.
