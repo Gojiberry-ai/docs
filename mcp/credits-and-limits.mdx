@@ -17,9 +17,15 @@ The MCP server adds no charge of its own. A tool costs credits only when the API
 | `reveal_leads` | 0.5 credit per lead revealed, up to 100 per call. Revealing the same lead again charges again. |
 | `reveal_companies` | 0.5 credit per company revealed, up to 100 per call |
 | `launch_source_signal` | 10 credits per launch, even if no new lead is found |
-| `import_company_followers` | 1 credit per 5 followers imported. `quote_company_followers_import` gives the price first, for free. |
+| `import_company_followers` | 1 credit per 5 followers requested, rounded up (101 followers cost 21 credits), charged when the import starts. Once it ends, the final price is 1 credit per 5 followers actually imported, rounded up, and the difference is refunded automatically: 500 requested and 480 imported cost 96 credits. With a source agent, only the followers matching its ideal customer profile count. `quote_company_followers_import` estimates that import for free; the matches are counted again when it starts, up to the number you request. |
 
-Every other tool is free, including searching the Directory (`search_leads`, `search_companies`), the other LinkedIn imports, and everything that reads your leads, campaigns, replies, and team activity.
+Every other tool call is free, including searching the Directory (`search_leads`, `search_companies`), the other LinkedIn imports, and everything that reads your leads, campaigns, replies, and team activity.
+
+What a free call sets up can still use credits later, at the app's usual prices:
+
+- A **website visitor** source agent uses about 4 credits per visiting company it identifies. Tracking stops once the monthly budget you give it is used, but visits already being processed can still be charged, so the total can go slightly over.
+- **AI voice messages** in a campaign use 2 credits per voice, including the ones rewritten when you change their AI template.
+- **Automatic enrichment**, when it is on, applies to the new leads your agents and imports add (see below).
 
 <Note>
   If automatic email or phone enrichment is on in your Gojiberry settings, every new lead a LinkedIn import adds is enriched at the usual price: 1 credit per email and 10 per phone found.
@@ -31,9 +37,23 @@ The MCP server calls the [external API](/quickstart#rate-limits) with your key, 
 
 - **100 requests per minute** per account, with short bursts tolerated, and **100,000 requests per day**.
 - All your API keys and AI app connections share these limits. Connecting Claude, ChatGPT, and a script under the same user adds their traffic together.
-- Some tools have a lower limit of their own: activating or pausing a campaign and downloading an attachment (10 per minute), `get_contact_company` (30 per minute, 5,000 per day), and the LinkedIn imports (10 starts per minute and 50 per day, shared by every import type).
+- Some tools have a lower limit of their own:
+
+| Tools | Limit |
+| --- | --- |
+| The LinkedIn imports (`import_*`) | 10 starts per minute and 50 per day, shared by every import type |
+| `find_email_by_linkedin_url`, `find_phone_by_linkedin_url` | 30 per minute and 1,000 per day, each |
+| `get_contact_company` | 30 per minute and 5,000 per day |
+| `create_webhook`, `update_webhook`, `delete_webhook` | 20 per minute and 200 per day, shared by the three |
+| `activate_campaign` and `pause_campaign` | 10 per minute, shared by the two |
+| `download_unibox_attachment`, `get_linkedin_company_page`, `suggest_company_followers_departments` | 10 per minute, each |
+| `quote_company_followers_import` | 6 per minute |
+| `preview_linkedin_post` | 4 per minute |
+| `list_webhooks`, `list_running_company_followers_imports`, `get_linkedin_seat_import_status` | 60 per minute |
+| `send_unibox_message` with a file link (`fileUrl`) | Each Gojiberry API server runs at most 2 file sends at the same time per account and 8 in total. Over either cap the send gets `429` and can retry after 10 seconds, so even a first send can be refused when a server is busy, and a third can go through on another server |
+
 - One LinkedIn import runs at a time per LinkedIn seat. A second one on the same seat is refused until the first finishes.
-- Over a limit, the tool returns the API's `429` error with the number of seconds to wait. Assistants usually wait and retry, or tell you.
+- Over a limit, the tool returns the API's `429` error, with the number of seconds to wait when the API gives one. A daily limit may not give one: retrying right away won't help, so try again later rather than in a loop.
 
 <Tip>
   An assistant that checks your inbox in a loop can use up the daily allowance of every other key you own. Ask for a summary when you need one, or use a [webhook](/api-reference/webhooks) for real-time events.
@@ -41,7 +61,7 @@ The MCP server calls the [external API](/quickstart#rate-limits) with your key, 
 
 ## Safety
 
-Each tool declares whether it only reads, adds data, or changes or deletes data (`readOnlyHint` and `destructiveHint`). Clients that support these hints run reads freely and ask before the rest. The [tools reference](/mcp/tools) shows the type of every tool.
+Each tool declares whether it only reads, adds data, or changes or deletes data (`readOnlyHint` and `destructiveHint`). Clients can use these hints to run reads freely and ask before the rest. Gojiberry runs a tool as soon as your assistant calls it: whether you're asked first depends only on your assistant's settings, and some modes approve tools on their own. The [tools reference](/mcp/tools) shows the type of every tool.
 
 These tools have effects outside Gojiberry or cannot be undone:
 
@@ -52,7 +72,7 @@ These tools have effects outside Gojiberry or cannot be undone:
 
 To stay in control:
 
-- Keep your client's confirmation on for destructive tools, and read what the assistant is about to do before you approve.
+- Set your client to ask before destructive tools, check that no mode or "allow all" setting skips it, and read what the assistant is about to do before you approve.
 - Ask the assistant to create agents with their campaign off, then start the outreach once you have checked the targeting and messages.
 - Turn on review mode on a campaign, so new leads wait for your approval before anyone is contacted.
 - To stop for a while, ask to pause a campaign or an agent instead of deleting it.

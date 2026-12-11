@@ -28,9 +28,11 @@ Dates are UTC days. Each day is counted the next morning, so a question about to
 
 | Ask | Tools |
 | --- | --- |
-| *"What did Sarah's 'SaaS founders' campaign send this week?"* | `list_campaigns`, `get_campaign_logs` |
-| *"Show me the replies Sarah got this week."* | `impersonate_user` (owners), then `list_contacts` with `state: answered` and `get_unibox_thread_messages` |
-| *"Rewrite the first message of the campaign with no replies."* | `get_campaign`, `update_campaign` |
+| *"What did Sarah's 'SaaS founders' campaign send this week?"* | `list_organization_members` to find Sarah, then `list_campaigns` and `get_campaign_logs` as Sarah |
+| *"Show me the replies Sarah got this week."* | `list_contacts` with `state: answered`, then `get_unibox_for_contact` (or `list_unibox_threads`) to find each conversation and `get_unibox_thread_messages` to read it, as Sarah |
+| *"Rewrite the first message of Sarah's campaign with no replies."* | `get_campaign` and `update_campaign`, as Sarah |
+
+Campaigns, leads, and replies belong to each member, so these questions need you to act as Sarah, which only the organization owner can do. The assistant switches with `impersonate_user`, or passes Sarah's id in `actAsUserId` on each call when your client opens a new session per call. Check that the edit runs on Sarah's campaign before you approve it. See [Act for a team member](/mcp/authentication#act-for-a-team-member).
 
 <Tip>
   Paste the same prompt every Monday, or keep it in your assistant's saved prompts or project instructions, so the review always has the same shape.

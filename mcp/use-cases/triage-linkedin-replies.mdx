@@ -23,7 +23,7 @@ Gojiberry gathers the conversations of all your LinkedIn seats in one inbox. You
 
 > *"Send the answers to Marie and Tom as drafted. Change Julien's to propose Thursday at 3 PM instead."*
 
-The assistant calls `send_unibox_message` once per thread. This sends a real LinkedIn message that cannot be undone, so the assistant shows you each message and asks first. To attach a file, give it a direct public link to the file (up to 20 MB).
+The assistant calls `send_unibox_message` once per thread. This sends a real LinkedIn message that cannot be undone. The first prompt under **Ask** asks for drafts only, but that is an instruction to the assistant, not a safeguard. Before you use this workflow, set your assistant to ask before `send_unibox_message` every time, and turn off any mode that approves tools on its own: Gojiberry sends the message as soon as the tool is called. To attach a file, give it a direct public link to the file (up to 20 MB). Sales Navigator (InMail) conversations accept text only.
 
 ## Follow up
 
@@ -32,7 +32,7 @@ The assistant calls `send_unibox_message` once per thread. This sends a real Lin
 | *"Show me the full conversation with Julien."* | `get_unibox_thread_messages` |
 | *"Download the deck Marie sent."* | `download_unibox_attachment` |
 | *"Pause outreach to Tom."* | `update_contact` |
-| *"Tell me about interested replies as they come in, on Slack."* | `create_webhook` with the `on_lead_interested` event and your Slack or automation URL |
+| *"Tell me about interested replies as they come in, on Slack."* | `create_webhook` with the `on_lead_interested` event and the URL of a Zapier, Make, or n8n flow that posts to Slack. A Slack incoming webhook URL doesn't work directly: Slack expects its own message format. |
 
 <Tip>
   Paste one or two of your best past replies into the conversation and ask the assistant to match their tone. Drafts then sound like you, not like an AI.

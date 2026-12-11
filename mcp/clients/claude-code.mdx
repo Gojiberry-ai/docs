@@ -24,12 +24,23 @@ keywords: ["Claude Code", "claude mcp add", "Claude Code MCP", ".mcp.json", "Ant
 
 ## Use an API key instead
 
-For CI or headless runs where nobody can sign in, send an [API key](/mcp/authentication#send-an-api-key):
+For CI or headless runs where nobody can sign in, send an [API key](/mcp/authentication#send-an-api-key). Put a reference to an environment variable in `.mcp.json`: Claude Code reads the variable when it connects, so the key itself is never written to a file.
 
-```bash
-claude mcp add --transport http gojiberry https://mcp.gojiberry.ai/mcp \
-  --header "Authorization: Bearer $GOJIBERRY_API_KEY"
+```json .mcp.json
+{
+  "mcpServers": {
+    "gojiberry": {
+      "type": "http",
+      "url": "https://mcp.gojiberry.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${GOJIBERRY_API_KEY}"
+      }
+    }
+  }
+}
 ```
+
+Then set `GOJIBERRY_API_KEY` in the environment that runs Claude Code. `claude mcp add --header` with `$GOJIBERRY_API_KEY` would work too, but your shell expands it, so the key ends up in your Claude Code settings.
 
 ## Share it with your team
 

@@ -29,7 +29,7 @@ The import runs in the background: leads appear in the list as they arrive, and 
 
 | Ask | Tool | Cost |
 | --- | --- | --- |
-| *"Import 500 followers of linkedin.com/company/acme into list 12."* | `get_linkedin_company_page`, `quote_company_followers_import`, `import_company_followers` | 1 credit per 5 followers; the assistant shows the price first |
+| *"Import 500 followers of linkedin.com/company/acme into list 12."* | `get_linkedin_company_page`, then `import_company_followers` | 100 credits (1 per 5 followers requested), charged when the import starts. The final price is 1 credit per 5 followers actually imported, rounded up, and the rest is refunded. The assistant states the price first. To keep only the followers matching a source agent's ideal customer, name the agent: `quote_company_followers_import` then estimates the price for free. |
 | *"Import my 1st-degree connections into agent 9."* | `import_linkedin_connections` | Free |
 | *"Import this Sales Navigator search into list 12."* | `import_sales_navigator_search` | Free, needs a Sales Navigator seat |
 | *"Import this LinkedIn search into list 12."* | `import_linkedin_search` | Free |

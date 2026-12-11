@@ -1,16 +1,16 @@
 ---
 title: "Connect Windsurf to Gojiberry"
 sidebarTitle: "Windsurf"
-description: "Add the Gojiberry MCP server to Windsurf's Cascade agent through mcp_config.json, with sign-in or an API key header."
+description: "Add the Gojiberry MCP server to Windsurf's Cascade agent (now part of Devin Desktop) through mcp_config.json, with sign-in or an API key header."
 icon: "wind"
-keywords: ["Windsurf", "Cascade", "mcp_config.json", "Codeium", "MCP"]
+keywords: ["Windsurf", "Cascade", "Devin Desktop", "mcp_config.json", "Codeium", "MCP"]
 ---
 
 ## Add the server
 
-In Windsurf, open **Windsurf Settings → Cascade → MCP servers** and edit the raw config, or edit `~/.codeium/windsurf/mcp_config.json` directly:
+In Cascade, open the MCP servers settings and choose **Open MCP config file**. Current builds use `~/.config/devin/mcp_config.json` on macOS and Linux and `%APPDATA%\devin\mcp_config.json` on Windows. Older Windsurf builds used `~/.codeium/windsurf/mcp_config.json`. Add the server:
 
-```json ~/.codeium/windsurf/mcp_config.json
+```json mcp_config.json
 {
   "mcpServers": {
     "gojiberry": {
@@ -24,9 +24,9 @@ Refresh the MCP servers. When Windsurf opens the Gojiberry sign-in, click **Allo
 
 ## Use an API key instead
 
-If Windsurf doesn't open a sign-in, or you prefer a key, send an [API key](/mcp/authentication#send-an-api-key) as a header. Windsurf reads `${env:NAME}` from your environment:
+If Windsurf doesn't open a sign-in, or you prefer a key, send an [API key](/mcp/authentication#send-an-api-key) as a header. Cascade reads `${env:NAME}` from your environment:
 
-```json ~/.codeium/windsurf/mcp_config.json
+```json mcp_config.json
 {
   "mcpServers": {
     "gojiberry": {

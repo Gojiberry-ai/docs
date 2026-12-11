@@ -111,7 +111,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
   <Step title="Activate it">
     `PATCH /v1/campaign/{id}/status` starts the daily outreach. The launch hours are set in the LinkedIn seat settings in the app.
 
-    **MCP tool:** `activate_campaign`. The assistant asks you to confirm first, since this sends real messages.
+    **MCP tool:** `activate_campaign`. It starts real outreach: set your assistant to ask before running it.
 
     ```bash
     curl -X PATCH -H "Authorization: Bearer YOUR_API_KEY" \

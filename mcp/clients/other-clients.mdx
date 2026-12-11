@@ -32,7 +32,7 @@ Bridge them with [`mcp-remote`](https://www.npmjs.com/package/mcp-remote), which
 }
 ```
 
-`mcp-remote` opens the Gojiberry sign-in in your browser the first time. To use an API key instead, add `"--header", "Authorization: Bearer ${GOJIBERRY_API_KEY}"` to `args` and set `GOJIBERRY_API_KEY` in the server's `env`.
+`mcp-remote` opens the Gojiberry sign-in in your browser the first time. To use an API key instead, add `"--header", "X-API-Key:${GOJIBERRY_API_KEY}"` to `args` and set `GOJIBERRY_API_KEY` in the server's `env`. Keep the value free of spaces: some clients, notably on Windows, split `args` on spaces.
 
 ## Your own agent
 
@@ -68,7 +68,9 @@ Tool names and what they do are in the [tools reference](/mcp/tools). If your ag
 
 ## Raw HTTP
 
-The protocol is JSON-RPC over HTTP POST. Start a session with `initialize`, then send the `mcp-session-id` header the server returns on every following request:
+The protocol is JSON-RPC over HTTP POST, following the [MCP lifecycle](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle). An MCP SDK does these steps for you.
+
+1. Send `initialize`. Keep the `mcp-session-id` response header, and the `protocolVersion` in the result:
 
 ```bash
 curl -i https://mcp.gojiberry.ai/mcp \
@@ -78,6 +80,34 @@ curl -i https://mcp.gojiberry.ai/mcp \
   -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"my-app","version":"1.0.0"}}}'
 ```
+
+2. Confirm the initialization with `notifications/initialized`. From here on, every request carries the session id and the negotiated protocol version:
+
+```bash
+curl https://mcp.gojiberry.ai/mcp \
+  -H "Authorization: Bearer $GOJIBERRY_API_KEY" \
+  -H "User-Agent: my-app" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "Mcp-Session-Id: $SESSION_ID" \
+  -H "MCP-Protocol-Version: 2025-06-18" \
+  -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+```
+
+3. Call `tools/list`, then `tools/call`, with the same headers:
+
+```bash
+curl https://mcp.gojiberry.ai/mcp \
+  -H "Authorization: Bearer $GOJIBERRY_API_KEY" \
+  -H "User-Agent: my-app" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "Mcp-Session-Id: $SESSION_ID" \
+  -H "MCP-Protocol-Version: 2025-06-18" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_contacts","arguments":{"limit":10}}}'
+```
+
+Answers may come back as JSON or as a server-sent event stream, so accept both.
 
 Without a key, the server answers `401` with a `WWW-Authenticate` header that points to its OAuth metadata, so OAuth-capable clients can start the sign-in:
 

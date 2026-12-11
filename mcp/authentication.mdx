@@ -16,13 +16,17 @@ The Gojiberry MCP server accepts two ways in. Both act as one Gojiberry user, wi
 
 ## Sign in to Gojiberry (OAuth)
 
-When you add `https://mcp.gojiberry.ai/mcp` to an assistant, it opens a Gojiberry page in your browser:
+When you add `https://mcp.gojiberry.ai/mcp` to an assistant, it opens **Connect your Gojiberry account** in your browser. Click **Continue with Gojiberry**. That page also offers **Use an API key instead**, to paste a key rather than sign in. If the app is one Gojiberry doesn't recognize, the page shows where it will send you back: tick **I trust _this destination_ and started this connection myself** only if you did.
+
+Gojiberry's own page then opens:
 
 1. If you are not logged in to Gojiberry, log in (or create an account), and you come back to the page.
 2. The page reads **Connect _app_ to Gojiberry**, shows which account you are signed in as, and lists what the app will be able to do. Use **Switch account** if it is the wrong one.
 3. Click **Allow access**.
 
 Gojiberry then creates an API key named **MCP - _app name_** in **Settings → API**, hands it to the assistant, and emails you **New AI connection to your Gojiberry account**. Connecting the same app again reuses that key instead of adding another one.
+
+Apps that finish the sign-in on a page served by your own computer (`localhost`), as most command-line tools and IDEs do, all share one key named **MCP - Local client**. Deleting it disconnects every one of them, for example both Claude Code and Codex.
 
 The connection request is valid for 10 minutes. If the page says it expired, start again from your assistant.
 
@@ -56,10 +60,10 @@ Every request must carry a non-empty `User-Agent` header, or it is rejected with
 
 If the key belongs to the owner of a Gojiberry organization, the assistant can work on a member's account:
 
-- Ask it to work "as" a member. It finds the member with `list_organization_members`, then calls `impersonate_user`. Every following call runs on that member's data until you switch back.
-- A single tool call can also pass the member's id in `actAsUserId`.
+- Ask it to work "as" a member. It finds the member with `list_organization_members`, then calls `impersonate_user`. Every following call in the same MCP session runs on that member's data until you switch back.
+- A single tool call can also pass the member's id in `actAsUserId`. Some clients open a new session for each call, which drops the switch: ask the assistant to pass `actAsUserId` on every call, especially the ones that change data.
 
-This is the MCP version of the API's [impersonation header](/quickstart#impersonation-organization-owners), with the same rules: owners only, members of the same organization only. Calls made for a member count against the owner's rate limits. Team activity always shows the owner's own workspace.
+This is the MCP version of the API's [impersonation header](/quickstart#impersonation-organization-owners), with the same rules: owners only, members of the same organization only. Calls made for a member count against the owner's rate limits. Team activity tools take no `actAsUserId` and ignore the switch: they always run as you, the key owner.
 
 ## Disconnect
 

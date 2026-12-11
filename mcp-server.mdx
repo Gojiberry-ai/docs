@@ -85,7 +85,7 @@ Each tool calls one endpoint of the same [external API](/index) your own scripts
 | Campaigns | Read steps and the upcoming queue, edit messages and delays, activate or pause outreach. |
 | LinkedIn imports | Fill a list from a post's likers and commenters, a company's followers, your connections, a Sales Navigator or LinkedIn search, or your profile visitors. |
 | LinkedIn inbox | Read conversations and reply in a thread. |
-| Webhooks | Send interested replies or the daily recap to Zapier, Make, n8n, Slack, or your backend. |
+| Webhooks | Send interested replies or the daily recap to Zapier, Make, n8n, or your backend. |
 | Team | Team activity for owners and admins, and acting for a member. |
 
 Every tool, with its type and endpoint, is in the [tools reference](/mcp/tools). Step-by-step examples are in the use cases:
@@ -110,13 +110,13 @@ Every tool, with its type and endpoint, is in the [tools reference](/mcp/tools).
 
 ## Safety and credits
 
-- Tools that change data are flagged as such, so assistants that support it ask you before running them. `send_unibox_message` sends a real LinkedIn message and cannot be undone.
+- Tools that change data are flagged as such, so your assistant can ask you before running them. Gojiberry runs a tool as soon as your assistant calls it: whether you're asked first depends only on your assistant's settings, and some modes approve tools on their own. Set it to ask before these tools: `send_unibox_message` sends a real LinkedIn message and cannot be undone, and `add_contacts_to_list` moves contacts into the list's campaign.
 - `delete_contact`, `delete_campaign`, `delete_source`, and `delete_full_cycle_agent` are permanent. To stop outreach or sourcing for a while, ask the assistant to pause instead.
 - Browsing your leads, signals, campaigns, and replies is free. Revealing Directory leads, enriching emails or phones, launching a signal now, and importing company followers use team credits, at the same price as the API. Details are on [Credits, limits, and safety](/mcp/credits-and-limits).
 
 ## Teams
 
-Organization owners can act for a member: ask the assistant to work "as" that member. It looks the member up with `list_organization_members`, then switches with `impersonate_user`. Everything after that runs on the member's data until you switch back. Team activity always shows your own workspace.
+Organization owners can act for a member: ask the assistant to work "as" that member. It looks the member up with `list_organization_members`, then switches with `impersonate_user`. Everything after that, in the same session, runs on the member's data until you switch back. Some clients open a new session for each call: the assistant then passes the member's id on each call instead. Team activity always runs as you.
 
 ## Disconnect
 
@@ -138,7 +138,7 @@ Delete the **MCP - _app name_** key in **Settings → API**. The assistant loses
     No copy of your leads, campaigns, or messages is kept on the MCP server: every answer is read live from your Gojiberry account. The server only remembers your session (which key, and which member you act as) for up to 7 days, so a conversation survives a restart.
   </Accordion>
   <Accordion title="Can the assistant send messages without asking me?">
-    Sending a LinkedIn message, starting a campaign, and deleting data are flagged as destructive, so assistants ask you first. Tools that spend credits state their cost, and the reveal, launch, and company followers import tools tell the assistant to wait for your OK. Some clients let you turn that confirmation off: keep it on for these tools.
+    It can, depending on your assistant's settings. Sending a LinkedIn message, starting a campaign, and deleting data are flagged as destructive, so your assistant can ask you first. The reveal, signal launch, and company followers import tools tell the assistant to show the cost and wait for your OK, and so do the LinkedIn URL lookups before several at once. The contact enrichment tools only state their price. These are instructions to the assistant, not a lock on Gojiberry's side. But Gojiberry runs a tool as soon as the assistant calls it: an assistant set to allow all tools (for example ChatGPT's **Allow all tools**), a tool you always allowed, or a mode that approves tools on its own runs it without asking. Set your assistant to ask before these tools, and ask for drafts before anything is sent.
   </Accordion>
   <Accordion title="Something doesn't work">
     See [Troubleshooting](/mcp/troubleshooting) for the common errors and their fixes.

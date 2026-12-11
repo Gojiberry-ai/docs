@@ -8,13 +8,13 @@ keywords: ["MCP tools", "tool list", "Gojiberry MCP tools", "readOnlyHint", "des
 
 Your assistant picks these tools on its own from what you ask. You never call them by name, but knowing them helps you see what is possible and what each answer cost. Every tool calls one endpoint of the [external API](/index), with the same data, permissions, and rate limits as your own API key.
 
-Each tool carries MCP annotations, so assistants that support them can run reads without asking and always ask before anything else:
+Each tool carries MCP annotations, so assistants that support them can run reads without asking and ask before the others. Gojiberry runs a tool as soon as your assistant calls it: whether you're asked first depends only on your assistant's settings, and some modes approve tools on their own. If you allow all tools, always allow one, or use such a mode, it runs without asking.
 
 | Type | Meaning |
 | --- | --- |
 | **Read** | Only reads data. Free. |
-| **Write** | Adds data, such as a contact, a list, a signal, or an AI template, and never changes or deletes anything. The two contact enrichment tools charge credits only when they find something. |
-| **Destructive** | Changes or deletes data, sends data out, or can start real outreach. Marked `destructiveHint`, so assistants that support it ask you first. |
+| **Write** | Adds data, such as a contact, a list, a signal, or an AI template, and deletes nothing. `add_contacts_to_list` is the exception to watch: it moves contacts, see its row. The two contact enrichment tools charge credits only when they find something. |
+| **Destructive** | Changes or deletes data, sends data out, or can start real outreach. Marked `destructiveHint`, so your assistant can ask you first, if its settings tell it to. |
 | **Credits** | Spends team credits, as stated on its row. The reveal and launch tools tell the assistant to show you the cost and wait for your OK. |
 | **Session** | Changes how the following calls run, without changing data. |
 
@@ -116,7 +116,7 @@ The LinkedIn accounts and mailboxes you send from, and the templates the AI writ
 | Tool | Type | What it does | API |
 | --- | --- | --- | --- |
 | `list_linkedin_seats` | Read | List the user's LinkedIn accounts, whether each is connected and busy, weekly quotas and usage (`linkedinSeatId` for imports, campaigns, Full Cycle agents and LinkedIn signals) | [`GET /v1/linkedin-seat`](/api-reference/account/get-all-linkedin-seats) |
-| `list_email_seats` | Read | List connected Gmail / Outlook mailboxes (seat IDs for `create_campaign` email steps) | [`GET /v1/email-seat`](/api-reference/account/email-seats) |
+| `list_email_seats` | Read | List connected Gmail, Outlook, and IMAP mailboxes (seat IDs for email steps in `create_full_cycle_agent` and `create_campaign`) | [`GET /v1/email-seat`](/api-reference/account/email-seats) |
 | `list_ai_templates` | Read | List AI templates (example message + AI instructions per channel and position), with how many campaigns use each | [`GET /v1/ai-template`](/api-reference/ai-templates/get-all-ai-templates) |
 | `get_ai_template` | Read | Get one AI template | [`GET /v1/ai-template/{id}`](/api-reference/ai-templates/get-one-ai-template) |
 | `create_ai_template` | Write | Create an AI template (email templates need a subject); attach it to steps with `update_campaign` | [`POST /v1/ai-template`](/api-reference/ai-templates/create-an-ai-template) |
@@ -131,7 +131,7 @@ Lists link source agents to campaigns. Adding a contact to a list enrolls it in 
 | `list_lists` | Read | List all lists with contact counts | [`GET /v1/list`](/api-reference/lists/list-lists) |
 | `get_list` | Read | Get a list with its contacts | [`GET /v1/list/{id}`](/api-reference/lists/get-a-list) |
 | `create_list` | Write | Create a new list, optionally linked to a campaign (not needed for a new agent: `create_full_cycle_agent` creates its list) | [`POST /v1/list`](/api-reference/lists/create-a-list) |
-| `add_contacts_to_list` | Write | Add contacts to a list (enrolls them in the linked campaign) | [`POST /v1/contact/list/{listId}/contacts`](/api-reference/contacts/add-contacts-to-a-list) |
+| `add_contacts_to_list` | Write | Move contacts into a list. They leave their previous list, and if that list fed another campaign, their progress in it is reset. They are enrolled in the campaign linked to the new list | [`POST /v1/contact/list/{listId}/contacts`](/api-reference/contacts/add-contacts-to-a-list) |
 | `remove_contacts_from_list` | Destructive | Remove contacts from a list (and its linked campaign) | [`DELETE /v1/contact/list/{listId}/contacts`](/api-reference/contacts/remove-contacts-from-a-list) |
 
 ## LinkedIn imports
@@ -164,11 +164,11 @@ Read and answer your LinkedIn conversations.
 | `get_unibox_thread_messages` | Read | Paginated messages for a thread | [`GET /v1/unibox/threads/{threadId}/messages`](/api-reference/unibox/get-messages) |
 | `get_unibox_for_contact` | Read | (Legacy) Conversations with a specific contact | [`GET /v1/unibox/contact/{contactId}`](/api-reference/unibox/contact-chats) |
 | `download_unibox_attachment` | Read | Download a message attachment (images returned as images; 10 requests per minute) | [`GET /v1/unibox/messages/download-attachment/{messageId}/{attachmentId}`](/api-reference/unibox/download-attachment) |
-| `send_unibox_message` | Destructive | Send a message in an existing thread (always prompts) | [`POST /v1/unibox/messages/send-message`](/api-reference/unibox/send-message) |
+| `send_unibox_message` | Destructive | Send a real LinkedIn message in an existing thread. Cannot be undone | [`POST /v1/unibox/messages/send-message`](/api-reference/unibox/send-message) |
 
 ## Webhooks
 
-Send lead events to your own HTTPS endpoint, such as Zapier, Make, n8n, Slack, or your backend.
+Send lead events to your own HTTPS endpoint, such as Zapier, Make, n8n, or your backend. A Slack incoming webhook URL doesn't work directly, because Slack expects its own message format: go through Zapier, Make, or n8n to post in Slack.
 
 | Tool | Type | What it does | API |
 | --- | --- | --- | --- |

@@ -10,10 +10,17 @@ Claude connects to Gojiberry through a custom connector. You add it once on clau
 
 <Steps>
   <Step title="Add the connector">
-    In Claude, open [**Settings → Connectors**](https://claude.ai/settings/connectors) and click **Add custom connector**.
+    In Claude, open **Customize → Connectors**, click **Add**, hover over **Custom**, and select **Web**.
 
     - **Name:** `Gojiberry`
-    - **URL:** `https://mcp.gojiberry.ai/mcp`
+    - **Remote MCP server URL:** `https://mcp.gojiberry.ai/mcp`
+
+    Click **Continue**. Claude detects that Gojiberry uses sign-in (OAuth): click **Continue** again.
+
+    - **Authentication:** **Sign in now** or **Sign in when needed**.
+    - **OAuth client:** keep the recommended option. If the sign-in fails, edit the connector and choose **Register automatically**, which uses Gojiberry's dynamic client registration.
+
+    Click **Add**.
   </Step>
   <Step title="Sign in to Gojiberry">
     Click **Connect** next to the new connector. A Gojiberry page opens: check the account, then click **Allow access**. See [Authentication](/mcp/authentication#sign-in-to-gojiberry-oauth) for what this creates.
@@ -23,9 +30,13 @@ Claude connects to Gojiberry through a custom connector. You add it once on clau
 
     > *"Using Gojiberry, who should I contact today, and why?"*
 
-    Claude asks before running anything that changes data. You can allow read-only tools once for all chats.
+    Claude can ask before running a tool. You can allow read-only tools once for all chats. Tools you always allow, and modes that approve tools on their own, run without asking: set the tools that send messages, start campaigns, or delete data to ask every time.
   </Step>
 </Steps>
+
+<Tip>
+  To use an API key instead of signing in, choose **No sign in** under **Authentication**, then add the header `Authorization` with the value `Bearer YOUR_API_KEY` under **Request headers**. See [Send an API key](/mcp/authentication#send-an-api-key).
+</Tip>
 
 <Note>
   On Claude Team and Enterprise plans, an organization owner may have to add the connector for the organization first, in the organization's connector settings. Members then click **Connect** to sign in with their own Gojiberry account.
