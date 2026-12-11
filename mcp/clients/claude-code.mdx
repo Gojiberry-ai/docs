@@ -1,0 +1,64 @@
+---
+title: "Connect Claude Code to Gojiberry"
+sidebarTitle: "Claude Code"
+description: "Add the Gojiberry MCP server to Claude Code with one claude mcp add command, sign in with /mcp, or use an API key header for headless runs."
+icon: "terminal"
+keywords: ["Claude Code", "claude mcp add", "Claude Code MCP", ".mcp.json", "Anthropic", "terminal", "CLI", "MCP"]
+---
+
+<Steps>
+  <Step title="Add the server">
+    ```bash
+    claude mcp add --transport http gojiberry https://mcp.gojiberry.ai/mcp
+    ```
+
+    Add `--scope user` to use it in every project, not only the current one.
+  </Step>
+  <Step title="Sign in">
+    In Claude Code, run `/mcp`, select **gojiberry**, and choose **Authenticate**. Sign in to Gojiberry in the browser and click **Allow access**.
+  </Step>
+  <Step title="Ask">
+    > *"Using Gojiberry, list my active campaigns and what's waiting in their queue for tomorrow."*
+  </Step>
+</Steps>
+
+## Use an API key instead
+
+For CI or headless runs where nobody can sign in, send an [API key](/mcp/authentication#send-an-api-key). Put a reference to an environment variable in `.mcp.json`: Claude Code reads the variable when it connects, so the key itself is never written to a file.
+
+```json .mcp.json
+{
+  "mcpServers": {
+    "gojiberry": {
+      "type": "http",
+      "url": "https://mcp.gojiberry.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${GOJIBERRY_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+Then set `GOJIBERRY_API_KEY` in the environment that runs Claude Code. `claude mcp add --header` with `$GOJIBERRY_API_KEY` would work too, but your shell expands it, so the key ends up in your Claude Code settings.
+
+## Share it with your team
+
+To give everyone working in a repository the same setup, add the server to `.mcp.json` at the root of the repository. Each person signs in with their own Gojiberry account.
+
+```json .mcp.json
+{
+  "mcpServers": {
+    "gojiberry": {
+      "type": "http",
+      "url": "https://mcp.gojiberry.ai/mcp"
+    }
+  }
+}
+```
+
+## Next
+
+- Try the [use cases](/mcp/use-cases/find-leads-with-buying-signals).
+- Check the [tools reference](/mcp/tools) and [what costs credits](/mcp/credits-and-limits).
+- Something wrong? See [Troubleshooting](/mcp/troubleshooting).

@@ -1,94 +1,148 @@
 ---
-title: "MCP"
-description: "Use Gojiberry from ChatGPT, Claude, Grok, Codex, and other AI assistants."
+title: "Gojiberry MCP server"
+sidebarTitle: "Overview"
+description: "Connect ChatGPT, Claude, Grok, Cursor, Codex, and any MCP client to Gojiberry: find B2B leads with buying signals, run LinkedIn and email outreach, and answer replies from your AI assistant."
 icon: "sparkles"
-keywords: ["MCP", "Model Context Protocol", "ChatGPT", "Claude", "Grok", "Codex", "AI assistant", "connector"]
+keywords: ["MCP", "MCP server", "Model Context Protocol", "Gojiberry MCP", "remote MCP server", "ChatGPT", "Claude", "Claude connector", "Grok", "Codex", "Cursor", "AI assistant", "connector", "sales MCP", "prospecting MCP", "lead generation MCP", "LinkedIn outreach MCP", "B2B leads", "buying signals"]
 ---
 
-The Gojiberry MCP server connects your AI assistant to your Gojiberry account. Ask in plain language, and the assistant finds leads, checks buying signals, launches agents, and follows up on LinkedIn replies for you, using the same data and permissions as the app.
+The Gojiberry MCP server connects your AI assistant to your Gojiberry account. Ask in plain language, and the assistant finds leads with buying signals, launches agents, imports leads from LinkedIn, and follows up on replies for you, using the same data and permissions as the app.
 
 - *"Who should I contact today, and why?"*
 - *"Summarize the LinkedIn replies I got this week and draft answers to the interested ones."*
-- *"Create a list, a source agent for Heads of Sales at French SaaS companies, and a campaign for it."*
-
-## How it works
-
-1. You add Gojiberry to your assistant with the server URL below.
-2. The assistant asks you to sign in to Gojiberry and approve the connection. No API key to copy.
-3. Gojiberry creates a key named **MCP - _app name_** in **Settings → API**. The assistant uses it for every call.
-4. When you ask something, the assistant picks the right Gojiberry tools, calls them, and answers with the results.
+- *"Create an agent that finds Heads of Sales at French SaaS companies and contacts them on LinkedIn."*
+- *"Import the people who liked this LinkedIn post into my webinar list."*
+- *"How did the team do last week?"*
 
 ```text
 https://mcp.gojiberry.ai/mcp
 ```
 
-<Warning>
-  If you are using a custom MCP client, send a `User-Agent` header on every request. Requests that omit it are rejected with a `403` before they reach Gojiberry. Any non-empty value works, for example `User-Agent: my-app`.
-</Warning>
-
-<Note>
-  The MCP server calls the same [external API](/quickstart) as your own scripts. It needs an active Gojiberry plan, and it shares your account's rate limits with your other keys.
-</Note>
+| | |
+| --- | --- |
+| **Transport** | Streamable HTTP (remote server, nothing to install) |
+| **Authentication** | Sign in to Gojiberry in your assistant (OAuth), or send an API key in a header. See [Authentication](/mcp/authentication). |
+| **Tools** | 87, covering contacts, enrichment, the Directory, agents, campaigns, lists, LinkedIn imports, the LinkedIn inbox, webhooks, and team activity. See the [tools reference](/mcp/tools). |
+| **Plan** | Any active Gojiberry plan. Calls share your account's [rate limits](/mcp/credits-and-limits). |
 
 ## Connect your assistant
 
 The same steps are on the **MCP** page of the app, in the sidebar under Settings.
 
-### Chat assistants
-
 <Columns cols={3}>
-  <Card title="ChatGPT" icon="/images/mcp/chatgpt.svg" href="https://chatgpt.com/plugins/plugin_asdk_app_6a9c0425ee3881919abb338060ba86ec" cta="Open in ChatGPT">
-    Open the Gojiberry app in ChatGPT, click **Connect**, then sign in to Gojiberry.
+  <Card title="Claude" icon="/images/mcp/claude.svg" href="/mcp/clients/claude">
+    claude.ai, Claude Desktop, and the mobile apps, through a custom connector.
   </Card>
-  <Card title="Claude" icon="/images/mcp/claude.svg" href="https://claude.ai/settings/connectors" cta="Open Claude settings">
-    Add a custom connector named Gojiberry with the server URL, click **Connect**, then sign in.
+  <Card title="ChatGPT" icon="/images/mcp/chatgpt.svg" href="/mcp/clients/chatgpt">
+    The Gojiberry app in the ChatGPT app directory.
   </Card>
-  <Card title="Grok" icon="/images/mcp/grok.svg" href="https://x.ai/bot/plugin/62120239" cta="Open in Grok">
-    Open the Gojiberry app in Grok, click **Connect**, then sign in to Gojiberry.
+  <Card title="Grok" icon="/images/mcp/grok.svg" href="/mcp/clients/grok">
+    The Gojiberry app in Grok.
+  </Card>
+  <Card title="Claude Code" icon="terminal" href="/mcp/clients/claude-code">
+    One `claude mcp add` command.
+  </Card>
+  <Card title="Codex" icon="/images/mcp/codex.svg" href="/mcp/clients/codex">
+    One `codex mcp add` command.
+  </Card>
+  <Card title="Cursor" icon="arrow-pointer" href="/mcp/clients/cursor">
+    One-click install, the Gojiberry plugin, or `mcp.json`.
+  </Card>
+  <Card title="VS Code" icon="code" href="/mcp/clients/vs-code">
+    GitHub Copilot agent mode, through `mcp.json`.
+  </Card>
+  <Card title="Windsurf" icon="wind" href="/mcp/clients/windsurf">
+    Cascade, through `mcp_config.json`.
+  </Card>
+  <Card title="Gemini CLI" icon="terminal" href="/mcp/clients/gemini-cli">
+    One `gemini mcp add` command.
   </Card>
 </Columns>
 
-### Developer tools
-
-**Codex.** Run this command, then sign in to Gojiberry in the browser window that opens.
-
-```bash
-codex mcp add gojiberry --url https://mcp.gojiberry.ai/mcp
-```
-
-**Other assistants.** Any assistant that supports remote MCP servers works: open its MCP or connector settings, add a server with the URL above, then sign in to Gojiberry when asked.
+Any other assistant or agent framework that supports remote MCP servers works too: see [Other clients and custom agents](/mcp/clients/other-clients).
 
 <Info>
   Gojiberry is listed in the ChatGPT and Grok app directories. Listings for Claude and the other assistants are coming; until then, use the server URL.
 </Info>
 
+## How it works
+
+1. You add Gojiberry to your assistant with the server URL above.
+2. The assistant asks you to sign in to Gojiberry and approve the connection. No API key to copy.
+3. Gojiberry creates a key named **MCP - _app name_** in **Settings → API**. The assistant uses it for every call.
+4. When you ask something, the assistant picks the right Gojiberry tools, calls them, and answers with the results.
+
+Each tool calls one endpoint of the same [external API](/index) your own scripts use, so the assistant can never do more than your API key can.
+
 ## What the assistant can do
 
-Each tool maps to an [API reference](/api-reference/webhooks) endpoint. The assistant chooses tools on its own; you never call them by name.
-
-| Area | Tools |
+| Area | For example |
 | --- | --- |
-| Contacts | `list_contacts`, `get_contact`, `create_contact`, `update_contact`, `delete_contact`, `reject_contact`, `unreject_contact`, `add_contact_signal`, `enrich_contact_email`, `enrich_contact_phone`, `get_intent_type_counts` |
-| Excluded contacts | `list_excluded_contacts`, `delete_excluded_contact` |
-| Lists | `list_lists`, `get_list`, `create_list`, `add_contacts_to_list`, `remove_contacts_from_list` |
-| Source agents | `list_sources`, `get_agent`, `create_source`, `update_source`, `delete_source`, `get_agent_logs` |
-| Campaigns | `list_campaigns`, `get_campaign`, `create_campaign`, `update_campaign`, `activate_campaign`, `pause_campaign`, `delete_campaign`, `get_campaign_logs`, `get_campaign_queue`, `get_campaign_email_queue`, `list_email_seats` |
-| Directory | `get_directory_industries`, `get_directory_locations`, `search_leads`, `reveal_leads`, `search_companies`, `reveal_companies` |
-| LinkedIn inbox | `list_unibox_threads`, `get_unibox_thread_messages`, `get_unibox_for_contact`, `download_unibox_attachment`, `send_unibox_message` |
-| Organization | `get_organization`, `list_organization_members`, `get_current_user`, `get_user_permissions`, `impersonate_user` |
+| Contacts and signals | Search leads by score, signal, review state, or reply; approve or reject leads; add your own signals. |
+| Enrichment | Find a contact's email or mobile phone, or look one up from a LinkedIn URL. |
+| Directory | Search the shared directory of leads and companies for free, then reveal the ones you want. |
+| Agents | Create a Full Cycle agent (list, source agent, and campaign) in one prompt, pause it, change its targeting or messages, and launch a signal now. |
+| Campaigns | Read steps and the upcoming queue, edit messages and delays, activate or pause outreach. |
+| LinkedIn imports | Fill a list from a post's likers and commenters, a company's followers, your connections, a Sales Navigator or LinkedIn search, or your profile visitors. |
+| LinkedIn inbox | Read conversations and reply in a thread. |
+| Webhooks | Send interested replies or the daily recap to Zapier, Make, n8n, or your backend. |
+| Team | Team activity for owners and admins, and acting for a member. |
 
-Tools that change data are flagged as such, so assistants that support it ask you before running them. `send_unibox_message` sends a real LinkedIn message and cannot be undone. `delete_contact`, `delete_campaign` and `delete_source` are permanent; to stop outreach or sourcing for a while, ask the assistant to pause the campaign or the source instead.
+Every tool, with its type and endpoint, is in the [tools reference](/mcp/tools). Step-by-step examples are in the use cases:
 
-## Credits
+<Columns cols={2}>
+  <Card title="Find leads with buying signals" icon="bullseye" href="/mcp/use-cases/find-leads-with-buying-signals">
+    Ask who to contact today, and why.
+  </Card>
+  <Card title="Triage LinkedIn replies" icon="inbox" href="/mcp/use-cases/triage-linkedin-replies">
+    Summarize replies and draft answers.
+  </Card>
+  <Card title="Launch a Full Cycle agent" icon="rocket" href="/mcp/use-cases/launch-a-full-cycle-agent">
+    From one prompt to daily outreach.
+  </Card>
+  <Card title="Turn a LinkedIn post into leads" icon="thumbs-up" href="/mcp/use-cases/linkedin-post-engagers-to-campaign">
+    Import likers and commenters into a campaign.
+  </Card>
+  <Card title="Weekly team pipeline review" icon="chart-line" href="/mcp/use-cases/weekly-team-pipeline-review">
+    Team activity and replies in one answer.
+  </Card>
+</Columns>
 
-Browsing your leads, signals, campaigns, and replies is free. Finding new leads (`reveal_leads`, `reveal_companies`) and enriching emails or phones use team credits, at the same price as the API.
+## Safety and credits
+
+- Tools that change data are flagged as such, so your assistant can ask you before running them. Gojiberry runs a tool as soon as your assistant calls it: whether you're asked first depends only on your assistant's settings, and some modes approve tools on their own. Set it to ask before these tools: `send_unibox_message` sends a real LinkedIn message and cannot be undone, and `add_contacts_to_list` moves contacts into the list's campaign.
+- `delete_contact`, `delete_campaign`, `delete_source`, and `delete_full_cycle_agent` are permanent. To stop outreach or sourcing for a while, ask the assistant to pause instead.
+- Browsing your leads, signals, campaigns, and replies is free. Revealing Directory leads, enriching emails or phones, launching a signal now, and importing company followers use team credits, at the same price as the API. Details are on [Credits, limits, and safety](/mcp/credits-and-limits).
 
 ## Teams
 
-Organization owners can act for a member: ask the assistant to work "as" that member. It looks the member up with `list_organization_members`, then switches with `impersonate_user`. Everything after that runs on the member's data until you switch back.
+Organization owners can act for a member: ask the assistant to work "as" that member. It looks the member up with `list_organization_members`, then switches with `impersonate_user`. Everything after that, in the same session, runs on the member's data until you switch back. Some clients open a new session for each call: the assistant then passes the member's id on each call instead. Team activity always runs as you.
 
 ## Disconnect
 
 Delete the **MCP - _app name_** key in **Settings → API**. The assistant loses access right away. Reconnecting the same app creates the key again.
+
+## FAQ
+
+<AccordionGroup>
+  <Accordion title="Does Gojiberry have an MCP server?">
+    Yes. The Gojiberry MCP server is hosted at `https://mcp.gojiberry.ai/mcp`. It works with ChatGPT, Claude, Grok, Claude Code, Codex, Cursor, VS Code, Windsurf, Gemini CLI, and any client that supports remote MCP servers over Streamable HTTP.
+  </Accordion>
+  <Accordion title="Do I need an API key?">
+    Not with most assistants: you sign in to Gojiberry when you connect, and Gojiberry creates the key for you. Clients that cannot open a sign-in window can send an API key from **Settings → API** in the `Authorization` header instead. See [Authentication](/mcp/authentication).
+  </Accordion>
+  <Accordion title="Is the MCP server free?">
+    The connection is included in every Gojiberry plan and adds no charge of its own. Tools that reveal leads, enrich contacts, launch a signal, or import company followers use credits, at the same price as in the app and the API.
+  </Accordion>
+  <Accordion title="Does the MCP server store my data?">
+    No copy of your leads, campaigns, or messages is kept on the MCP server: every answer is read live from your Gojiberry account. The server only remembers your session (which key, and which member you act as) for up to 7 days, so a conversation survives a restart.
+  </Accordion>
+  <Accordion title="Can the assistant send messages without asking me?">
+    It can, depending on your assistant's settings. Sending a LinkedIn message, starting a campaign, and deleting data are flagged as destructive, so your assistant can ask you first. The reveal, signal launch, and company followers import tools tell the assistant to show the cost and wait for your OK, and so do the LinkedIn URL lookups before several at once. The contact enrichment tools only state their price. These are instructions to the assistant, not a lock on Gojiberry's side. But Gojiberry runs a tool as soon as the assistant calls it: an assistant set to allow all tools (for example ChatGPT's **Allow all tools**), a tool you always allowed, or a mode that approves tools on its own runs it without asking. Set your assistant to ask before these tools, and ask for drafts before anything is sent.
+  </Accordion>
+  <Accordion title="Something doesn't work">
+    See [Troubleshooting](/mcp/troubleshooting) for the common errors and their fixes.
+  </Accordion>
+</AccordionGroup>
 
 Step-by-step screenshots are in the [Help Center guide](https://help.gojiberry.ai/en/articles/14540015-using-the-gojiberry-mcp-server).

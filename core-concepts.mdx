@@ -46,20 +46,21 @@ flowchart LR
 
 ## Best practice: create a Full Cycle agent
 
-Always create the three resources, in this order: first the list, then the source agent that fills it, then the campaign that reaches out to it. A source agent created without a campaign shows up as a legacy agent in the app and contacts nobody.
+Create the three resources together, in one call: it creates the list, the campaign, and the source agent, and deletes what was already created if a step fails. A source agent created without a campaign shows up as a legacy agent in the app and contacts nobody.
 
 A typical setup through the API, with the matching [MCP](/mcp-server) tools:
 
 | Step | API call | MCP tool |
 | --- | --- | --- |
-| 1. Create the list | `POST /v1/list` | `create_list` |
-| 2. Create the source agent, linked to the list (`listId`) | `POST /v1/agent` | `create_agent` |
-| 3. Create the campaign, using the list as lead source (`listIds`) | `POST /v1/campaign` | `create_campaign` |
-| 4. Activate the campaign | `PATCH /v1/campaign/{id}/status` | `activate_campaign` |
-| 5. Follow the outreach | `GET /v1/campaign/{id}/logs` | `get_campaign_logs` |
+| 1. Create the agent: list, source agent, and campaign | `POST /v1/full-cycle-agent` | `create_full_cycle_agent` |
+| 2. Start the outreach, if you created the campaign inactive | `PATCH /v1/full-cycle-agent/{id}` | `update_full_cycle_agent` |
+| 3. Follow the sourcing | `GET /v1/agent/{id}/logs` | `get_agent_logs` |
+| 4. Follow the outreach | `GET /v1/campaign/{id}/logs` | `get_campaign_logs` |
 
 <Note>
-  A new campaign starts active unless you pass `"active": false`. Create it inactive if you want to review it before anything is sent.
+  A new campaign starts active unless you pass `"campaign": { "active": false }`. Create it inactive if you want to review it before anything is sent.
 </Note>
 
-The full walkthrough, with request bodies, is the [A full outbound play from one prompt](/tutorials/full-outbound-play) tutorial.
+`POST /v1/agent` and `POST /v1/campaign` (MCP `create_source` and `create_campaign`) are deprecated for new agents. They still add a source agent or a campaign to a list that already exists.
+
+From an AI assistant, see [Launch a Full Cycle agent from one prompt](/mcp/use-cases/launch-a-full-cycle-agent). Every field is on [Create a Full Cycle agent](/api-reference/full-cycle-agents/create-a-full-cycle-agent).

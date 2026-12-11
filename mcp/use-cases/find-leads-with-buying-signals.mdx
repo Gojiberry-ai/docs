@@ -1,0 +1,39 @@
+---
+title: "Find leads with buying signals from your AI assistant"
+sidebarTitle: "Find leads with buying signals"
+description: "Ask ChatGPT, Claude, or any MCP assistant connected to Gojiberry who to contact today and why, approve the best leads, find their emails, and look for similar leads in the Directory."
+icon: "bullseye"
+keywords: ["buying signals", "intent signals", "lead prioritization", "who to contact", "lead scoring", "B2B prospecting", "AI SDR", "list_contacts", "approve_contact", "search_leads"]
+---
+
+Your Gojiberry agents find leads every day and score them on your ideal customer profile and their buying signals: a job change, a funding round, engagement with a competitor, a hiring push. Your assistant can read all of it and tell you where to start.
+
+## Ask
+
+> *"Who should I contact today, and why? Look at the leads Gojiberry found this week with a score above 2, and give me the top 5 with the signal that makes each one worth contacting now."*
+
+## What the assistant does
+
+1. `list_contacts` with a date and score filter, to get this week's best leads.
+2. `get_contact` on each one, to read its signals, score, and job.
+3. `get_contact_company` when the company matters to the answer (size, industry, website).
+4. It ranks them and explains each pick. All of this is free.
+
+## Follow up
+
+| Ask | Tools | Cost |
+| --- | --- | --- |
+| *"Which of my campaigns are waiting for my review?"* | `list_campaigns`, `list_contacts` with `review: to_review` | Free |
+| *"Approve the first three, reject the fourth: wrong industry."* | `approve_contact`, `reject_contact` | Free. Approved leads are contacted at the campaign's next launch. |
+| *"Find their work emails."* | `enrich_contact_email` | 1 credit per email found |
+| *"Add a signal on Acme's lead: they booked a demo."* | `add_contact_signal` | Free |
+| *"Find 20 more people like these in the Directory."* | `search_leads`, then `reveal_leads` once you agree | Search is free; 0.5 credit per lead revealed |
+| *"How many contacts do I have per intent type?"* | `get_intent_type_counts` | Free |
+
+<Tip>
+  Ask the assistant to explain its ranking from the signals, not from the score alone. A recent job change or a post about your problem is often a better reason to reach out today than a slightly higher score.
+</Tip>
+
+## Same thing with the API
+
+[List contacts](/api-reference/contacts/list-contacts), [Get a contact](/api-reference/contacts/get-a-contact), [Approve a lead](/api-reference/contacts/approve-a-lead), and the [Directory](/tutorials/directory-search-reveal) tutorial.

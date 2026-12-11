@@ -1,0 +1,43 @@
+---
+title: "Weekly team pipeline review with your AI assistant"
+sidebarTitle: "Weekly team pipeline review"
+description: "Owners and admins can ask their AI assistant for the team's Gojiberry activity (leads found, invitations, messages, replies, reply rate, pipeline) per member and per campaign, and turn it into a weekly review."
+icon: "chart-line"
+keywords: ["team activity", "sales team reporting", "pipeline review", "weekly report", "reply rate", "team stats", "sales manager", "get_team_activity", "list_team_activity_members"]
+---
+
+The Team activity page in Gojiberry shows what each member's agents did. Your assistant reads the same numbers and can turn them into the review you would otherwise build by hand.
+
+<Note>
+  Team activity is for organization owners and admins, and always covers your own workspace. A member's account gets `403`.
+</Note>
+
+## Ask
+
+> *"How did the team do last week in Gojiberry? Give me the totals compared to the week before, then who sent the most messages and who has the best reply rate. Flag any campaign with many messages and no replies."*
+
+## What the assistant does
+
+1. `get_team_activity` twice, for last week and the week before: leads found, invitations sent, messages, replies, reply rate, interested leads, and pipeline generated.
+2. `list_team_activity_members` for one row per member, with each of their campaigns and its figures.
+3. It compares, ranks, and flags. All of this is free.
+
+Dates are UTC days. Each day is counted the next morning, so a question about today is answered through yesterday.
+
+## Go deeper
+
+| Ask | Tools |
+| --- | --- |
+| *"What did Sarah's 'SaaS founders' campaign send this week?"* | `list_organization_members` to find Sarah, then `list_campaigns` and `get_campaign_logs` as Sarah |
+| *"Show me the replies Sarah got this week."* | `list_contacts` with `state: answered`, then `get_unibox_for_contact` (or `list_unibox_threads`) to find each conversation and `get_unibox_thread_messages` to read it, as Sarah |
+| *"Rewrite the first message of Sarah's campaign with no replies."* | `get_campaign` and `update_campaign`, as Sarah |
+
+Campaigns, leads, and replies belong to each member, so these questions need you to act as Sarah, which only the organization owner can do. The assistant switches with `impersonate_user`, or passes Sarah's id in `actAsUserId` on each call when your client opens a new session per call. Check that the edit runs on Sarah's campaign before you approve it. See [Act for a team member](/mcp/authentication#act-for-a-team-member).
+
+<Tip>
+  Paste the same prompt every Monday, or keep it in your assistant's saved prompts or project instructions, so the review always has the same shape.
+</Tip>
+
+## Same thing with the API
+
+[Get the team activity summary](/api-reference/team-activity/get-the-team-activity-summary) and [Get the team activity per member](/api-reference/team-activity/get-the-team-activity-per-member).

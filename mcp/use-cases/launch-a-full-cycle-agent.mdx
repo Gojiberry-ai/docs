@@ -1,0 +1,46 @@
+---
+title: "Launch a Full Cycle agent from one prompt"
+sidebarTitle: "Launch a Full Cycle agent"
+description: "Ask your AI assistant to create a Gojiberry Full Cycle agent (a list, a source agent that finds leads with buying signals, and a LinkedIn or email campaign), check it, and start the outreach."
+icon: "rocket"
+keywords: ["Full Cycle agent", "create agent", "AI SDR", "automated outreach", "LinkedIn campaign", "source agent", "signals", "ICP", "create_full_cycle_agent", "update_full_cycle_agent"]
+---
+
+A Full Cycle agent is three parts linked by one list: a **source agent** finds leads that match your ideal customer and their buying signals, the **list** collects them, and a **campaign** contacts everyone who lands in it. Your assistant creates all three with one tool, `create_full_cycle_agent`. See [Core concepts](/core-concepts) for how they fit together.
+
+## Ask
+
+> *"Create a Gojiberry agent that finds Heads of Sales and VPs of Sales at French SaaS companies of 51 to 200 people, especially those hiring or talking about their sales pipeline. Contact them on LinkedIn with a connection request and two short AI-written follow-ups about cutting prospecting time. Leave the campaign off: I want to check the first leads before anyone is contacted."*
+
+## What the assistant does
+
+1. `list_linkedin_seats` to find the LinkedIn account that will send, and asks you which one if you have several.
+2. It drafts the targeting (job titles, industry, size, location), up to 15 signals, and the steps, and shows them to you.
+3. Once you agree, `create_full_cycle_agent` creates the list, the source agent, and the campaign. The campaign stays off because you asked. By default, it starts active and contacts new leads every day.
+4. It gives you the agent's id (the campaign's id) and the list's id.
+
+<Note>
+  Without the "leave it off" part, the campaign starts right away and contacts leads as they arrive. If your account is already running its maximum number of campaigns, creating an active one fails; see [Troubleshooting](/mcp/troubleshooting).
+</Note>
+
+## Check, then start
+
+| Ask | Tools | Cost |
+| --- | --- | --- |
+| *"What did the agent find so far?"* | `get_agent_logs`, `list_contacts` with the list id | Free |
+| *"Only keep leads whose company sells to HR teams."* | `replace_source_advanced_qualification` | Free |
+| *"Run the 'sales pipeline' signal now instead of waiting."* | `launch_source_signal` | 10 credits per launch |
+| *"Make the second message more direct."* | `update_full_cycle_agent` | Free |
+| *"Who will be contacted tomorrow?"* | `get_campaign_queue` | Free |
+| *"Start the outreach."* | `update_full_cycle_agent` with the campaign active | Free; it starts real outreach, so set your assistant to ask before this tool |
+| *"Pause the agent."* | `update_full_cycle_agent` | Free |
+
+## Bring your own leads
+
+> *"Create an agent with no lead finding, for the people I'll import myself, with the same LinkedIn sequence."*
+
+The assistant sends `agent: false`: the agent finds no leads on its own, and you fill its list with contacts, [LinkedIn imports](/mcp/use-cases/linkedin-post-engagers-to-campaign), or Directory reveals.
+
+## Same thing with the API
+
+[Create a Full Cycle agent](/api-reference/full-cycle-agents/create-a-full-cycle-agent) takes the same body as the tool.

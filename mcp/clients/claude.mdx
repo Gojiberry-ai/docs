@@ -1,0 +1,53 @@
+---
+title: "Connect Claude to Gojiberry"
+sidebarTitle: "Claude"
+description: "Add Gojiberry as a custom connector in claude.ai, Claude Desktop, and the Claude mobile apps, then ask Claude to find leads, run outreach, and answer LinkedIn replies."
+icon: "/images/mcp/claude.svg"
+keywords: ["Claude", "Claude connector", "custom connector", "Claude Desktop", "claude.ai", "Anthropic", "Gojiberry Claude", "MCP"]
+---
+
+Claude connects to Gojiberry through a custom connector. You add it once on claude.ai, and it works in Claude Desktop and the mobile apps too.
+
+<Steps>
+  <Step title="Add the connector">
+    In Claude, open **Customize → Connectors**, click **Add**, hover over **Custom**, and select **Web**.
+
+    - **Name:** `Gojiberry`
+    - **Remote MCP server URL:** `https://mcp.gojiberry.ai/mcp`
+
+    Click **Continue**. Claude detects that Gojiberry uses sign-in (OAuth): click **Continue** again.
+
+    - **Authentication:** **Sign in now** or **Sign in when needed**.
+    - **OAuth client:** keep the recommended option. If the sign-in fails, edit the connector and choose **Register automatically**, which uses Gojiberry's dynamic client registration.
+
+    Click **Add**.
+  </Step>
+  <Step title="Sign in to Gojiberry">
+    Click **Connect** next to the new connector. A Gojiberry page opens: check the account, then click **Allow access**. See [Authentication](/mcp/authentication#sign-in-to-gojiberry-oauth) for what this creates.
+  </Step>
+  <Step title="Use it in a chat">
+    In a conversation, make sure Gojiberry is turned on in the tools menu of the message box, then ask:
+
+    > *"Using Gojiberry, who should I contact today, and why?"*
+
+    Claude can ask before running a tool. You can allow read-only tools once for all chats. Tools you always allow, and modes that approve tools on their own, run without asking: set the tools that send messages, start campaigns, or delete data to ask every time.
+  </Step>
+</Steps>
+
+<Tip>
+  To use an API key instead of signing in, choose **No sign in** under **Authentication**, then add the header `Authorization` with the value `Bearer YOUR_API_KEY` under **Request headers**. See [Send an API key](/mcp/authentication#send-an-api-key).
+</Tip>
+
+<Note>
+  On Claude Team and Enterprise plans, an organization owner may have to add the connector for the organization first, in the organization's connector settings. Members then click **Connect** to sign in with their own Gojiberry account.
+</Note>
+
+## Claude Code
+
+The terminal version of Claude has its own command: see [Claude Code](/mcp/clients/claude-code).
+
+## Next
+
+- Try the [use cases](/mcp/use-cases/find-leads-with-buying-signals).
+- Check the [tools reference](/mcp/tools) and [what costs credits](/mcp/credits-and-limits).
+- Something wrong? See [Troubleshooting](/mcp/troubleshooting).

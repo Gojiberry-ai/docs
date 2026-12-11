@@ -1,0 +1,64 @@
+---
+title: "Connect VS Code (GitHub Copilot) to Gojiberry"
+sidebarTitle: "VS Code"
+description: "Add the Gojiberry MCP server to VS Code for GitHub Copilot agent mode with code --add-mcp or mcp.json, with sign-in or an API key prompt."
+icon: "code"
+keywords: ["VS Code", "Visual Studio Code", "GitHub Copilot", "Copilot agent mode", "mcp.json", "code --add-mcp", "MCP"]
+---
+
+## Add the server
+
+Run this command, or add the same server to `.vscode/mcp.json` in a workspace:
+
+```bash
+code --add-mcp '{"name":"gojiberry","type":"http","url":"https://mcp.gojiberry.ai/mcp"}'
+```
+
+```json .vscode/mcp.json
+{
+  "servers": {
+    "gojiberry": {
+      "type": "http",
+      "url": "https://mcp.gojiberry.ai/mcp"
+    }
+  }
+}
+```
+
+Start the server from the `mcp.json` editor or the **MCP: List Servers** command. VS Code opens the Gojiberry sign-in: click **Allow access**. Then open Copilot Chat in **Agent** mode and check that the Gojiberry tools are selected in the tools picker.
+
+## Use an API key instead
+
+VS Code can prompt for an [API key](/mcp/authentication#send-an-api-key) once and store it securely:
+
+```json .vscode/mcp.json
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "gojiberry-api-key",
+      "description": "Gojiberry API key",
+      "password": true
+    }
+  ],
+  "servers": {
+    "gojiberry": {
+      "type": "http",
+      "url": "https://mcp.gojiberry.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:gojiberry-api-key}"
+      }
+    }
+  }
+}
+```
+
+## Ask
+
+> *"Using Gojiberry, which leads are waiting for my review in my campaigns?"*
+
+## Next
+
+- Try the [use cases](/mcp/use-cases/find-leads-with-buying-signals).
+- Check the [tools reference](/mcp/tools) and [what costs credits](/mcp/credits-and-limits).
+- Something wrong? See [Troubleshooting](/mcp/troubleshooting).

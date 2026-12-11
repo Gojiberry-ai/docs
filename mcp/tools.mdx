@@ -1,0 +1,196 @@
+---
+title: "MCP tools reference"
+sidebarTitle: "Tools reference"
+description: "All 87 tools of the Gojiberry MCP server: what each one does, whether it reads, writes, deletes, or spends credits, and the API endpoint behind it."
+icon: "wrench"
+keywords: ["MCP tools", "tool list", "Gojiberry MCP tools", "readOnlyHint", "destructiveHint", "list_contacts", "create_full_cycle_agent", "search_leads", "reveal_leads", "send_unibox_message", "import_linkedin_post_engagers", "get_team_activity"]
+---
+
+Your assistant picks these tools on its own from what you ask. You never call them by name, but knowing them helps you see what is possible and what each answer cost. Every tool calls one endpoint of the [external API](/index), with the same data, permissions, and rate limits as your own API key.
+
+Each tool carries MCP annotations, so assistants that support them can run reads without asking and ask before the others. Gojiberry runs a tool as soon as your assistant calls it: whether you're asked first depends only on your assistant's settings, and some modes approve tools on their own. If you allow all tools, always allow one, or use such a mode, it runs without asking.
+
+| Type | Meaning |
+| --- | --- |
+| **Read** | Only reads data. Free. |
+| **Write** | Adds data, such as a contact, a list, a signal, or an AI template, and deletes nothing. `add_contacts_to_list` is the exception to watch: it moves contacts, see its row. The two contact enrichment tools charge credits only when they find something. |
+| **Destructive** | Changes or deletes data, sends data out, or can start real outreach. Marked `destructiveHint`, so your assistant can ask you first, if its settings tell it to. |
+| **Credits** | Spends team credits, as stated on its row. The reveal and launch tools tell the assistant to show you the cost and wait for your OK. |
+| **Session** | Changes how the following calls run, without changing data. |
+
+Costs are on [Credits, limits, and safety](/mcp/credits-and-limits).
+
+## Contacts
+
+Your leads and their signals, scores, review state, and outreach state.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `list_contacts` | Read | Search and filter contacts with pagination, including by review state (leads waiting for review) and outreach state (e.g. replied) | [`GET /v1/contact`](/api-reference/contacts/list-contacts) |
+| `get_contact` | Read | Get a single contact by ID | [`GET /v1/contact/{id}`](/api-reference/contacts/get-a-contact) |
+| `get_contact_company` | Read | Get a contact's company (name, LinkedIn id, website, size, industry, ...), resolved from its LinkedIn company page | [`GET /v1/company/find-by-contact`](/api-reference/companies/get-the-company-of-a-contact) |
+| `create_contact` | Write | Create a new contact | [`POST /v1/contact`](/api-reference/contacts/create-a-contact) |
+| `update_contact` | Destructive | Update contact fields, state, or personalized messages | [`PATCH /v1/contact/{id}`](/api-reference/contacts/update-a-contact) |
+| `approve_contact` | Destructive | Approve a lead in review so its campaign contacts it at the next launch (also clears a rejection) | [`POST /v1/contact/{id}/approve`](/api-reference/contacts/approve-a-lead) |
+| `reject_contact` | Destructive | Reject a lead (removes it from the review queue and campaign scheduling), with an optional reason | [`POST /v1/contact/{id}/reject`](/api-reference/contacts/reject-a-lead) |
+| `unreject_contact` | Destructive | Reverse a rejection and put the contact back in the review queue (does not approve it) | [`POST /v1/contact/{id}/unreject`](/api-reference/contacts/unreject-a-lead) |
+| `delete_contact` | Destructive | Permanently delete a contact (also excludes them from future source imports) | [`DELETE /v1/contact/{id}`](/api-reference/contacts/delete-a-contact) |
+| `add_contact_signal` | Write | Add a signal to a contact, typically a first-party one (trial signup, demo booked, ...) | [`POST /v1/contact/{id}/signals`](/api-reference/contacts/add-a-signal) |
+| `get_intent_type_counts` | Read | Contact counts grouped by intent type | [`GET /v1/contact/intent-type-counts`](/api-reference/contacts/intent-type-counts) |
+| `list_excluded_contacts` | Read | List excluded contacts (deleted people sources must not import again), searchable by LinkedIn identifier or profile ID | [`GET /v1/excluded-contact`](/api-reference/excluded-contacts/get-all-excluded-contacts-with-pagination-and-search) |
+| `delete_excluded_contact` | Destructive | Remove an exclusion so the person can be imported again (does not restore the deleted contact) | [`DELETE /v1/excluded-contact/{id}`](/api-reference/excluded-contacts/delete-an-excluded-contact) |
+
+## Email and phone enrichment
+
+Find a contact's email or mobile phone, or look one up from a LinkedIn profile URL without adding the person. You pay only when something is found.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `enrich_contact_email` | Write | Start a background email enrichment for a contact; poll `get_contact` until `emailEnriched` is true (1 credit when an email is found) | [`POST /v1/contact/{id}/enrich/email/async`](/api-reference/contacts/enrich-email-async) |
+| `enrich_contact_phone` | Write | Start a background mobile phone enrichment for a contact; poll `get_contact` until `phoneEnriched` is true (10 credits when a phone is found) | [`POST /v1/contact/{id}/enrich/phone/async`](/api-reference/contacts/enrich-phone-async) |
+| `find_email_by_linkedin_url` | Credits | Find the email of a LinkedIn profile without adding the person (1 credit when found; optional `importToListId` saves them as a contact). Takes up to ~100 s | [`POST /v1/enrichment/email`](/api-reference/enrichment/find-the-email-of-a-linkedin-profile) |
+| `find_phone_by_linkedin_url` | Credits | Find the mobile phone of a LinkedIn profile without adding the person (10 credits when found; optional `importToListId`). Takes up to ~100 s | [`POST /v1/enrichment/phone`](/api-reference/enrichment/find-the-mobile-phone-of-a-linkedin-profile) |
+
+## Directory (find new leads)
+
+Search the shared directory of leads and companies for free, then reveal the ones you want.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `get_directory_industries` | Read | Suggested values for the directory `industry` filter | [`GET /v1/directory/industries`](/api-reference/directory/industries) |
+| `get_directory_locations` | Read | Suggested values for the `search_leads` `location` filter, grouped by country | [`GET /v1/directory/locations`](/api-reference/directory/locations) |
+| `search_leads` | Read | Search the leads directory (masked previews; at least one filter required) | [`POST /v1/directory/leads/search`](/api-reference/directory/search-leads) |
+| `reveal_leads` | Credits | Reveal full leads by id (max 100, 0.5 credit per lead returned; optional `listId` saves them as contacts) | [`POST /v1/directory/leads/reveal`](/api-reference/directory/reveal-leads) |
+| `search_companies` | Read | Search the companies directory (masked previews; `isSaas`, `isB2b`, `isHiring`, `technologiesUsed`, ...; at least one filter required) | [`POST /v1/directory/companies/search`](/api-reference/directory/search-companies) |
+| `reveal_companies` | Credits | Reveal full companies by id (max 100, 0.5 credit per company returned) | [`POST /v1/directory/companies/reveal`](/api-reference/directory/reveal-companies) |
+
+## Full Cycle agents
+
+A Full Cycle agent is a list, a source agent that fills it, and a campaign that contacts it. This is how the assistant creates a new agent.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `create_full_cycle_agent` | Destructive | Create an agent: list + source agent + campaign in one call (`agent: false` to bring your own leads; campaign active by default — starts outreach). Signals optional, each value checked against its type's format | [`POST /v1/full-cycle-agent`](/api-reference/full-cycle-agents/create-a-full-cycle-agent) |
+| `update_full_cycle_agent` | Destructive | Change only the fields sent: name, source agent targeting/signals/pause, campaign active state, review mode, or step messages | [`PATCH /v1/full-cycle-agent/{id}`](/api-reference/full-cycle-agents/update-a-full-cycle-agent) |
+| `delete_full_cycle_agent` | Destructive | Permanently delete the campaign and the source agents filling its lists (lists and leads kept, cannot be undone) | [`DELETE /v1/full-cycle-agent/{id}`](/api-reference/full-cycle-agents/delete-a-full-cycle-agent) |
+
+## Source agents (lead finders)
+
+The lead finders that watch for buying signals and add matching leads to a list.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `list_sources` | Read | List source agents (lead finders) | [`GET /v1/agent`](/api-reference/agents/list-source-agents) |
+| `get_agent` | Read | Get a source agent's full configuration and ICP | [`GET /v1/agent/{id}`](/api-reference/agents/get-a-source-agent) |
+| `create_source` | Write | **Deprecated** for new agents (use `create_full_cycle_agent`). Add a source agent to an existing list (autopilot agents need 4 to 15 signal variables, each value checked against its type's format before the API call) | [`POST /v1/agent`](/api-reference/agents/create-a-source-agent) |
+| `update_source` | Destructive | Update a source agent's ICP, signals (`variables` replaces the whole list), list, or paused state | [`PATCH /v1/agent/{id}`](/api-reference/agents/update-a-source-agent) |
+| `get_agent_logs` | Read | Recent run logs for a source agent | [`GET /v1/agent/{id}/logs`](/api-reference/agents/logs) |
+| `launch_source_signal` | Credits | Run one of a source agent's signals now, like "Launch now" in the app (10 credits per launch, even if no lead is found; leads appear within 30 minutes) | [`POST /v1/agent/{id}/launch`](/api-reference/agents/launch-one-signal-of-a-source-agent-now) |
+| `get_source_advanced_qualification` | Read | A source agent's advanced qualification (criteria, keep-matching flag, leads still waiting on the research). Free | [`GET /v1/agent/{id}/advanced-qualification`](/api-reference/agents/get-a-source-agent-s-advanced-qualification) |
+| `replace_source_advanced_qualification` | Destructive | Replace that qualification (at most 2 criteria; new wording is rewritten and unverifiable asks are rejected). Free | [`PUT /v1/agent/{id}/advanced-qualification`](/api-reference/agents/replace-a-source-agent-s-advanced-qualification) |
+| `get_source_advanced_qualification_results` | Read | Criterion answers, reasoning, and proofs for up to 100 of the agent's leads | [`GET /v1/agent/{id}/advanced-qualification/results`](/api-reference/agents/get-advanced-qualification-results-for-a-source-agent-s-leads) |
+| `set_source_advanced_qualification_answer` | Destructive | Override one resolved answer by hand; applies to every lead of that company on the agent's list. Free | [`PUT /v1/agent/{id}/advanced-qualification/results/{contactId}`](/api-reference/agents/set-an-advanced-qualification-answer-by-hand-on-a-source-agent-s-lead) |
+| `delete_source` | Destructive | Permanently delete a source agent and its run logs (its list and leads are kept, cannot be undone) | [`DELETE /v1/agent/{id}`](/api-reference/agents/delete-a-source-agent) |
+
+## Campaigns
+
+The outreach sequences that contact the leads of their lists on LinkedIn and by email.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `list_campaigns` | Read | List campaigns (campaign agents); `status` filter: `all` (default), `active`, or `inactive` (paused only) | [`GET /v1/campaign`](/api-reference/campaigns/list-campaigns) |
+| `get_campaign` | Read | Get campaign details including steps | [`GET /v1/campaign/{id}`](/api-reference/campaigns/get-a-campaign) |
+| `create_campaign` | Destructive | **Deprecated** for new agents (use `create_full_cycle_agent`). Create a campaign on existing lists, with steps and sending seats (active by default — starts outreach) | [`POST /v1/campaign`](/api-reference/campaigns/create-a-campaign) |
+| `update_campaign` | Destructive | Update campaign name, review mode (`isManual`), lists, settings (invite window, split messages, 1st-degree exclusion, tone, goal, email-only schedule), or step content: delays, messages, subjects, invitation note, pre-invite visit/likes, AI template (not the steps themselves) | [`PATCH /v1/campaign/{id}`](/api-reference/campaigns/update-a-campaign) |
+| `activate_campaign` | Destructive | Start a campaign — it joins the daily scheduling and sends real outreach (needs free campaign capacity) | [`PATCH /v1/campaign/{id}/status`](/api-reference/campaigns/status) |
+| `pause_campaign` | Destructive | Stop a campaign from sending new steps, keeping its lists and contact progress | [`PATCH /v1/campaign/{id}/status`](/api-reference/campaigns/status) |
+| `delete_campaign` | Destructive | Permanently delete a campaign (lists and contacts kept, contact progress reset, cannot be undone) | [`DELETE /v1/campaign/{id}`](/api-reference/campaigns/delete-a-campaign) |
+| `get_campaign_logs` | Read | Paginated outreach event log for a campaign | [`GET /v1/campaign/{id}/logs`](/api-reference/campaigns/logs) |
+| `get_campaign_queue` | Read | Upcoming scheduled actions of a LinkedIn or multi-channel campaign (preview, sends nothing) | [`GET /v1/campaign/{id}/queue`](/api-reference/campaigns/queue) |
+| `get_campaign_email_queue` | Read | Upcoming scheduled emails of an email-only campaign (preview, sends nothing) | [`GET /v1/campaign/{id}/email-queue`](/api-reference/campaigns/email-queue) |
+
+## Seats and AI templates
+
+The LinkedIn accounts and mailboxes you send from, and the templates the AI writes messages from.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `list_linkedin_seats` | Read | List the user's LinkedIn accounts, whether each is connected and busy, weekly quotas and usage (`linkedinSeatId` for imports, campaigns, Full Cycle agents and LinkedIn signals) | [`GET /v1/linkedin-seat`](/api-reference/account/get-all-linkedin-seats) |
+| `list_email_seats` | Read | List connected Gmail, Outlook, and IMAP mailboxes (seat IDs for email steps in `create_full_cycle_agent` and `create_campaign`) | [`GET /v1/email-seat`](/api-reference/account/email-seats) |
+| `list_ai_templates` | Read | List AI templates (example message + AI instructions per channel and position), with how many campaigns use each | [`GET /v1/ai-template`](/api-reference/ai-templates/get-all-ai-templates) |
+| `get_ai_template` | Read | Get one AI template | [`GET /v1/ai-template/{id}`](/api-reference/ai-templates/get-one-ai-template) |
+| `create_ai_template` | Write | Create an AI template (email templates need a subject); attach it to steps with `update_campaign` | [`POST /v1/ai-template`](/api-reference/ai-templates/create-an-ai-template) |
+| `update_ai_template` | Destructive | Update an AI template; applies to every campaign whose steps use it | [`PATCH /v1/ai-template/{id}`](/api-reference/ai-templates/update-an-ai-template) |
+
+## Lists
+
+Lists link source agents to campaigns. Adding a contact to a list enrolls it in the linked campaign.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `list_lists` | Read | List all lists with contact counts | [`GET /v1/list`](/api-reference/lists/list-lists) |
+| `get_list` | Read | Get a list with its contacts | [`GET /v1/list/{id}`](/api-reference/lists/get-a-list) |
+| `create_list` | Write | Create a new list, optionally linked to a campaign (not needed for a new agent: `create_full_cycle_agent` creates its list) | [`POST /v1/list`](/api-reference/lists/create-a-list) |
+| `add_contacts_to_list` | Write | Move contacts into a list. They leave their previous list, and if that list fed another campaign, their progress in it is reset. They are enrolled in the campaign linked to the new list | [`POST /v1/contact/list/{listId}/contacts`](/api-reference/contacts/add-contacts-to-a-list) |
+| `remove_contacts_from_list` | Destructive | Remove contacts from a list (and its linked campaign) | [`DELETE /v1/contact/list/{listId}/contacts`](/api-reference/contacts/remove-contacts-from-a-list) |
+
+## LinkedIn imports
+
+Fill a list from LinkedIn: post likers and commenters, company followers, connections, searches, profile visitors, or one profile.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `preview_linkedin_post` | Read | Author, reaction and comment counts of a LinkedIn post, plus the token its import needs | [`POST /v1/linkedin-import/post/preview`](/api-reference/linkedin-imports/preview-a-linkedin-post) |
+| `import_linkedin_post_engagers` | Destructive | Import a post's likers and/or commenters into a list (free; preview the post first) | [`POST /v1/linkedin-import/post`](/api-reference/linkedin-imports/import-the-people-who-engaged-with-a-linkedin-post) |
+| `get_linkedin_company_page` | Read | A company page's name, follower count, and followers already imported | [`POST /v1/linkedin-import/company`](/api-reference/linkedin-imports/look-up-a-linkedin-company-page) |
+| `suggest_company_followers_departments` | Read | Department IDs matching a source agent's job titles, for an ICP-filtered followers import | [`POST /v1/linkedin-import/company-followers/suggested-departments`](/api-reference/linkedin-imports/suggest-departments-for-an-icp-filtered-followers-import) |
+| `quote_company_followers_import` | Read | Price an ICP-filtered followers import (matching followers and credits), nothing used | [`POST /v1/linkedin-import/company-followers/quote`](/api-reference/linkedin-imports/price-an-icp-filtered-followers-import) |
+| `import_company_followers` | Destructive | Import a company page's followers into a list (1 credit per 5 followers, used when accepted; optional ICP filter) | [`POST /v1/linkedin-import/company-followers`](/api-reference/linkedin-imports/import-the-followers-of-a-linkedin-company-page) |
+| `list_running_company_followers_imports` | Read | Company followers imports still running in the workspace | [`GET /v1/linkedin-import/company-followers/running`](/api-reference/linkedin-imports/list-the-running-company-followers-imports) |
+| `import_linkedin_connections` | Destructive | Import a seat's 1st-degree connections into a new list, optionally attached to a campaign | [`POST /v1/linkedin-import/connections`](/api-reference/linkedin-imports/import-your-1st-degree-linkedin-connections) |
+| `get_linkedin_seat_import_status` | Read | Whether an import is running on a LinkedIn seat (one at a time per seat) | [`GET /v1/linkedin-import/connections/{linkedinSeatId}/status`](/api-reference/linkedin-imports/check-whether-an-import-is-running-on-a-linkedin-seat) |
+| `import_sales_navigator_search` | Destructive | Import a Sales Navigator search into a list (needs a Sales Navigator seat) | [`POST /v1/linkedin-import/salesnav`](/api-reference/linkedin-imports/import-the-results-of-a-sales-navigator-search) |
+| `import_linkedin_search` | Destructive | Import a LinkedIn people search into a list | [`POST /v1/linkedin-import/search`](/api-reference/linkedin-imports/import-the-results-of-a-linkedin-search) |
+| `import_profile_visitors` | Destructive | Import the people who visited a seat's LinkedIn profile into a list | [`POST /v1/linkedin-import/profile-visitors`](/api-reference/linkedin-imports/import-your-linkedin-profile-visitors) |
+| `import_linkedin_profile` | Destructive | Import one LinkedIn profile into a list and return the contact | [`POST /v1/linkedin-import/single-profile`](/api-reference/linkedin-imports/import-one-linkedin-profile) |
+
+## LinkedIn inbox
+
+Read and answer your LinkedIn conversations.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `list_unibox_threads` | Read | Paginated unified-inbox threads | [`GET /v1/unibox/threads`](/api-reference/unibox/get-threads) |
+| `get_unibox_thread_messages` | Read | Paginated messages for a thread | [`GET /v1/unibox/threads/{threadId}/messages`](/api-reference/unibox/get-messages) |
+| `get_unibox_for_contact` | Read | (Legacy) Conversations with a specific contact | [`GET /v1/unibox/contact/{contactId}`](/api-reference/unibox/contact-chats) |
+| `download_unibox_attachment` | Read | Download a message attachment (images returned as images; 10 requests per minute) | [`GET /v1/unibox/messages/download-attachment/{messageId}/{attachmentId}`](/api-reference/unibox/download-attachment) |
+| `send_unibox_message` | Destructive | Send a real LinkedIn message in an existing thread. Cannot be undone | [`POST /v1/unibox/messages/send-message`](/api-reference/unibox/send-message) |
+
+## Webhooks
+
+Send lead events to your own HTTPS endpoint, such as Zapier, Make, n8n, or your backend. A Slack incoming webhook URL doesn't work directly, because Slack expects its own message format: go through Zapier, Make, or n8n to post in Slack.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `list_webhooks` | Read | List webhooks (event, URL, active, header names — never header values) and whether a signing secret is set | [`GET /v1/webhook`](/api-reference/webhooks/list-configured-webhooks) |
+| `create_webhook` | Destructive | Send a JSON POST to an HTTPS URL on a lead event, with up to 5 custom headers (e.g. `Authorization`) | [`POST /v1/webhook`](/api-reference/webhooks/create-a-webhook) |
+| `update_webhook` | Destructive | Change a webhook's event, URL, or headers (`headers` replaces them all), or pause / re-enable it | [`PATCH /v1/webhook/{id}`](/api-reference/webhooks/update-a-webhook) |
+| `delete_webhook` | Destructive | Permanently delete a webhook (other webhooks and the signing secret are kept) | [`DELETE /v1/webhook/{id}`](/api-reference/webhooks/delete-a-webhook) |
+
+## Organization and team
+
+Who you are connected as, your organization, team activity, and acting for a member.
+
+| Tool | Type | What it does | API |
+| --- | --- | --- | --- |
+| `get_current_user` | Read | Get the user the calls run as (the impersonated user when impersonating) | [`GET /v1/user/me`](/api-reference/account/get-the-authenticated-user) |
+| `get_user_permissions` | Read | Get that user's organization permission keys | [`GET /v1/user/me/permissions`](/api-reference/account/permissions) |
+| `get_organization` | Read | Get the authenticated user's organization | [`GET /v1/organization`](/api-reference/organization/get-the-organization) |
+| `list_organization_members` | Read | List organization members and their user IDs | [`GET /v1/organization/members`](/api-reference/organization/members) |
+| `impersonate_user` | Session | (Owner keys only) Run subsequent calls on behalf of an organization member | [Impersonation](/quickstart#impersonation-organization-owners) |
+| `get_team_activity` | Read | Team totals for the caller's workspace (owners and admins; same figures as Team activity). Ignores impersonation | [`GET /v1/team-activity`](/api-reference/team-activity/get-the-team-activity-summary) |
+| `list_team_activity_members` | Read | Per-member team activity, owner included, with a per-campaign breakdown. Follows `hasMore` internally up to a cap, and returns `nextOffset` when members remain | [`GET /v1/team-activity/members`](/api-reference/team-activity/get-the-team-activity-per-member) |
+
+<Note>
+  `create_source` and `create_campaign` are kept for adding a source agent or a campaign to an existing list. To create a new agent, the assistant uses `create_full_cycle_agent`: a source agent created alone finds leads but contacts nobody.
+</Note>

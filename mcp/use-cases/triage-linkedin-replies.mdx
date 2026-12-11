@@ -1,0 +1,43 @@
+---
+title: "Triage LinkedIn replies with your AI assistant"
+sidebarTitle: "Triage LinkedIn replies"
+description: "Have your AI assistant read your Gojiberry LinkedIn inbox, summarize who replied, draft answers to interested leads, and send them after your OK."
+icon: "inbox"
+keywords: ["LinkedIn replies", "LinkedIn inbox", "unibox", "reply triage", "draft replies", "interested leads", "send LinkedIn message", "list_unibox_threads", "send_unibox_message"]
+---
+
+Gojiberry gathers the conversations of all your LinkedIn seats in one inbox. Your assistant can go through it with you, write the answers, and send them in the right thread.
+
+## Ask
+
+> *"Summarize the LinkedIn replies I got this week in Gojiberry. Group them into interested, not now, and not interested, and draft an answer for each interested one. Don't send anything yet."*
+
+## What the assistant does
+
+1. `list_unibox_threads` to get the recent conversations, across all your LinkedIn seats or one of them.
+2. `get_unibox_thread_messages` on each conversation that has a new reply.
+3. `list_contacts` with `state: answered` when it needs the contacts who replied, and `get_contact` for their context (signals, company, campaign).
+4. It groups the replies and drafts answers in your tone. Nothing is sent.
+
+## Send the answers
+
+> *"Send the answers to Marie and Tom as drafted. Change Julien's to propose Thursday at 3 PM instead."*
+
+The assistant calls `send_unibox_message` once per thread. This sends a real LinkedIn message that cannot be undone. The first prompt under **Ask** asks for drafts only, but that is an instruction to the assistant, not a safeguard. Before you use this workflow, set your assistant to ask before `send_unibox_message` every time, and turn off any mode that approves tools on its own: Gojiberry sends the message as soon as the tool is called. To attach a file, give it a direct public link to the file (up to 20 MB). Sales Navigator (InMail) conversations accept text only.
+
+## Follow up
+
+| Ask | Tools |
+| --- | --- |
+| *"Show me the full conversation with Julien."* | `get_unibox_thread_messages` |
+| *"Download the deck Marie sent."* | `download_unibox_attachment` |
+| *"Pause outreach to Tom."* | `update_contact` |
+| *"Tell me about interested replies as they come in, on Slack."* | `create_webhook` with the `on_lead_interested` event and the URL of a Zapier, Make, or n8n flow that posts to Slack. A Slack incoming webhook URL doesn't work directly: Slack expects its own message format. |
+
+<Tip>
+  Paste one or two of your best past replies into the conversation and ask the assistant to match their tone. Drafts then sound like you, not like an AI.
+</Tip>
+
+## Same thing with the API
+
+The [Sync my LinkedIn Inbox](/tutorials/sync-linkedin-inbox) tutorial, [Send a message](/api-reference/unibox/send-message), and [Webhooks](/api-reference/webhooks).

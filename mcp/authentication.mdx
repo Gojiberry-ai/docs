@@ -1,0 +1,70 @@
+---
+title: "MCP authentication: sign in or API key"
+sidebarTitle: "Authentication"
+description: "Connect to the Gojiberry MCP server by signing in to Gojiberry (OAuth), or by sending an API key in the Authorization or X-API-Key header. Also covers acting for a team member and disconnecting."
+icon: "key"
+keywords: ["MCP authentication", "OAuth", "Continue with Gojiberry", "API key", "Authorization header", "Bearer token", "X-API-Key", "User-Agent", "impersonation", "actAsUserId", "disconnect"]
+---
+
+The Gojiberry MCP server accepts two ways in. Both act as one Gojiberry user, with that user's data, permissions, and [rate limits](/mcp/credits-and-limits), and both need an active Gojiberry plan.
+
+| | Sign in (recommended) | API key in a header |
+| --- | --- | --- |
+| **For** | ChatGPT, Claude, Grok, Codex, Cursor, VS Code, and every client that supports MCP sign-in | Scripts, CI, headless agents, and clients without a sign-in flow |
+| **Setup** | Add the server URL, then sign in to Gojiberry when asked | Create a key in **Settings → API** and put it in the client's config |
+| **Key** | Created for you, named **MCP - _app name_** | The key you created |
+
+## Sign in to Gojiberry (OAuth)
+
+When you add `https://mcp.gojiberry.ai/mcp` to an assistant, it opens **Connect your Gojiberry account** in your browser. Click **Continue with Gojiberry**. That page also offers **Use an API key instead**, to paste a key rather than sign in. If the app is one Gojiberry doesn't recognize, the page shows where it will send you back: tick **I trust _this destination_ and started this connection myself** only if you did.
+
+Gojiberry's own page then opens:
+
+1. If you are not logged in to Gojiberry, log in (or create an account), and you come back to the page.
+2. The page reads **Connect _app_ to Gojiberry**, shows which account you are signed in as, and lists what the app will be able to do. Use **Switch account** if it is the wrong one.
+3. Click **Allow access**.
+
+Gojiberry then creates an API key named **MCP - _app name_** in **Settings → API**, hands it to the assistant, and emails you **New AI connection to your Gojiberry account**. Connecting the same app again reuses that key instead of adding another one.
+
+Apps that finish the sign-in on a page served by your own computer (`localhost`), as most command-line tools and IDEs do, all share one key named **MCP - Local client**. Deleting it disconnects every one of them, for example both Claude Code and Codex.
+
+The connection request is valid for 10 minutes. If the page says it expired, start again from your assistant.
+
+<Note>
+  The sign-in follows the MCP authorization spec: OAuth with PKCE and dynamic client registration, discovered from `https://mcp.gojiberry.ai/.well-known/oauth-protected-resource/mcp`. If you build your own client, any MCP SDK's OAuth support handles it.
+</Note>
+
+## Send an API key
+
+Create a key in [Gojiberry](https://app.gojiberry.ai) → **Settings** → **API** → **Create API Key**. It is shown only once. Then send it on every request, in either header:
+
+```http
+Authorization: Bearer YOUR_API_KEY
+```
+
+```http
+X-API-Key: YOUR_API_KEY
+```
+
+Every client page shows where the header goes, for example in [Claude Code](/mcp/clients/claude-code), [Cursor](/mcp/clients/cursor), or [VS Code](/mcp/clients/vs-code).
+
+<Warning>
+  An API key gives full access to your Gojiberry account. Keep it in an environment variable or your client's secret storage, never in a shared repository.
+</Warning>
+
+## Required User-Agent header
+
+Every request must carry a non-empty `User-Agent` header, or it is rejected with `403` before it reaches Gojiberry. Assistants and MCP SDKs send one already. If you write raw HTTP calls, add one, for example `User-Agent: my-app`.
+
+## Act for a team member
+
+If the key belongs to the owner of a Gojiberry organization, the assistant can work on a member's account:
+
+- Ask it to work "as" a member. It finds the member with `list_organization_members`, then calls `impersonate_user`. Every following call in the same MCP session runs on that member's data until you switch back.
+- A single tool call can also pass the member's id in `actAsUserId`. Some clients open a new session for each call, which drops the switch: ask the assistant to pass `actAsUserId` on every call, especially the ones that change data.
+
+This is the MCP version of the API's [impersonation header](/quickstart#impersonation-organization-owners), with the same rules: owners only, members of the same organization only. Calls made for a member count against the owner's rate limits. Team activity tools take no `actAsUserId` and ignore the switch: they always run as you, the key owner.
+
+## Disconnect
+
+Delete the key in **Settings → API**: the **MCP - _app name_** key for a signed-in app, or the key you put in a header. The assistant loses access right away.

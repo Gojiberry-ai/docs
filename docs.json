@@ -22,7 +22,41 @@
         ]
       },
       "tutorials",
-      "mcp-server",
+      {
+        "group": "MCP server",
+        "pages": [
+          "mcp-server",
+          {
+            "group": "Connect your assistant",
+            "pages": [
+              "mcp/clients/claude",
+              "mcp/clients/chatgpt",
+              "mcp/clients/grok",
+              "mcp/clients/claude-code",
+              "mcp/clients/codex",
+              "mcp/clients/cursor",
+              "mcp/clients/vs-code",
+              "mcp/clients/windsurf",
+              "mcp/clients/gemini-cli",
+              "mcp/clients/other-clients"
+            ]
+          },
+          "mcp/authentication",
+          "mcp/tools",
+          {
+            "group": "Use cases",
+            "pages": [
+              "mcp/use-cases/find-leads-with-buying-signals",
+              "mcp/use-cases/triage-linkedin-replies",
+              "mcp/use-cases/launch-a-full-cycle-agent",
+              "mcp/use-cases/linkedin-post-engagers-to-campaign",
+              "mcp/use-cases/weekly-team-pipeline-review"
+            ]
+          },
+          "mcp/credits-and-limits",
+          "mcp/troubleshooting"
+        ]
+      },
       "website-visitors-cookies",
       {
         "group": "API reference",
@@ -248,8 +282,7 @@
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/gojiberryai",
-      "github": "https://github.com/mintlify"
+      "x": "https://x.com/gojiberryai"
     }
   },
   "api": {

@@ -1,0 +1,52 @@
+---
+title: "Connect Windsurf to Gojiberry"
+sidebarTitle: "Windsurf"
+description: "Add the Gojiberry MCP server to Windsurf's Cascade agent (now part of Devin Desktop) through mcp_config.json, with sign-in or an API key header."
+icon: "wind"
+keywords: ["Windsurf", "Cascade", "Devin Desktop", "mcp_config.json", "Codeium", "MCP"]
+---
+
+## Add the server
+
+In Cascade, open the MCP servers settings and choose **Open MCP config file**. Current builds use `~/.config/devin/mcp_config.json` on macOS and Linux and `%APPDATA%\devin\mcp_config.json` on Windows. Older Windsurf builds used `~/.codeium/windsurf/mcp_config.json`. Add the server:
+
+```json mcp_config.json
+{
+  "mcpServers": {
+    "gojiberry": {
+      "serverUrl": "https://mcp.gojiberry.ai/mcp"
+    }
+  }
+}
+```
+
+Refresh the MCP servers. When Windsurf opens the Gojiberry sign-in, click **Allow access**.
+
+## Use an API key instead
+
+If Windsurf doesn't open a sign-in, or you prefer a key, send an [API key](/mcp/authentication#send-an-api-key) as a header. Cascade reads `${env:NAME}` from your environment:
+
+```json mcp_config.json
+{
+  "mcpServers": {
+    "gojiberry": {
+      "serverUrl": "https://mcp.gojiberry.ai/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:GOJIBERRY_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+## Ask
+
+In Cascade:
+
+> *"Using Gojiberry, show me the companies in the Directory that use HubSpot and are hiring in France."*
+
+## Next
+
+- Try the [use cases](/mcp/use-cases/find-leads-with-buying-signals).
+- Check the [tools reference](/mcp/tools) and [what costs credits](/mcp/credits-and-limits).
+- Something wrong? See [Troubleshooting](/mcp/troubleshooting).
