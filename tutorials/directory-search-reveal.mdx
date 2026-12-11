@@ -68,7 +68,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
     }
     ```
 
-    The preview fills only `id`, `firstName`, `jobTitle`, `location`, and `industry`; the other fields stay empty until you reveal. Results are deterministic, so the same filters and page always return the same leads. `limit` goes up to 100. `total` is the uncapped number of search hits, counted before leads without a usable profile are dropped, so it can be slightly higher than what you can reveal. Paging stops at the 10,000th result.
+    The preview fills only `id`, `firstName`, `jobTitle`, `location`, and `industry`; the other fields stay empty until you reveal. Results are deterministic, so the same filters and page always return the same leads. `limit` goes up to 100. `total` is the uncapped number of search hits, counted before the results are filtered further, so it can be higher than the number of leads you can reveal. Paging stops at the 10,000th result.
 
     Other filters: `industry`, `company`, `companyUrl`, `companyIdentifier`, `name`, and the signals `hasRecentlyChangedJob`, `hasRecentActivity`, `hasRecentFundingRound`, and `companyLastFundingRoundSince`.
   </Step>
