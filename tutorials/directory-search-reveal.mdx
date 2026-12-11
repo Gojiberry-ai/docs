@@ -68,7 +68,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
     }
     ```
 
-    The preview fills only `id`, `firstName`, `jobTitle`, `location`, and `industry`; the other fields stay empty until you reveal. Results are deterministic, so the same filters and page always return the same leads. `limit` goes up to 100. `total` is the exact number of matches, but paging stops at the 10,000th result.
+    The preview fills only `id`, `firstName`, `jobTitle`, `location`, and `industry`; the other fields stay empty until you reveal. Results are deterministic, so the same filters and page always return the same leads. `limit` goes up to 100. `total` is the uncapped number of search hits, counted before leads without a usable profile are dropped, so it can be slightly higher than what you can reveal. Paging stops at the 10,000th result.
 
     Other filters: `industry`, `company`, `companyUrl`, `companyIdentifier`, `name`, and the signals `hasRecentlyChangedJob`, `hasRecentActivity`, `hasRecentFundingRound`, and `companyLastFundingRoundSince`.
   </Step>
@@ -99,7 +99,7 @@ Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberr
 
     With `listId`, leads already among your own contacts, excluded, or without a first and last name are skipped, so `savedToList` can be lower than `revealed`. Only your own contacts are checked, not your teammates', so two members can reveal and contact the same person. The save happens during the call: allow a longer HTTP timeout for large reveals.
 
-    If your workspace finds emails or phones automatically for new contacts, each saved lead is also queued for those lookups, which use credits on top of the reveal.
+    If your workspace finds emails or phones automatically for new contacts, those lookups can also run on each saved lead if enough credits remain after the reveal, and they use credits on top of it.
   </Step>
   <Step title="Reach out">
     Revealed leads have no email or phone. Get them per contact with `POST /v1/contact/{id}/enrich/email` and `POST /v1/contact/{id}/enrich/phone` (MCP `enrich_contact_email` and `enrich_contact_phone`), which use credits too.
