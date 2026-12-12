@@ -4470,7 +4470,7 @@
     },
     "/v1/linkedin-seat": {
       "get": {
-        "description": "Retrieve the LinkedIn seats (LinkedIn accounts added to Gojiberry) of the authenticated user. It is mainly used to get the `linkedinSeatId` of the LinkedIn scraping imports (`/v1/linkedin-import/...`): the import runs through that seat's LinkedIn session, so **pick a seat with `connected: true`**. A seat with `connected: false` has no LinkedIn session and its imports are refused (400) until it is reconnected in the app. Prefer a seat with `importRunning: false`: an API import answers 409 while another API import, or a 1st-degree connections import started in the app, runs on the seat. For the Sales Navigator import (POST /v1/linkedin-import/salesnav), the LinkedIn account also needs a Sales Navigator subscription: only `linkedinPremium` is known here, and Sales Navigator access is checked when the import starts (400 without it). The same IDs are the `linkedinSeatId` of a campaign or Full Cycle agent (POST /v1/full-cycle-agent). `quotas` gives the weekly LinkedIn limits of each seat and what campaigns already used this week. When impersonating with the x-impersonate-user-id header, the LinkedIn seats of the impersonated user are returned.",
+        "description": "Retrieve the LinkedIn seats (LinkedIn accounts added to Gojiberry) of the authenticated user. It is mainly used to get the `linkedinSeatId` of the LinkedIn scraping imports (`/v1/linkedin-import/...`): the import runs through that seat's LinkedIn session, so **pick a seat with `connected: true`**. A seat with `connected: false` has no LinkedIn session and its imports are refused (400) until it is reconnected: in the app, with POST /v1/linkedin-seat/{id}/connect-cookie, or through the link of GET /v1/linkedin-seat/{id}/connection-link. Prefer a seat with `importRunning: false`: an API import answers 409 while another API import, or a 1st-degree connections import started in the app, runs on the seat. For the Sales Navigator import (POST /v1/linkedin-import/salesnav), the LinkedIn account also needs a Sales Navigator subscription: only `linkedinPremium` is known here, and Sales Navigator access is checked when the import starts (400 without it). The same IDs are the `linkedinSeatId` of a campaign or Full Cycle agent (POST /v1/full-cycle-agent). `quotas` gives the weekly LinkedIn limits of each seat and what campaigns already used this week. When impersonating with the x-impersonate-user-id header, the LinkedIn seats of the impersonated user are returned.",
         "operationId": "LinkedinSeatExternalController_getLinkedinSeats",
         "parameters": [
           {
@@ -4524,7 +4524,7 @@
                       },
                       "connected": {
                         "type": "boolean",
-                        "description": "Whether a LinkedIn session (cookie) is connected on the seat. Required to use the seat for a LinkedIn scraping import: a disconnected seat cannot run campaigns or imports until it is reconnected in the app."
+                        "description": "Whether a LinkedIn session (cookie) is connected on the seat. Required to use the seat for a LinkedIn scraping import: a disconnected seat cannot run campaigns or imports until it is reconnected, in the app, with POST /v1/linkedin-seat/{id}/connect-cookie, or through the link of GET /v1/linkedin-seat/{id}/connection-link."
                       },
                       "linkedinPremium": {
                         "type": "boolean",
@@ -4583,7 +4583,7 @@
                           "activeDays": {
                             "type": "object",
                             "nullable": true,
-                            "description": "Days on which the seat runs its LinkedIn outreach, in the account timezone. null when its schedule was never saved: the daily automatic outreach of the seat does not start until its limits and days are saved in the app.",
+                            "description": "Days on which the seat runs its LinkedIn outreach, in the account timezone. null when its schedule was never saved: the daily automatic outreach of the seat does not start until its limits and days are saved, in the app or with PATCH /v1/linkedin-seat/{id}.",
                             "properties": {
                               "monday": {
                                 "type": "boolean"
@@ -4617,7 +4617,24 @@
                       },
                       "launchHour": {
                         "type": "number",
-                        "description": "Hour of the day (0-23) at which the daily LinkedIn outreach starts"
+                        "description": "Hour of the day, in UTC (0-23), at which the daily LinkedIn outreach starts"
+                      },
+                      "proxy": {
+                        "type": "object",
+                        "nullable": true,
+                        "description": "Custom proxy set on the seat, without its credentials. null when the seat uses the proxy Gojiberry assigns.",
+                        "properties": {
+                          "host": {
+                            "type": "string"
+                          },
+                          "port": {
+                            "type": "number"
+                          },
+                          "authenticated": {
+                            "type": "boolean",
+                            "description": "Whether a username and password are set"
+                          }
+                        }
                       },
                       "createdAt": {
                         "type": "string",
@@ -4637,6 +4654,498 @@
           }
         ],
         "summary": "Get all LinkedIn seats",
+        "tags": [
+          "LinkedIn Seat"
+        ]
+      }
+    },
+    "/v1/linkedin-seat/{id}": {
+      "patch": {
+        "description": "Changes the settings of the \"Settings & Limits\" drawer of the app. Only the fields sent are changed. `launchHour` is a UTC hour: the first wave of the daily LinkedIn outreach starts then, and a second one 5 hours later. `quotas` sets the weekly limits (0-200 invitations, 0-300 messages, 0-200 profile visits) and the active days, at least 2 of which must stay active; the counters of the week are kept. Whatever the weekly limit, a seat never sends more than 30 invitations and 50 messages a day. A seat whose limits were never saved starts from the defaults (100 profile visits, 80 invitations and 100 messages a week, Monday to Saturday), and its daily outreach then starts. `proxy` sets a custom HTTP proxy for the LinkedIn traffic of the seat, instead of the proxy Gojiberry assigns: its host must resolve to a public address, and it must let a request through within 8 seconds, or nothing is changed (400). `null` removes it. LinkedIn sees the new IP on the next action: change it rarely, and prefer one stable proxy in the country of the account. Rate limited to 10 requests per minute.",
+        "operationId": "LinkedinSeatExternalController_updateSeat",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLinkedinSeatExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The seat, updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number",
+                      "description": "LinkedIn seat ID (the `linkedinSeatId` of campaigns, Full Cycle agents and LinkedIn imports)"
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Name of the seat"
+                    },
+                    "firstName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "First name on the LinkedIn profile"
+                    },
+                    "lastName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Last name on the LinkedIn profile"
+                    },
+                    "picture": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Picture of the LinkedIn profile"
+                    },
+                    "publicIdentifier": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Slug of the LinkedIn profile URL (linkedin.com/in/<publicIdentifier>)"
+                    },
+                    "connected": {
+                      "type": "boolean",
+                      "description": "Whether a LinkedIn session (cookie) is connected on the seat. Required to use the seat for a LinkedIn scraping import: a disconnected seat cannot run campaigns or imports until it is reconnected, in the app, with POST /v1/linkedin-seat/{id}/connect-cookie, or through the link of GET /v1/linkedin-seat/{id}/connection-link."
+                    },
+                    "linkedinPremium": {
+                      "type": "boolean",
+                      "description": "Whether LinkedIn reports the account as a Premium subscriber (Premium or Sales Navigator). It does not prove Sales Navigator access, which POST /v1/linkedin-import/salesnav checks when it starts."
+                    },
+                    "importRunning": {
+                      "type": "boolean",
+                      "description": "Whether an import started through the API, or a 1st-degree connections import started in the app, is running on the seat: starting another API import on it answers 409. Other imports started in the app are not counted, so `false` does not guarantee the seat is idle."
+                    },
+                    "quotas": {
+                      "type": "object",
+                      "description": "Weekly LinkedIn activity limits of the seat, as set in the app, and what campaigns already used this week. The counters reset every Sunday at 05:05 UTC. Each day, campaigns get the weekly limit divided by the active days, at most what is left of the week, and never more than 30 invitations and 50 messages a day. InMails have their own cap of 5 a day and count in none of these counters; LinkedIn imports do not count either. A seat whose limits were never saved reports the defaults: 100 profile visits, 80 invitations and 100 messages a week.",
+                      "properties": {
+                        "invitations": {
+                          "type": "object",
+                          "description": "Invitations, with or without a note",
+                          "properties": {
+                            "maxPerWeek": {
+                              "type": "number",
+                              "description": "Weekly limit set on the seat"
+                            },
+                            "usedThisWeek": {
+                              "type": "number",
+                              "description": "Sent since the last weekly reset (Sunday 05:05 UTC)"
+                            }
+                          }
+                        },
+                        "messages": {
+                          "type": "object",
+                          "description": "LinkedIn messages, voice messages included",
+                          "properties": {
+                            "maxPerWeek": {
+                              "type": "number",
+                              "description": "Weekly limit set on the seat"
+                            },
+                            "usedThisWeek": {
+                              "type": "number",
+                              "description": "Sent since the last weekly reset (Sunday 05:05 UTC)"
+                            }
+                          }
+                        },
+                        "profileVisits": {
+                          "type": "object",
+                          "description": "Profile visits, the optional one before an invitation included",
+                          "properties": {
+                            "maxPerWeek": {
+                              "type": "number",
+                              "description": "Weekly limit set on the seat"
+                            },
+                            "usedThisWeek": {
+                              "type": "number",
+                              "description": "Sent since the last weekly reset (Sunday 05:05 UTC)"
+                            }
+                          }
+                        },
+                        "activeDays": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "Days on which the seat runs its LinkedIn outreach, in the account timezone. null when its schedule was never saved: the daily automatic outreach of the seat does not start until its limits and days are saved, in the app or with PATCH /v1/linkedin-seat/{id}.",
+                          "properties": {
+                            "monday": {
+                              "type": "boolean"
+                            },
+                            "tuesday": {
+                              "type": "boolean"
+                            },
+                            "wednesday": {
+                              "type": "boolean"
+                            },
+                            "thursday": {
+                              "type": "boolean"
+                            },
+                            "friday": {
+                              "type": "boolean"
+                            },
+                            "saturday": {
+                              "type": "boolean"
+                            },
+                            "sunday": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "country": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Country of the seat (ISO 3166-1 alpha-2)"
+                    },
+                    "launchHour": {
+                      "type": "number",
+                      "description": "Hour of the day, in UTC (0-23), at which the daily LinkedIn outreach starts"
+                    },
+                    "proxy": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Custom proxy set on the seat, without its credentials. null when the seat uses the proxy Gojiberry assigns.",
+                      "properties": {
+                        "host": {
+                          "type": "string"
+                        },
+                        "port": {
+                          "type": "number"
+                        },
+                        "authenticated": {
+                          "type": "boolean",
+                          "description": "Whether a username and password are set"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Date at which the seat was created"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid value, fewer than 2 active days, or the proxy does not resolve to a public address or does not answer"
+          },
+          "404": {
+            "description": "LinkedIn seat not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update the launch hour, weekly limits and proxy of a LinkedIn seat",
+        "tags": [
+          "LinkedIn Seat"
+        ]
+      }
+    },
+    "/v1/linkedin-seat/{id}/connect-cookie": {
+      "post": {
+        "description": "Connects the LinkedIn account signed in to a browser to one of your seats, from the `li_at` cookie and the user agent of that browser, with no password or two-step verification. The cookie is first tried on LinkedIn through the proxy of the seat (a seat without a proxy gets one first): when LinkedIn does not accept it (expired, mistyped, or the account signed out), the request fails with 400 and the session of the seat is left unchanged. It replaces the session already on the seat, if any, and removes the Infinite Login credentials saved on the seat, so automatic reconnection never logs the seat back into another account: save them again in the app to turn it back on. Once connected, the seat works as one connected in the app: campaigns, imports and inbox. Signing out of LinkedIn in that browser ends the session the seat uses: the seat must then be connected again. Seats are created in the app (they follow the plan); the seat IDs come from GET /v1/linkedin-seat. To connect with an email and password instead, two-step verification included, send the person the link of GET /v1/linkedin-seat/{id}/connection-link. Rate limited to 5 requests per minute.",
+        "operationId": "LinkedinSeatExternalController_connectWithCookie",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectLinkedinSeatCookieExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The seat, connected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number",
+                      "description": "LinkedIn seat ID (the `linkedinSeatId` of campaigns, Full Cycle agents and LinkedIn imports)"
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Name of the seat"
+                    },
+                    "firstName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "First name on the LinkedIn profile"
+                    },
+                    "lastName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Last name on the LinkedIn profile"
+                    },
+                    "picture": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Picture of the LinkedIn profile"
+                    },
+                    "publicIdentifier": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Slug of the LinkedIn profile URL (linkedin.com/in/<publicIdentifier>)"
+                    },
+                    "connected": {
+                      "type": "boolean",
+                      "description": "Whether a LinkedIn session (cookie) is connected on the seat. Required to use the seat for a LinkedIn scraping import: a disconnected seat cannot run campaigns or imports until it is reconnected, in the app, with POST /v1/linkedin-seat/{id}/connect-cookie, or through the link of GET /v1/linkedin-seat/{id}/connection-link."
+                    },
+                    "linkedinPremium": {
+                      "type": "boolean",
+                      "description": "Whether LinkedIn reports the account as a Premium subscriber (Premium or Sales Navigator). It does not prove Sales Navigator access, which POST /v1/linkedin-import/salesnav checks when it starts."
+                    },
+                    "importRunning": {
+                      "type": "boolean",
+                      "description": "Whether an import started through the API, or a 1st-degree connections import started in the app, is running on the seat: starting another API import on it answers 409. Other imports started in the app are not counted, so `false` does not guarantee the seat is idle."
+                    },
+                    "quotas": {
+                      "type": "object",
+                      "description": "Weekly LinkedIn activity limits of the seat, as set in the app, and what campaigns already used this week. The counters reset every Sunday at 05:05 UTC. Each day, campaigns get the weekly limit divided by the active days, at most what is left of the week, and never more than 30 invitations and 50 messages a day. InMails have their own cap of 5 a day and count in none of these counters; LinkedIn imports do not count either. A seat whose limits were never saved reports the defaults: 100 profile visits, 80 invitations and 100 messages a week.",
+                      "properties": {
+                        "invitations": {
+                          "type": "object",
+                          "description": "Invitations, with or without a note",
+                          "properties": {
+                            "maxPerWeek": {
+                              "type": "number",
+                              "description": "Weekly limit set on the seat"
+                            },
+                            "usedThisWeek": {
+                              "type": "number",
+                              "description": "Sent since the last weekly reset (Sunday 05:05 UTC)"
+                            }
+                          }
+                        },
+                        "messages": {
+                          "type": "object",
+                          "description": "LinkedIn messages, voice messages included",
+                          "properties": {
+                            "maxPerWeek": {
+                              "type": "number",
+                              "description": "Weekly limit set on the seat"
+                            },
+                            "usedThisWeek": {
+                              "type": "number",
+                              "description": "Sent since the last weekly reset (Sunday 05:05 UTC)"
+                            }
+                          }
+                        },
+                        "profileVisits": {
+                          "type": "object",
+                          "description": "Profile visits, the optional one before an invitation included",
+                          "properties": {
+                            "maxPerWeek": {
+                              "type": "number",
+                              "description": "Weekly limit set on the seat"
+                            },
+                            "usedThisWeek": {
+                              "type": "number",
+                              "description": "Sent since the last weekly reset (Sunday 05:05 UTC)"
+                            }
+                          }
+                        },
+                        "activeDays": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "Days on which the seat runs its LinkedIn outreach, in the account timezone. null when its schedule was never saved: the daily automatic outreach of the seat does not start until its limits and days are saved, in the app or with PATCH /v1/linkedin-seat/{id}.",
+                          "properties": {
+                            "monday": {
+                              "type": "boolean"
+                            },
+                            "tuesday": {
+                              "type": "boolean"
+                            },
+                            "wednesday": {
+                              "type": "boolean"
+                            },
+                            "thursday": {
+                              "type": "boolean"
+                            },
+                            "friday": {
+                              "type": "boolean"
+                            },
+                            "saturday": {
+                              "type": "boolean"
+                            },
+                            "sunday": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "country": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Country of the seat (ISO 3166-1 alpha-2)"
+                    },
+                    "launchHour": {
+                      "type": "number",
+                      "description": "Hour of the day, in UTC (0-23), at which the daily LinkedIn outreach starts"
+                    },
+                    "proxy": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Custom proxy set on the seat, without its credentials. null when the seat uses the proxy Gojiberry assigns.",
+                      "properties": {
+                        "host": {
+                          "type": "string"
+                        },
+                        "port": {
+                          "type": "number"
+                        },
+                        "authenticated": {
+                          "type": "boolean",
+                          "description": "Whether a username and password are set"
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Date at which the seat was created"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "LinkedIn did not accept the cookie, or `liAt` or `userAgent` holds characters a cookie or a header cannot carry"
+          },
+          "403": {
+            "description": "The account is a guest of its organization, and guests cannot connect a LinkedIn account"
+          },
+          "404": {
+            "description": "LinkedIn seat not found"
+          },
+          "503": {
+            "description": "No LinkedIn proxy is available for the seat, or the cookie could not be checked on LinkedIn (no answer within 10 seconds, proxy refusal, rate limit, outage): retry in a few minutes"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Connect a LinkedIn account to a seat with its session cookie",
+        "tags": [
+          "LinkedIn Seat"
+        ]
+      }
+    },
+    "/v1/linkedin-seat/{id}/connection-link": {
+      "get": {
+        "description": "Returns the link of the Gojiberry page where a person connects their LinkedIn account to this seat with their email and password, and the two-step verification LinkedIn asks for (code by email, SMS or authenticator app, or approval in the LinkedIn app). Send it to the owner of the LinkedIn account, or open it yourself: it needs no Gojiberry login, and the password is typed on that page only, never sent through the API. It is the link of the \"Send connection request\" email of the app. The page connects only a disconnected seat (`connected: false`); on a connected seat it just shows the connected account, and a login is refused, as is a login on the seat of a guest once the form is submitted. Poll GET /v1/linkedin-seat until the seat shows `connected: true`. **Treat the link as a secret**: it does not expire, and anyone who has it can connect a LinkedIn account to the seat whenever it is disconnected.",
+        "operationId": "LinkedinSeatExternalController_getConnectionLink",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The connection link of the seat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "description": "Link of the connection page of the seat"
+                    },
+                    "connected": {
+                      "type": "boolean",
+                      "description": "Whether the seat already has a LinkedIn session: the page then offers no connection"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The account is a guest of its organization, and guests cannot connect a LinkedIn account"
+          },
+          "404": {
+            "description": "LinkedIn seat not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the link to connect a LinkedIn account to a seat",
         "tags": [
           "LinkedIn Seat"
         ]
@@ -10097,6 +10606,177 @@
         "required": [
           "base64",
           "mimeType"
+        ]
+      },
+      "LinkedinSeatInvitationsLimitExternalDto": {
+        "type": "object",
+        "properties": {
+          "maxPerWeek": {
+            "type": "number",
+            "description": "Invitations a week, with or without a note (0 to 200)",
+            "minimum": 0,
+            "maximum": 200,
+            "example": 100
+          }
+        },
+        "required": [
+          "maxPerWeek"
+        ]
+      },
+      "LinkedinSeatMessagesLimitExternalDto": {
+        "type": "object",
+        "properties": {
+          "maxPerWeek": {
+            "type": "number",
+            "description": "LinkedIn messages a week, voice messages included (0 to 300)",
+            "minimum": 0,
+            "maximum": 300,
+            "example": 150
+          }
+        },
+        "required": [
+          "maxPerWeek"
+        ]
+      },
+      "LinkedinSeatProfileVisitsLimitExternalDto": {
+        "type": "object",
+        "properties": {
+          "maxPerWeek": {
+            "type": "number",
+            "description": "Profile visits a week (0 to 200)",
+            "minimum": 0,
+            "maximum": 200,
+            "example": 100
+          }
+        },
+        "required": [
+          "maxPerWeek"
+        ]
+      },
+      "LinkedinSeatActiveDaysExternalDto": {
+        "type": "object",
+        "properties": {
+          "monday": {
+            "type": "boolean"
+          },
+          "tuesday": {
+            "type": "boolean"
+          },
+          "wednesday": {
+            "type": "boolean"
+          },
+          "thursday": {
+            "type": "boolean"
+          },
+          "friday": {
+            "type": "boolean"
+          },
+          "saturday": {
+            "type": "boolean"
+          },
+          "sunday": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UpdateLinkedinSeatQuotasExternalDto": {
+        "type": "object",
+        "properties": {
+          "invitations": {
+            "$ref": "#/components/schemas/LinkedinSeatInvitationsLimitExternalDto"
+          },
+          "messages": {
+            "$ref": "#/components/schemas/LinkedinSeatMessagesLimitExternalDto"
+          },
+          "profileVisits": {
+            "$ref": "#/components/schemas/LinkedinSeatProfileVisitsLimitExternalDto"
+          },
+          "activeDays": {
+            "description": "Days on which the seat runs its LinkedIn outreach, in the account timezone. Only the days sent are changed, and at least 2 days must stay active.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedinSeatActiveDaysExternalDto"
+              }
+            ]
+          }
+        }
+      },
+      "LinkedinSeatProxyExternalDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "description": "Host name or IPv4 address of the HTTP proxy. It must resolve to a public address.",
+            "example": "proxy.example.com"
+          },
+          "port": {
+            "type": "number",
+            "description": "Port of the proxy",
+            "minimum": 1,
+            "maximum": 65535,
+            "example": 8080
+          },
+          "username": {
+            "type": "string",
+            "description": "Proxy username. Send it with `password`, or neither. Printable ASCII, without `@ : / ? # % [ ] \\`."
+          },
+          "password": {
+            "type": "string",
+            "description": "Proxy password. Write-only: it is never returned. Printable ASCII, without `@ : / ? # % [ ] \\`."
+          }
+        },
+        "required": [
+          "host",
+          "port"
+        ]
+      },
+      "UpdateLinkedinSeatExternalDto": {
+        "type": "object",
+        "properties": {
+          "launchHour": {
+            "type": "number",
+            "description": "Hour of the day, in UTC (0 to 23), at which the daily LinkedIn outreach of the seat starts. A second wave follows 5 hours later.",
+            "minimum": 0,
+            "maximum": 23,
+            "example": 8
+          },
+          "quotas": {
+            "description": "Weekly limits and active days to change. Only the fields sent are changed; the counters of the week are kept.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UpdateLinkedinSeatQuotasExternalDto"
+              }
+            ]
+          },
+          "proxy": {
+            "description": "Custom HTTP proxy the seat sends its LinkedIn traffic through, instead of the proxy Gojiberry assigns. It is tested before it is saved (8 seconds). `null` removes it, and the seat goes back to the assigned proxy.",
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LinkedinSeatProxyExternalDto"
+              }
+            ]
+          }
+        }
+      },
+      "ConnectLinkedinSeatCookieExternalDto": {
+        "type": "object",
+        "properties": {
+          "liAt": {
+            "type": "string",
+            "description": "Value of the `li_at` cookie of a browser signed in to the LinkedIn account (DevTools → Application → Cookies → https://www.linkedin.com), without the `li_at=` prefix",
+            "example": "AQEDATxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          },
+          "userAgent": {
+            "type": "string",
+            "description": "User agent of the browser the cookie comes from (`navigator.userAgent`). Campaigns and imports send it with the cookie, so LinkedIn keeps seeing the browser that opened the session.",
+            "example": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"
+          }
+        },
+        "required": [
+          "liAt",
+          "userAgent"
         ]
       },
       "AiMessageTemplate": {

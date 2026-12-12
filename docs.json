@@ -168,7 +168,10 @@
               "api-reference/account/get-the-authenticated-user",
               "api-reference/account/permissions",
               "api-reference/account/email-seats",
-              "api-reference/account/get-all-linkedin-seats"
+              "api-reference/account/get-all-linkedin-seats",
+              "api-reference/account/update-the-launch-hour-weekly-limits-and-proxy-of-a-linkedin-seat",
+              "api-reference/account/connect-a-linkedin-account-to-a-seat-with-its-session-cookie",
+              "api-reference/account/get-the-link-to-connect-a-linkedin-account-to-a-seat"
             ]
           },
           {
