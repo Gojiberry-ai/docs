@@ -20,7 +20,7 @@ People who react to a post about your problem, or to a competitor's post, are wa
 
 > *"Import the people who liked or commented this LinkedIn post into a new Gojiberry agent with no lead finding, and draft a LinkedIn sequence that mentions the post. Keep the campaign off until I've seen the leads: https://www.linkedin.com/posts/..."*
 
-> *"Get me the people who commented on this competitor's post, and keep only the ones in sales roles: https://www.linkedin.com/posts/..."*
+> *"Import the people who commented on this competitor's post into a new list, then tell me which ones are in sales roles: https://www.linkedin.com/posts/..."*
 
 > *"Lots of people liked my last LinkedIn post. Can you turn them into leads I can follow up with?"*
 
@@ -32,6 +32,8 @@ People who react to a post about your problem, or to a competitor's post, are wa
 4. `import_linkedin_post_engagers` starts the import into the list. It is free, and leads already in your account are skipped. If automatic email or phone enrichment is on in your Gojiberry settings, each new lead is enriched at the usual price.
 
 The import runs in the background: leads appear in the list as they arrive, and you get an email when it is done. One import runs at a time per LinkedIn account connected to Gojiberry (a "seat").
+
+The import takes everyone who reacted, commented, or both, as you choose: it can't filter by job title. To keep only some people, import into a list with no active campaign, read the imported contacts with `list_contacts`, then move the ones you approve into the campaign's list with `add_contacts_to_list`.
 
 **If nothing comes back:** if the import says the preview expired, ask the assistant to preview the post again: a preview lasts 15 minutes. If the LinkedIn account is busy with another import, `get_linkedin_seat_import_status` tells you when it's free. Imports are limited to 10 starts per minute and 50 per day. People already in your account are skipped, so an import can add fewer leads than the post has reactions.
 

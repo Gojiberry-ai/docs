@@ -31,7 +31,7 @@ Find people you don't have yet, on demand, without setting up an agent first. Yo
 3. `create_list` to create 'Growth UK', and `list_lists` to find an existing list.
 4. `reveal_leads` with the ids you picked and the list's `listId`. Each revealed lead costs 0.5 credit and includes its company. The save into the list costs nothing more, and leads already among your own contacts are skipped and not charged. Your teammates' contacts are not checked. If your workspace finds emails or phones automatically for new contacts, those lookups can run when enough credits remain, and use credits on top.
 
-**If nothing comes back:** at least one filter is required, and every filter narrows the search. Ask the assistant to add job title variants ("Head of Sales", "VP Sales", "Sales Director"), widen the company size or the location, or drop `isCompanyHiring`. Location and industry labels match best when they come from `get_directory_locations` and `get_directory_industries`. Paging stops at 10,000 results.
+**If nothing comes back:** at least one filter is required, and every filter except `industry` narrows the search. Ask the assistant to add job title variants ("Head of Sales", "VP Sales", "Sales Director"), widen the company size or the location, or drop `isCompanyHiring`. Location and industry labels match best when they come from `get_directory_locations` and `get_directory_industries`. Paging stops at 10,000 results.
 
 ## Follow up
 
@@ -53,7 +53,7 @@ Find people you don't have yet, on demand, without setting up an agent first. Yo
   Illustrative example: names, numbers, and companies are made up.
 </Note>
 
-> **1,240** Heads of Growth match in the UK at software companies of 11 to 50 people that are hiring. 2 are already in your contacts. The first 5:
+> **1,240** Heads of Growth match in the UK at companies of 11 to 50 people that are hiring, with software companies ranked first. 2 are already in your contacts. The first 5:
 >
 > | Person | Location | Industry |
 > | --- | --- | --- |
@@ -70,7 +70,7 @@ Find people you don't have yet, on demand, without setting up an agent first. Yo
 - Searching and paging are free. Each revealed person costs 0.5 credit, company included. Revealing the same person again costs again.
 - The `reveal_leads` tool tells the assistant to say how many credits the reveal uses and wait for your OK, and to ask whether to save the leads into a list. That is an instruction to the assistant: also set your assistant to ask before tools that spend credits.
 - If your workspace finds emails or phones automatically for new contacts, those lookups use credits on top.
-- If the list already belongs to an active campaign, the leads you reveal into it can be contacted from the campaign's next launch (LinkedIn campaigns send in two waves a day, from the sending account's launch hour), within that account's daily limits, unless the campaign is in review mode, where new leads wait for your approval.
+- Agreeing to a reveal's credits isn't agreeing to contact the people. If the list already belongs to an active campaign, the leads you reveal into it can be contacted from the campaign's next launch (LinkedIn campaigns send in two waves a day, from the sending account's launch hour), within that account's daily limits, unless the campaign is in review mode, where new leads wait for your approval.
 
 ## Choose the right workflow
 

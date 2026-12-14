@@ -28,7 +28,7 @@ This ranks contacts already in your Gojiberry account. It doesn't search for new
 
 ## What the assistant does
 
-1. `list_contacts` with a date and score filter, to get this week's best leads.
+1. `list_contacts` with a date and score filter, to get this week's best leads. It reads every page before ranking: a page holds 20 contacts by default and isn't sorted by score.
 2. `get_contact` on each one, to read its signals, score, and job.
 3. `get_contact_company` when the company matters to the answer (size, industry, website).
 4. It ranks them and explains each pick. All of this is free.

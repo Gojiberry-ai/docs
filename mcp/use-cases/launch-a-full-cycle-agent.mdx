@@ -30,7 +30,7 @@ An AI sales agent keeps working after you close the chat: every day it finds new
 1. `list_linkedin_seats` to find the LinkedIn account that will send, or `list_email_seats` for the mailboxes of email steps, and asks you which one if you have several.
 2. It drafts the targeting (job titles, industry, size, location), the signals (optional; 4 to 15 when used), and the steps, and shows them to you.
 3. Once you agree, `create_full_cycle_agent` creates the list, the source agent, and the campaign. The campaign stays off because you asked. By default, it starts active and contacts new leads every day.
-4. It gives you the agent's id (the campaign's id) and the list's id.
+4. It gives you the agent's id (the campaign's id), the list's id, and the source agent's id (`agent.id`). The source agent's id is the one `get_agent_logs` and `launch_source_signal` take; `launch_source_signal` also needs the signal's exact type and value, read with `get_agent`.
 
 **If no leads arrive:** leads arrive over the following hours and days, not instantly. Each event signal, such as funding or hiring, runs at most once every 72 hours. If the list stays empty, ask "What did the agent find so far?": `get_agent_logs` shows each run and why leads were rejected. Widen the job titles, sizes, or locations with `update_full_cycle_agent`, or run one signal now with `launch_source_signal` (10 credits; its leads can take up to 30 minutes to appear).
 
@@ -75,7 +75,7 @@ The assistant sends `agent: false`: the agent finds no leads on its own, and you
 ## Credits and safety
 
 - Creating the agent is free. `launch_source_signal` costs 10 credits per launch, even when it finds no one. AI voice message steps cost 2 credits per voice, and a website visitor agent about 4 credits per company it identifies.
-- The campaign starts contacting leads as soon as it is created, unless you ask for it off. Set your assistant to ask before `create_full_cycle_agent` and `update_full_cycle_agent`.
+- An active campaign sends real messages from the first leads. When you only want leads found, ask for the campaign off, and start it later with *"Start the outreach"*. Set your assistant to ask before `create_full_cycle_agent` and `update_full_cycle_agent`.
 - Each LinkedIn account sends at most 30 invitations and 50 messages a day, whatever the weekly limits.
 - To approve each lead before anyone is contacted, ask for review mode on the campaign: new leads then wait for your OK.
 
