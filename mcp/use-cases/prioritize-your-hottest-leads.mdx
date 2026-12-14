@@ -3,7 +3,7 @@ title: "Prioritize your hottest leads with your AI assistant"
 sidebarTitle: "Prioritize your hottest leads"
 description: "Ask ChatGPT, Claude, or any MCP assistant connected to Gojiberry which of the leads your Gojiberry agents already found to contact today and why, ranked by fit and buying signals, then approve them, find their emails, or look for similar people in the Directory."
 icon: "bullseye"
-keywords: ["hottest leads", "prioritize leads", "who to contact today", "buying signals", "intent signals", "lead prioritization", "who to contact", "lead scoring", "B2B prospecting", "AI SDR", "list_contacts", "approve_contact", "search_leads"]
+keywords: ["hottest leads", "prioritize leads", "who to contact today", "daily briefing", "daily prospect list", "buying signals", "intent signals", "lead prioritization", "who to contact", "lead scoring", "B2B prospecting", "AI SDR", "list_contacts", "approve_contact", "search_leads"]
 ---
 
 import ChooseWorkflow from "/snippets/mcp-choose-workflow.mdx";
@@ -37,6 +37,17 @@ This ranks contacts already in your Gojiberry account. It doesn't search for new
 <Tip>
   Ask the assistant to explain its ranking from the signals, not from the score alone. A recent job change or a post about your problem is often a better reason to reach out today than a slightly higher score.
 </Tip>
+
+## Make it a daily briefing
+
+> *"Every weekday morning, give me the 10 hottest leads Gojiberry found since yesterday, with the signal that makes each one worth contacting today."*
+
+The assistant runs the same steps with `list_contacts` from yesterday's date (`dateFrom`) and a minimum score (`scoreFrom`, from 0 to 3). It reads every page of results before ranking, since a page holds 20 contacts by default and isn't sorted by score. Free.
+
+The Gojiberry MCP server only answers when your assistant calls it: it doesn't run anything on a schedule. For a briefing that arrives on its own:
+
+- **In your assistant:** if it can run scheduled or recurring tasks, schedule this prompt there. Otherwise, paste it each morning or keep it in your saved prompts.
+- **Without an assistant:** ask it to create a **Daily recap** webhook (`create_webhook` with the `on_daily_recap` event). Gojiberry then sends the recap at 8:00 in your account's timezone on weekdays with a new lead or reply (nothing on a morning with neither), to Zapier, Make, n8n, or your own endpoint, which can post it to Slack. The recap has a fixed format: counts of new leads and replies, each agent's new leads, and up to 3 top-scored leads with a reason. For your own selection, such as the top 10, use your assistant's scheduler. The **Daily recap** email does the same in your inbox.
 
 ## Choose the right workflow
 

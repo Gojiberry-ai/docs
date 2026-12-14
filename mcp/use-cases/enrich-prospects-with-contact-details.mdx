@@ -1,0 +1,82 @@
+---
+title: "Enrich B2B prospects with work emails and phone numbers"
+sidebarTitle: "Enrich contact details"
+description: "Ask ChatGPT, Claude, or any MCP assistant connected to Gojiberry to find the professional email or mobile phone of your leads, of people you reveal from the Directory, or of anyone from their LinkedIn URL. You pay only when something is found: 1 credit per email, 10 per phone."
+icon: "envelope-open-text"
+keywords: ["email finder", "find email", "work email", "professional email", "phone finder", "mobile phone", "contact enrichment", "B2B contact data", "email from LinkedIn", "catch-all", "enrich_contact_email", "enrich_contact_phone", "find_email_by_linkedin_url", "find_phone_by_linkedin_url"]
+---
+
+import Prerequisites from "/snippets/mcp-prerequisites.mdx";
+
+Get the professional email or the mobile phone of the people you want to reach, without leaving the conversation. Gojiberry looks them up with its enrichment providers, and you pay only for what it finds.
+
+## Before you start
+
+<Prerequisites />
+- Credits for each email or phone found: 1 per email, 10 per mobile phone. Lookups that find nothing are free.
+
+## Ask
+
+> *"Find the work emails of the 10 leads I approved today."*
+
+> *"What's the email of linkedin.com/in/janedoe? Don't add her to Gojiberry."*
+
+> *"I need to call these three prospects this afternoon. Can you get their mobile numbers?"*
+
+## What the assistant does
+
+It picks the tool from where the person is:
+
+| The person is | Email | Mobile phone |
+| --- | --- | --- |
+| Already a contact in Gojiberry | `enrich_contact_email` | `enrich_contact_phone` |
+| Anyone, from a LinkedIn profile URL | `find_email_by_linkedin_url` | `find_phone_by_linkedin_url` |
+
+**For your contacts:**
+
+1. `list_contacts` or `get_contact` to find the contacts and their ids.
+2. `enrich_contact_email` or `enrich_contact_phone` on each one. The lookup runs in the background, from a few seconds to several minutes.
+3. `get_contact` until `emailEnriched` or `phoneEnriched` is true. The `email` or `phone` field is then filled, or stays empty when nothing was found.
+
+**From a LinkedIn URL:**
+
+1. `find_email_by_linkedin_url` or `find_phone_by_linkedin_url` with the profile URL. It answers in up to about 100 seconds.
+2. The answer gives the `email` or `phone`, or null when none was found. For an email, `catchAll: true` means the company's domain accepts any address, so the mailbox can't be confirmed.
+3. Nothing is saved in Gojiberry, unless you ask to keep the person: the assistant then sends `importToListId`, which adds them to that list as a contact with what was found. Someone who is already a contact is reused and stays in their own list, so the assistant tells you which list the contact is in. When the lookup is slow, the answer comes back with `enrichmentPending: true`: the search goes on, and the assistant checks the contact later with `get_contact` before saying whether anything was found.
+
+**For people from the Directory:** revealed people come without email or phone. Reveal them into a list so they become contacts, then use the contact tools. Or pass their LinkedIn URL to the LinkedIn URL tools without saving them.
+
+**If nothing is found:** no credit is used, and the field stays empty. The lookup already goes through Gojiberry's providers, so there is no other option to pick: check the LinkedIn URL, or reach the person on LinkedIn instead. A `504` from a LinkedIn URL lookup means the providers were too slow and nothing was charged, so try again later. If the assistant's own call times out, the lookup may still finish and charge, and with `importToListId` the contact may already be created: don't retry right away, and have the assistant look for the contact with `list_contacts` before importing again.
+
+## Example answer
+
+<Note>
+  Illustrative example: names, numbers, and companies are made up.
+</Note>
+
+> I looked up the emails of your 10 approved leads. 8 were found, so this used 8 credits:
+>
+> | Lead | Company | Email |
+> | --- | --- | --- |
+> | Claire Martin | Northwind | claire.martin@northwind.io |
+> | David Chen | Fabrikam | d.chen@fabrikam.com (catch-all domain: can't be confirmed) |
+> | Sara Okafor | Contoso | Not found |
+>
+> Want me to look for mobile numbers too? That's 10 credits per number found.
+
+## Credits and safety
+
+| Tool | Cost | Limit |
+| --- | --- | --- |
+| `enrich_contact_email`, `find_email_by_linkedin_url` | 1 credit when an email is found, nothing otherwise | LinkedIn URL lookups: 30 per minute and 1,000 per day |
+| `enrich_contact_phone`, `find_phone_by_linkedin_url` | 10 credits when a mobile phone is found, nothing otherwise | LinkedIn URL lookups: 30 per minute and 1,000 per day |
+
+- The LinkedIn URL tools tell the assistant to state the credits and wait for your OK before several lookups. The contact enrichment tools only state their price. Set your assistant to ask before tools that spend credits.
+- Saving a person with `importToListId` into a list linked to an active campaign means the campaign contacts them.
+- If automatic email or phone enrichment is on in your Gojiberry settings, new contacts from reveals and imports are enriched at the same prices without asking the assistant. Check this setting before a large reveal.
+
+## Related
+
+- [Find new B2B prospects](/mcp/use-cases/build-a-list-from-the-directory) and [Prioritize your hottest leads](/mcp/use-cases/prioritize-your-hottest-leads), to choose who to enrich.
+- With the API: [Find the email of a LinkedIn profile](/api-reference/enrichment/find-the-email-of-a-linkedin-profile), [Find the mobile phone of a LinkedIn profile](/api-reference/enrichment/find-the-mobile-phone-of-a-linkedin-profile), and [Enrich email (async)](/api-reference/contacts/enrich-email-async).
+- New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
