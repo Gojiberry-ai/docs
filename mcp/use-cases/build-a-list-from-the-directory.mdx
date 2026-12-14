@@ -6,22 +6,32 @@ icon: "address-book"
 keywords: ["find new prospects", "B2B prospects", "prospect search", "directory", "lead list", "B2B leads", "prospect list", "lead database", "find leads", "search_leads", "reveal_leads", "search_companies", "create_list"]
 ---
 
+import Prerequisites from "/snippets/mcp-prerequisites.mdx";
 import ChooseWorkflow from "/snippets/mcp-choose-workflow.mdx";
 
 Find people you don't have yet, on demand, without setting up an agent first. Your assistant searches the Directory, Gojiberry's pool of B2B leads and companies, for free, shows you who matches, and reveals only the leads you pick, straight into a Gojiberry list.
+
+## Before you start
+
+<Prerequisites />
+- No agent or existing contacts needed. Revealing people uses credits: 0.5 per person.
 
 ## Ask
 
 > *"Find Heads of Growth in software companies of 11 to 50 people in the UK that are hiring. Show me the first 25 with their job title and location. Then reveal the 10 you think fit best into a new list called 'Growth UK'."*
 
+> *"Find 50 Heads of Sales at US software companies with 11 to 200 employees."*
+
+> *"I need a list of marketing managers at online stores in Spain. Who's out there?"*
+
 ## What the assistant does
 
 1. `get_directory_industries` or `get_directory_locations` when it needs the exact labels. Free.
-2. `search_leads` with the job titles, location, company size, `industry`, and `isCompanyHiring`. Free. `industry` ranks software companies first rather than excluding the others; for a strict B2B or SaaS filter, start from companies instead (see the follow-ups). The preview shows each lead's first name, job title, location, and industry, and how many leads match in total.
+2. `search_leads` with the job titles, location, company size, `industry`, and `isCompanyHiring`, and `page` and `limit` (up to 100 per page). Free. `industry` ranks software companies first rather than excluding the others; for a strict B2B or SaaS filter, start from companies instead (see the follow-ups). The preview shows each lead's first name, job title, location, and industry, and how many leads match in total. Because `industry` excludes no one, when you want only certain industries, ask the assistant to check each lead's industry in the preview and leave out the others before it quotes a reveal.
 3. `create_list` to create 'Growth UK', and `list_lists` to find an existing list.
-4. `reveal_leads` with the ids you picked and the list's `listId`. Each revealed lead costs 0.5 credit and includes its company. The save into the list costs nothing more, and leads already among your own contacts are skipped and not charged. Your teammates' contacts are not checked. If your workspace finds emails or phones automatically for new contacts, those lookups can run when enough credits remain, and use credits on top.
+4. `reveal_leads` with the ids you picked, up to 100 per call, and the list's `listId`. Each revealed lead costs 0.5 credit and includes its company. The save into the list costs nothing more, and leads already among your own contacts are skipped and not charged. Your teammates' contacts are not checked. If your workspace finds emails or phones automatically for new contacts, those lookups can run when enough credits remain, and use credits on top.
 
-The `reveal_leads` tool tells the assistant to say how many credits the reveal uses and wait for your OK, and to ask whether to save the leads into a list. That is an instruction to the assistant: also set your assistant to ask before tools that spend credits.
+**If nothing comes back:** at least one filter is required, and every filter except `industry` narrows the search. Ask the assistant to add job title variants ("Head of Sales", "VP Sales", "Sales Director"), widen the company size or the location, or drop `isCompanyHiring`. Location and industry labels match best when they come from `get_directory_locations` and `get_directory_industries`. Paging stops at 10,000 results.
 
 ## Follow up
 
@@ -37,15 +47,40 @@ The `reveal_leads` tool tells the assistant to say how many credits the reveal u
   Ask for the preview first and pick from it. Searching and paging are free, so narrow the filters until the list looks right, then reveal only the leads you want.
 </Tip>
 
-<Warning>
-  If the list already belongs to an active campaign, the leads you reveal into it can be contacted from the campaign's next launch, within the seat's daily limits, unless the campaign is in review mode.
-</Warning>
+## Example answer
 
-To keep only people with a reason to buy now (a new job, a funding round, hiring, LinkedIn activity), see [Find new prospects with buying signals](/mcp/use-cases/find-new-prospects-with-buying-signals). To start from companies like your customers, see [Find companies similar to your best customers](/mcp/use-cases/find-companies-like-your-best-customers).
+<Note>
+  Illustrative example: names, numbers, and companies are made up.
+</Note>
+
+> **1,240** Heads of Growth match in the UK at companies of 11 to 50 people that are hiring, with software companies ranked first. 2 are already in your contacts. The first 5:
+>
+> | Person | Location | Industry |
+> | --- | --- | --- |
+> | Oliver, Head of Growth | London | Software Development |
+> | Amelia, Head of Growth Marketing | Manchester | Software Development |
+> | Harry, Growth Lead | Bristol | IT Services |
+> | Isla, Head of Growth & Partnerships | London | Software Development |
+> | George, Head of Growth | Edinburgh | Software Development |
+>
+> 4 of these 5 are at software companies; Harry is in IT services, so I left him out. Revealing the 10 best fits, all at software companies, into a new list "Growth UK" would use 5 credits. Go ahead?
+
+## Credits and safety
+
+- Searching and paging are free. Each revealed person costs 0.5 credit, company included. People already in your contacts are skipped and not charged, but revealing someone again that you didn't save into a list costs again.
+- The `reveal_leads` tool tells the assistant to say how many credits the reveal uses and wait for your OK, and to ask whether to save the leads into a list. That is an instruction to the assistant: also set your assistant to ask before tools that spend credits.
+- If your workspace finds emails or phones automatically for new contacts, those lookups use credits on top.
+- Agreeing to a reveal's credits isn't agreeing to contact the people. If the list already belongs to an active campaign, the leads you reveal into it can be contacted from the campaign's next launch (LinkedIn campaigns send in two waves a day, from the sending account's launch hour), within that account's daily limits, unless the campaign is in review mode, where new leads wait for your approval.
 
 ## Choose the right workflow
 
 <ChooseWorkflow />
+
+## Related
+
+- [Find new prospects with buying signals](/mcp/use-cases/find-new-prospects-with-buying-signals), [Find companies similar to your best customers](/mcp/use-cases/find-companies-like-your-best-customers), and [Enrich prospects with contact details](/mcp/use-cases/enrich-prospects-with-contact-details).
+- [Launch an AI sales agent](/mcp/use-cases/launch-a-full-cycle-agent) to contact the people you revealed.
+- New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
 
 ## Same thing with the API
 

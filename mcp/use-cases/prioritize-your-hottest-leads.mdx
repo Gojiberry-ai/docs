@@ -6,32 +6,44 @@ icon: "bullseye"
 keywords: ["hottest leads", "prioritize leads", "who to contact today", "daily briefing", "daily prospect list", "buying signals", "intent signals", "lead prioritization", "who to contact", "lead scoring", "B2B prospecting", "AI SDR", "list_contacts", "approve_contact", "search_leads"]
 ---
 
+import Prerequisites from "/snippets/mcp-prerequisites.mdx";
 import ChooseWorkflow from "/snippets/mcp-choose-workflow.mdx";
 
 Your Gojiberry agents find leads every day and score them on your ideal customer profile and their buying signals: a job change, a funding round, engagement with a competitor, a hiring push. Your assistant reads the leads they already found, ranks them, and tells you who to contact first and why.
 
 This ranks contacts already in your Gojiberry account. It doesn't search for new people: to find prospects you don't have yet, see [Find new B2B prospects](/mcp/use-cases/build-a-list-from-the-directory).
 
+## Before you start
+
+<Prerequisites />
+- Leads already in Gojiberry. The ranking works best on leads your agents found, since agents score them and record their signals. With none yet, start with [Find new B2B prospects](/mcp/use-cases/build-a-list-from-the-directory) or [Launch an AI sales agent](/mcp/use-cases/launch-a-full-cycle-agent).
+
 ## Ask
 
 > *"Who should I contact today, and why? Look at the leads Gojiberry found this week with a score above 2, and give me the top 5 with the signal that makes each one worth contacting now."*
 
+> *"Who are the 10 hottest prospects I should contact today, and why?"*
+
+> *"Which of the people in my pipeline look most ready to buy right now? Tell me what to do next with each."*
+
 ## What the assistant does
 
-1. `list_contacts` with a date and score filter, to get this week's best leads.
+1. `list_contacts` with a date and score filter, to get this week's best leads. It reads every page before ranking: a page holds 20 contacts by default and isn't sorted by score.
 2. `get_contact` on each one, to read its signals, score, and job.
 3. `get_contact_company` when the company matters to the answer (size, industry, website).
 4. It ranks them and explains each pick. All of this is free.
+
+**If nothing comes back:** widen the dates or lower the minimum score (scores go from 0 to 3). If your agents found nothing recently, `list_sources` and `get_agent_logs` show whether they ran and why they added no one. A new agent can take a few days to find its first leads.
 
 ## Follow up
 
 | Ask | Tools | Cost |
 | --- | --- | --- |
-| *"Which of my campaigns are waiting for my review?"* | `list_campaigns`, `list_lists` for each campaign's lists, then `list_contacts` with each `listId` and `review: to_review` | Free |
+| *"Which of my campaigns are waiting for my review?"* | `list_campaigns` to keep the campaigns in review mode (`isManual: true`), `list_lists` for their lists, then `list_contacts` with each `listId` and `review: to_review` | Free |
 | *"Approve the first three, reject the fourth: wrong industry."* | `approve_contact`, `reject_contact` | Free. Approved leads are contacted at the campaign's next launch. |
 | *"Find their work emails."* | `enrich_contact_email` | 1 credit per email found |
 | *"Add a signal on Acme's lead: they booked a demo."* | `add_contact_signal` | Free |
-| *"Find 20 more people like these in the Directory."* | `search_leads`, then `reveal_leads` once you agree | Search is free; 0.5 credit per lead revealed |
+| *"Find 20 more people with the same job titles and company sizes in the Directory."* | `search_leads`, then `reveal_leads` once you agree | Search is free; 0.5 credit per lead revealed |
 | *"How many contacts do I have per intent type?"* | `get_intent_type_counts` | Free |
 
 <Tip>
@@ -47,11 +59,39 @@ The assistant runs the same steps with `list_contacts` from yesterday's date (`d
 The Gojiberry MCP server only answers when your assistant calls it: it doesn't run anything on a schedule. For a briefing that arrives on its own:
 
 - **In your assistant:** if it can run scheduled or recurring tasks, schedule this prompt there. Otherwise, paste it each morning or keep it in your saved prompts.
-- **Without an assistant:** ask it to create a **Daily recap** webhook (`create_webhook` with the `on_daily_recap` event). Gojiberry then sends the recap at 8:00 in your account's timezone on weekdays with a new lead or reply (nothing on a morning with neither), to Zapier, Make, n8n, or your own endpoint, which can post it to Slack. The recap has a fixed format: counts of new leads and replies, each agent's new leads, and up to 3 top-scored leads with a reason. For your own selection, such as the top 10, use your assistant's scheduler. The **Daily recap** email does the same in your inbox.
+- **Without your assistant:** ask it once to create a **Daily recap** webhook (`create_webhook` with the `on_daily_recap` event). Gojiberry then sends the recap at 8:00 in your account's timezone on weekdays with a new lead or reply (nothing on a morning with neither), to Zapier, Make, n8n, or your own endpoint, which can post it to Slack. The recap has a fixed format: counts of new leads and replies, each agent's new leads, and up to 3 top-scored leads with a reason. For your own selection, such as the top 10, use your assistant's scheduler. The **Daily recap** email does the same in your inbox: it is on by default, under **Settings → Account → Email Notifications** in the app.
+
+## Example answer
+
+<Note>
+  Illustrative example: names, numbers, and companies are made up.
+</Note>
+
+> Your agents found 46 leads this week with a score above 2. The 5 to contact today:
+>
+> | Lead | Why now | Next step |
+> | --- | --- | --- |
+> | Laura Bianchi, VP Sales at Northwind (120 people) | Started the job 3 weeks ago | Approve her for your "New sales leaders" campaign |
+> | Marc Dubois, CRO at Fabrikam (80 people) | Commented a competitor's post on outbound tools | Send a message that mentions the post |
+> | Priya Nair, Head of Sales at Contoso (210 people) | Company raised a Series B last month and is hiring SDRs | Find her email and add her to the email sequence |
+> | Tom Becker, Sales Director at Tailspin (60 people) | Visited your LinkedIn profile this week | Connect with a personal note |
+> | Julia Costa, VP Revenue at Litware (150 people) | Posted about her team's pipeline goals | Approve her and reference the post |
+
+## Credits and safety
+
+- Reading and ranking your leads is free.
+- `approve_contact` lets the lead's campaign contact them at its next launch. `reject_contact` takes them out of the review queue.
+- Finding emails costs 1 credit per email found, and revealing people from the Directory 0.5 credit each.
+- Creating a **Daily recap** webhook sends lead data to the URL you give it.
 
 ## Choose the right workflow
 
 <ChooseWorkflow />
+
+## Related
+
+- [Enrich prospects with contact details](/mcp/use-cases/enrich-prospects-with-contact-details) for the leads you pick, and [Manage and prioritize LinkedIn replies](/mcp/use-cases/triage-linkedin-replies) once they answer.
+- New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
 
 ## Same thing with the API
 

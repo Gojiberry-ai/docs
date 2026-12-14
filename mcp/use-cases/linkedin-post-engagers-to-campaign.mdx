@@ -6,11 +6,23 @@ icon: "thumbs-up"
 keywords: ["LinkedIn post", "post likers", "post commenters", "post engagers", "LinkedIn import", "competitor post", "social selling", "preview_linkedin_post", "import_linkedin_post_engagers"]
 ---
 
+import Prerequisites from "/snippets/mcp-prerequisites.mdx";
+
 People who react to a post about your problem, or to a competitor's post, are warm leads. Gojiberry imports them from any LinkedIn post for free, and your assistant can do it from a link.
+
+## Before you start
+
+<Prerequisites />
+- A LinkedIn account connected to Gojiberry: the import runs on it, one import at a time per account.
+- The link to a LinkedIn post. The import itself is free.
 
 ## Ask
 
 > *"Import the people who liked or commented this LinkedIn post into a new Gojiberry agent with no lead finding, and draft a LinkedIn sequence that mentions the post. Keep the campaign off until I've seen the leads: https://www.linkedin.com/posts/..."*
+
+> *"Import the people who commented on this competitor's post into a new list, then tell me which ones are in sales roles: https://www.linkedin.com/posts/..."*
+
+> *"Lots of people liked my last LinkedIn post. Can you turn them into leads I can follow up with?"*
 
 ## What the assistant does
 
@@ -19,10 +31,14 @@ People who react to a post about your problem, or to a competitor's post, are wa
 3. `list_linkedin_seats` picks the LinkedIn account the import runs on, and asks you if you have several.
 4. `import_linkedin_post_engagers` starts the import into the list. It is free, and leads already in your account are skipped. If automatic email or phone enrichment is on in your Gojiberry settings, each new lead is enriched at the usual price.
 
-The import runs in the background: leads appear in the list as they arrive, and you get an email when it is done. One import runs at a time per LinkedIn seat.
+The import runs in the background: leads appear in the list as they arrive, and you get an email when it is done. One import runs at a time per LinkedIn account connected to Gojiberry (a "seat").
+
+The import takes everyone who reacted, commented, or both, as you choose: it can't filter by job title. To keep only some people, import into a list with no active campaign, read the imported contacts with `list_contacts`, then move the ones you approve into the campaign's list with `add_contacts_to_list`.
+
+**If nothing comes back:** if the import says the preview expired, ask the assistant to preview the post again: a preview lasts 15 minutes. If the LinkedIn account is busy with another import, `get_linkedin_seat_import_status` tells you when it's free. Imports are limited to 10 starts per minute and 50 per day. People already in your account are skipped, so an import can add fewer leads than the post has reactions.
 
 <Warning>
-  If the list belongs to an active campaign, its leads are contacted as soon as they land. That is why the assistant flags the import as an action to confirm.
+  If the list belongs to an active campaign, its leads are contacted from the campaign's next launch (LinkedIn campaigns send in two waves a day, from the sending account's launch hour), as they land. That is why the assistant flags the import as an action to confirm.
 </Warning>
 
 ## Other LinkedIn imports
@@ -37,6 +53,30 @@ The import runs in the background: leads appear in the list as they arrive, and 
 | *"Add linkedin.com/in/johndoe to list 12."* | `import_linkedin_profile` | Free |
 
 Imports share a limit of 10 starts per minute and 50 per day.
+
+## Example answer
+
+<Note>
+  Illustrative example: names, numbers, and companies are made up.
+</Note>
+
+> The post by Alex Martin has **312 reactions and 48 comments**. I created the agent "Post: outbound playbook", with its campaign off, and started importing the likers and commenters into its list on Camille's LinkedIn account.
+>
+> Leads are arriving in the list now; you'll get an email when the import is done. Draft sequence:
+>
+> 1. Connection request: "Saw you reacted to Alex's post on outbound playbooks…"
+> 2. Message 3 days later: a two-line take on the post, and a question.
+
+## Credits and safety
+
+- Post imports are free. If automatic email or phone enrichment is on in your Gojiberry settings, each new lead is enriched at the usual price.
+- Company follower imports cost 1 credit per 5 followers; the other imports in the table are free.
+- If the list belongs to an active campaign, its leads are contacted from the campaign's next launch, unless it is in review mode.
+
+## Related
+
+- [Prioritize your hottest leads](/mcp/use-cases/prioritize-your-hottest-leads) among the people you imported, and [Launch an AI sales agent](/mcp/use-cases/launch-a-full-cycle-agent) to track a competitor's posts every day instead of once.
+- New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
 
 ## Same thing with the API
 

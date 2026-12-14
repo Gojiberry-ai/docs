@@ -46,7 +46,7 @@ It picks the tool from where the person is:
 
 **For people from the Directory:** revealed people come without email or phone. Reveal them into a list so they become contacts, then use the contact tools. Or pass their LinkedIn URL to the LinkedIn URL tools without saving them.
 
-**If nothing is found:** no credit is used, and the field stays empty. The lookup already goes through Gojiberry's providers, so there is no other option to pick: check the LinkedIn URL, or reach the person on LinkedIn instead. A `504` from a LinkedIn URL lookup means the providers were too slow and nothing was charged, so try again later. If the assistant's own call times out, the lookup may still finish and charge, and with `importToListId` the contact may already be created: don't retry right away, and have the assistant look for the contact with `list_contacts` before importing again.
+**If nothing is found:** no credit is used, and the field stays empty. The lookup already goes through Gojiberry's providers, so there is no other option to pick: check the LinkedIn URL, or reach the person on LinkedIn instead. A `504` from a LinkedIn URL lookup means the providers were too slow: that lookup wasn't charged. With `importToListId`, the person may still have been added to the list, and your automatic enrichment of the other channel, if it's on, may then use credits. If the assistant's own call times out, the lookup may still finish and charge. In both cases, don't retry right away: have the assistant look for the contact with `list_contacts` first. Calling again reuses a contact that was created.
 
 ## Example answer
 
@@ -78,5 +78,8 @@ It picks the tool from where the person is:
 ## Related
 
 - [Find new B2B prospects](/mcp/use-cases/build-a-list-from-the-directory) and [Prioritize your hottest leads](/mcp/use-cases/prioritize-your-hottest-leads), to choose who to enrich.
-- With the API: [Find the email of a LinkedIn profile](/api-reference/enrichment/find-the-email-of-a-linkedin-profile), [Find the mobile phone of a LinkedIn profile](/api-reference/enrichment/find-the-mobile-phone-of-a-linkedin-profile), and [Enrich email (async)](/api-reference/contacts/enrich-email-async).
 - New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
+
+## Same thing with the API
+
+[Find the email of a LinkedIn profile](/api-reference/enrichment/find-the-email-of-a-linkedin-profile), [Find the mobile phone of a LinkedIn profile](/api-reference/enrichment/find-the-mobile-phone-of-a-linkedin-profile), and [Enrich email (async)](/api-reference/contacts/enrich-email-async).

@@ -13,7 +13,7 @@ Get a list of new prospects who match your ideal customer **and** just showed a 
 
 ## Which signals work on demand
 
-Four signals can be searched instantly in the Directory. The others are found over time by an agent that watches LinkedIn, so they can't be searched in one go. An agent's signals take no settings: "recent funding" or "hiring" can't be narrowed to a round, a date, or a role.
+Four signals can be searched instantly in the Directory. The others are found over time by an agent that watches LinkedIn, so they can't be searched in one go. When your assistant creates an agent, its funding and hiring signals take no settings: funding can't be narrowed to a round or a date, nor hiring to departments or roles. New decision makers can be limited to VP level and above. To limit the Job openings signal to some departments or roles, set it on the agent in the app, in its **Lead sources** drawer.
 
 | Signal | Instant search in the Directory | Found over time by an AI sales agent |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Four signals can be searched instantly in the Directory. The others are found ov
 | Company has at least one open job | Yes | Yes |
 | Active on LinkedIn (posted, commented, or reacted) in the last 90 days | Yes | Yes |
 | Company hires for a technology, such as HubSpot | Companies only, see [Find companies similar to your best customers](/mcp/use-cases/find-companies-like-your-best-customers) | Yes |
-| New Director-level or higher decision maker | No | Yes |
+| New Director-level or higher decision maker | No | Yes, optionally VP level and above only |
 | Company hiring fast (hiring surge) | No | Yes |
 | Liked or commented posts on a topic, a competitor's page, or an influencer's | No | Yes |
 | Visited your LinkedIn profile, or follows your company page | No | Yes |
@@ -46,7 +46,7 @@ For the signals in the last column, [launch an AI sales agent](/mcp/use-cases/la
 
 1. `get_directory_industries` and `get_directory_locations` when it needs the exact labels. Free.
 2. `search_leads` with your ideal customer (`jobTitle`, `location`, `companySize`, `industry`) and the signal filters: `hasRecentlyChangedJob`, `hasRecentFundingRound` (or `companyLastFundingRoundSince` for another window), `isCompanyHiring`, and `hasRecentActivity`. Free. A person has to match every filter sent, except `industry`, which only ranks matching companies first. The preview shows each person's first name, job title, location, and industry, whether they are already one of your contacts, and how many people match in total.
-3. It narrows or widens the search until the total looks right, and pages through with `page` and `limit` (up to 100 per page, 10,000 results in all). Free. The total counts every person matching the strict filters, whatever their industry.
+3. It narrows or widens the search until the total looks right, and pages through with `page` and `limit` (up to 100 per page, 10,000 results in all). Free. The total counts every person matching the strict filters, whatever their industry. Because `industry` excludes no one, when you want only certain industries, ask the assistant to check each person's industry in the preview and leave out the others before it quotes a reveal.
 4. `reveal_leads` with the people you pick, up to 100 per call, and a list's `listId` to save them as contacts. 0.5 credit each, company included. People already among your own contacts are skipped and not charged.
 
 `industry` ranks matching companies first rather than excluding the others. For a strict filter on B2B or SaaS companies, start from companies: see [Find companies similar to your best customers](/mcp/use-cases/find-companies-like-your-best-customers).
@@ -61,13 +61,13 @@ For the signals in the last column, [launch an AI sales agent](/mcp/use-cases/la
 
 > I found **184** VPs and Heads of Marketing in Germany at companies of 201 to 1,000 people that raised a round in the last 6 months, are hiring, and are active on LinkedIn, in any industry. 3 on this page are already in your contacts. The first 5:
 >
-> | First name | Job title | Location | Industry |
-> | --- | --- | --- | --- |
-> | Anna | VP Marketing | Berlin | Software Development |
-> | Lukas | Head of Growth Marketing | Munich | Financial Services |
-> | Sophie | VP Marketing DACH | Hamburg | Software Development |
-> | Jonas | Head of Marketing | Cologne | IT Services |
-> | Mia | VP Brand & Demand | Berlin | Software Development |
+> | Person | Location | Industry |
+> | --- | --- | --- |
+> | Anna, VP Marketing | Berlin | Software Development |
+> | Lukas, Head of Growth Marketing | Munich | Financial Services |
+> | Sophie, VP Marketing DACH | Hamburg | Software Development |
+> | Jonas, Head of Marketing | Cologne | IT Services |
+> | Mia, VP Brand & Demand | Berlin | Software Development |
 >
 > Revealing the 22 new people on this page would use 11 credits (the 3 already in your contacts are skipped). Should I reveal them into a new list?
 
@@ -76,7 +76,7 @@ For the signals in the last column, [launch an AI sales agent](/mcp/use-cases/la
 - Searching and paging are free. Each revealed person costs 0.5 credit, company included. People already in your contacts are skipped and not charged, but revealing someone again that you didn't save into a list costs again.
 - `reveal_leads` tells the assistant to state the credits and wait for your OK. That is an instruction to the assistant: also set your assistant to ask before tools that spend credits.
 - Revealed people include no email or phone. Finding them costs extra: see [Enrich prospects with contact details](/mcp/use-cases/enrich-prospects-with-contact-details). If your workspace finds emails or phones automatically for new contacts, those lookups can run after a reveal into a list.
-- If the list belongs to an active campaign, the people you reveal into it can be contacted from the campaign's next launch, unless the campaign is in review mode.
+- If the list belongs to an active campaign, the people you reveal into it can be contacted from the campaign's next launch (LinkedIn campaigns send in two waves a day, from the sending account's launch hour), unless the campaign is in review mode, where new leads wait for your approval.
 
 ## Choose the right workflow
 
@@ -85,5 +85,8 @@ For the signals in the last column, [launch an AI sales agent](/mcp/use-cases/la
 ## Related
 
 - [Find new B2B prospects](/mcp/use-cases/build-a-list-from-the-directory) without signals, and [Enrich prospects with contact details](/mcp/use-cases/enrich-prospects-with-contact-details).
-- [Directory leads with buying signals](/tutorials/directory-buying-signals): the same search with the API, and [Search leads](/api-reference/directory/search-leads).
 - New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
+
+## Same thing with the API
+
+[Directory leads with buying signals](/tutorials/directory-buying-signals) and [Search leads](/api-reference/directory/search-leads).

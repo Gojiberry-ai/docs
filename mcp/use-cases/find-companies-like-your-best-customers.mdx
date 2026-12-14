@@ -35,7 +35,7 @@ Turn the customers you already win into a list of target accounts that look like
 2. `get_directory_industries` for the exact industry labels. Free.
 3. `search_companies` with the profile: `companySize`, `headquarters`, `isB2b`, `isSaas`, `isHiring`, `industry`, and `technologiesUsed`, with `page` and `limit` (up to 100 per page). Free. The preview shows each company's size, industry, and headquarters, and how many match in total.
 4. `reveal_companies` on the companies you want to look at, up to 100 per call: name, website, LinkedIn page, description, and more. 0.5 credit each. Revealed companies are shown in the answer only, not saved in Gojiberry.
-5. `search_leads` with the revealed companies' `companyIdentifier` and the job titles you want. Free.
+5. `search_leads` with the job titles you want and `companyIdentifier` set to each revealed company's `linkedinIdentifier` (the slug in `linkedin.com/company/<identifier>`), with `page` and `limit` (up to 100 per page). Free.
 6. `reveal_leads` on the people you pick, up to 100 per call, into a list. 0.5 credit each.
 
 Limits to know:
@@ -69,12 +69,15 @@ Limits to know:
 
 - Searching companies and people is free. Each revealed company costs 0.5 credit, and so does each revealed person, company included. Revealing the same company again costs again, because revealed companies are not saved: keep the answer.
 - `reveal_companies` and `reveal_leads` tell the assistant to state the credits and wait for your OK. Also set your assistant to ask before tools that spend credits.
-- People revealed into a list linked to an active campaign can be contacted from its next launch, unless the campaign is in review mode.
+- People revealed into a list linked to an active campaign can be contacted from the campaign's next launch (LinkedIn campaigns send in two waves a day, from the sending account's launch hour), unless the campaign is in review mode, where new leads wait for your approval.
 - If automatic email or phone enrichment is on in your Gojiberry settings, new contacts from reveals get it too, at 1 credit per email and 10 per phone found.
 
 ## Related
 
 - [Find new prospects with buying signals](/mcp/use-cases/find-new-prospects-with-buying-signals), to keep only the companies with a reason to buy now.
 - [Launch an AI sales agent](/mcp/use-cases/launch-a-full-cycle-agent) to keep finding such people every day. Its targeting takes job titles, industries, locations, and company sizes, and a technology can be one of its signals. B2B, SaaS, and hiring can't be carried over as strict filters.
-- [Find target companies, then the people who work there](/tutorials/directory-find-companies): the same flow with the API.
 - New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
+
+## Same thing with the API
+
+[Find target companies, then the people who work there](/tutorials/directory-find-companies).
