@@ -42,12 +42,12 @@ This ranks contacts already in your Gojiberry account. It doesn't search for new
 
 > *"Every weekday morning, give me the 10 hottest leads Gojiberry found since yesterday, with the signal that makes each one worth contacting today."*
 
-The assistant runs the same steps with `list_contacts` from yesterday's date (`dateFrom`) and a minimum score (`scoreFrom`, from 0 to 3), then ranks and explains. Free.
+The assistant runs the same steps with `list_contacts` from yesterday's date (`dateFrom`) and a minimum score (`scoreFrom`, from 0 to 3). It reads every page of results before ranking, since a page holds 20 contacts by default and isn't sorted by score. Free.
 
 The Gojiberry MCP server only answers when your assistant calls it: it doesn't run anything on a schedule. For a briefing that arrives on its own:
 
 - **In your assistant:** if it can run scheduled or recurring tasks, schedule this prompt there. Otherwise, paste it each morning or keep it in your saved prompts.
-- **Without an assistant:** ask it to create a **Daily recap** webhook (`create_webhook` with the `on_daily_recap` event). Gojiberry then sends the recap of new leads and replies every weekday at 8:00 in your account's timezone, to Zapier, Make, n8n, or your own endpoint, which can post it to Slack. The recap lists what is new, not a ranking. The **Daily recap** email does the same in your inbox.
+- **Without an assistant:** ask it to create a **Daily recap** webhook (`create_webhook` with the `on_daily_recap` event). Gojiberry then sends the recap at 8:00 in your account's timezone on weekdays with a new lead or reply (nothing on a morning with neither), to Zapier, Make, n8n, or your own endpoint, which can post it to Slack. The recap has a fixed format: counts of new leads and replies, each agent's new leads, and up to 3 top-scored leads with a reason. For your own selection, such as the top 10, use your assistant's scheduler. The **Daily recap** email does the same in your inbox.
 
 ## Choose the right workflow
 

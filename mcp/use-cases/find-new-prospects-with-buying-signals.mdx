@@ -13,12 +13,12 @@ Get a list of new prospects who match your ideal customer **and** just showed a 
 
 ## Which signals work on demand
 
-Four signals can be searched instantly in the Directory. The others are found over time by an agent that watches LinkedIn, so they can't be searched in one go.
+Four signals can be searched instantly in the Directory. The others are found over time by an agent that watches LinkedIn, so they can't be searched in one go. An agent's signals take no settings: "recent funding" or "hiring" can't be narrowed to a round, a date, or a role.
 
 | Signal | Instant search in the Directory | Found over time by an AI sales agent |
 | --- | --- | --- |
 | Started a new job in the last 3 months | Yes | Yes |
-| Company raised a round in the last 6 months, or since a date you choose | Yes | Yes |
+| Company raised a round in the last 6 months, or since a date you choose | Yes | Recent funding only: an agent can't use a date you choose |
 | Company has at least one open job | Yes | Yes |
 | Active on LinkedIn (posted, commented, or reacted) in the last 90 days | Yes | Yes |
 | Company hires for a technology, such as HubSpot | Companies only, see [Find companies similar to your best customers](/mcp/use-cases/find-companies-like-your-best-customers) | Yes |
@@ -45,9 +45,9 @@ For the signals in the last column, [launch an AI sales agent](/mcp/use-cases/la
 ## What the assistant does
 
 1. `get_directory_industries` and `get_directory_locations` when it needs the exact labels. Free.
-2. `search_leads` with your ideal customer (`jobTitle`, `location`, `companySize`, `industry`) and the signal filters: `hasRecentlyChangedJob`, `hasRecentFundingRound` (or `companyLastFundingRoundSince` for another window), `isCompanyHiring`, and `hasRecentActivity`. Free. A person has to match every filter sent. The preview shows each person's first name, job title, location, and industry, whether they are already one of your contacts, and how many people match in total.
-3. It narrows or widens the search until the total looks right, and pages through with `page` (up to 10,000 results). Free.
-4. `reveal_leads` with the people you pick, and a list's `listId` to save them as contacts. 0.5 credit each, company included. People already among your own contacts are skipped and not charged.
+2. `search_leads` with your ideal customer (`jobTitle`, `location`, `companySize`, `industry`) and the signal filters: `hasRecentlyChangedJob`, `hasRecentFundingRound` (or `companyLastFundingRoundSince` for another window), `isCompanyHiring`, and `hasRecentActivity`. Free. A person has to match every filter sent, except `industry`, which only ranks matching companies first. The preview shows each person's first name, job title, location, and industry, whether they are already one of your contacts, and how many people match in total.
+3. It narrows or widens the search until the total looks right, and pages through with `page` and `limit` (up to 100 per page, 10,000 results in all). Free. The total counts every person matching the strict filters, whatever their industry.
+4. `reveal_leads` with the people you pick, up to 100 per call, and a list's `listId` to save them as contacts. 0.5 credit each, company included. People already among your own contacts are skipped and not charged.
 
 `industry` ranks matching companies first rather than excluding the others. For a strict filter on B2B or SaaS companies, start from companies: see [Find companies similar to your best customers](/mcp/use-cases/find-companies-like-your-best-customers).
 
@@ -59,7 +59,7 @@ For the signals in the last column, [launch an AI sales agent](/mcp/use-cases/la
   Illustrative example: names, numbers, and companies are made up.
 </Note>
 
-> I found **184** VPs and Heads of Marketing in Germany at companies of 201 to 1,000 people that raised a round in the last 6 months, are hiring, and are active on LinkedIn. 3 are already in your contacts. The first 5:
+> I found **184** VPs and Heads of Marketing in Germany at companies of 201 to 1,000 people that raised a round in the last 6 months, are hiring, and are active on LinkedIn, in any industry. 3 are already in your contacts. The first 5:
 >
 > | First name | Job title | Location | Industry |
 > | --- | --- | --- | --- |

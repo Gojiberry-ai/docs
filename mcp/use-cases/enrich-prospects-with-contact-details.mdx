@@ -42,11 +42,11 @@ It picks the tool from where the person is:
 
 1. `find_email_by_linkedin_url` or `find_phone_by_linkedin_url` with the profile URL. It answers in up to about 100 seconds.
 2. The answer gives the `email` or `phone`, or null when none was found. For an email, `catchAll: true` means the company's domain accepts any address, so the mailbox can't be confirmed.
-3. Nothing is saved in Gojiberry, unless you ask to keep the person: the assistant then sends `importToListId`, which adds them to that list as a contact with what was found.
+3. Nothing is saved in Gojiberry, unless you ask to keep the person: the assistant then sends `importToListId`, which adds them to that list as a contact with what was found. Someone who is already a contact is reused and stays in their own list, so the assistant tells you which list the contact is in. When the lookup is slow, the answer comes back with `enrichmentPending: true`: the search goes on, and the assistant checks the contact later with `get_contact` before saying whether anything was found.
 
 **For people from the Directory:** revealed people come without email or phone. Reveal them into a list so they become contacts, then use the contact tools. Or pass their LinkedIn URL to the LinkedIn URL tools without saving them.
 
-**If nothing is found:** no credit is used, and the field stays empty. The lookup already goes through Gojiberry's providers, so there is no other option to pick: check the LinkedIn URL, or reach the person on LinkedIn instead. A `504` from a LinkedIn URL lookup means the providers were too slow and nothing was charged, so try again later. If the assistant's own call times out, the lookup may still finish and charge: don't retry right away.
+**If nothing is found:** no credit is used, and the field stays empty. The lookup already goes through Gojiberry's providers, so there is no other option to pick: check the LinkedIn URL, or reach the person on LinkedIn instead. A `504` from a LinkedIn URL lookup means the providers were too slow and nothing was charged, so try again later. If the assistant's own call times out, the lookup may still finish and charge, and with `importToListId` the contact may already be created: don't retry right away, and have the assistant look for the contact with `list_contacts` before importing again.
 
 ## Example answer
 

@@ -33,10 +33,10 @@ Turn the customers you already win into a list of target accounts that look like
 
 1. It reads your list and proposes a profile: company size, headquarters countries, B2B or B2C, SaaS or not, industry, and technologies. It builds this from what you give it, plus its own knowledge or web search if your assistant has them: the Directory can't look a company up by name. If your customers' contacts are in Gojiberry, `get_contact_company` returns each one's size and industry. Check the profile before it searches.
 2. `get_directory_industries` for the exact industry labels. Free.
-3. `search_companies` with the profile: `companySize`, `headquarters`, `isB2b`, `isSaas`, `isHiring`, `industry`, and `technologiesUsed`. Free. The preview shows each company's size, industry, and headquarters, and how many match in total.
-4. `reveal_companies` on the companies you want to look at: name, website, LinkedIn page, description, and more. 0.5 credit each. Revealed companies are shown in the answer only, not saved in Gojiberry.
+3. `search_companies` with the profile: `companySize`, `headquarters`, `isB2b`, `isSaas`, `isHiring`, `industry`, and `technologiesUsed`, with `page` and `limit` (up to 100 per page). Free. The preview shows each company's size, industry, and headquarters, and how many match in total.
+4. `reveal_companies` on the companies you want to look at, up to 100 per call: name, website, LinkedIn page, description, and more. 0.5 credit each. Revealed companies are shown in the answer only, not saved in Gojiberry.
 5. `search_leads` with the revealed companies' `companyIdentifier` and the job titles you want. Free.
-6. `reveal_leads` on the people you pick, into a list. 0.5 credit each.
+6. `reveal_leads` on the people you pick, up to 100 per call, into a list. 0.5 credit each.
 
 Limits to know:
 
@@ -73,6 +73,6 @@ Limits to know:
 ## Related
 
 - [Find new prospects with buying signals](/mcp/use-cases/find-new-prospects-with-buying-signals), to keep only the companies with a reason to buy now.
-- [Launch an AI sales agent](/mcp/use-cases/launch-a-full-cycle-agent) with this profile as its targeting, to keep finding such people every day.
+- [Launch an AI sales agent](/mcp/use-cases/launch-a-full-cycle-agent) to keep finding such people every day. Its targeting takes job titles, industries, locations, and company sizes, and a technology can be one of its signals. B2B, SaaS, and hiring can't be carried over as strict filters.
 - [Find target companies, then the people who work there](/tutorials/directory-find-companies): the same flow with the API.
 - New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
