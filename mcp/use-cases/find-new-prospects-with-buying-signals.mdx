@@ -13,7 +13,7 @@ Get a list of new prospects who match your ideal customer **and** just showed a 
 
 ## Which signals work on demand
 
-Four signals can be searched instantly in the Directory. The others are found over time by an agent that watches LinkedIn, so they can't be searched in one go. An agent's funding and hiring signals take no settings: they can't be narrowed to a round, a date, or a role. The only setting is on new decision makers, which can be limited to VP level and above.
+Four signals can be searched instantly in the Directory. The others are found over time by an agent that watches LinkedIn, so they can't be searched in one go. When your assistant creates an agent, its funding and hiring signals take no settings: funding can't be narrowed to a round or a date, nor hiring to departments or roles. New decision makers can be limited to VP level and above. To limit the Job openings signal to some departments or roles, set it on the agent in the app, in its **Lead sources** drawer.
 
 | Signal | Instant search in the Directory | Found over time by an AI sales agent |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ For the signals in the last column, [launch an AI sales agent](/mcp/use-cases/la
 
 1. `get_directory_industries` and `get_directory_locations` when it needs the exact labels. Free.
 2. `search_leads` with your ideal customer (`jobTitle`, `location`, `companySize`, `industry`) and the signal filters: `hasRecentlyChangedJob`, `hasRecentFundingRound` (or `companyLastFundingRoundSince` for another window), `isCompanyHiring`, and `hasRecentActivity`. Free. A person has to match every filter sent, except `industry`, which only ranks matching companies first. The preview shows each person's first name, job title, location, and industry, whether they are already one of your contacts, and how many people match in total.
-3. It narrows or widens the search until the total looks right, and pages through with `page` and `limit` (up to 100 per page, 10,000 results in all). Free. The total counts every person matching the strict filters, whatever their industry. When you asked for one industry, the assistant checks each person's industry before proposing a reveal, and tells you if fewer match than you asked for.
+3. It narrows or widens the search until the total looks right, and pages through with `page` and `limit` (up to 100 per page, 10,000 results in all). Free. The total counts every person matching the strict filters, whatever their industry. Because `industry` excludes no one, when you want only certain industries, ask the assistant to check each person's industry in the preview and leave out the others before it quotes a reveal.
 4. `reveal_leads` with the people you pick, up to 100 per call, and a list's `listId` to save them as contacts. 0.5 credit each, company included. People already among your own contacts are skipped and not charged.
 
 `industry` ranks matching companies first rather than excluding the others. For a strict filter on B2B or SaaS companies, start from companies: see [Find companies similar to your best customers](/mcp/use-cases/find-companies-like-your-best-customers).
