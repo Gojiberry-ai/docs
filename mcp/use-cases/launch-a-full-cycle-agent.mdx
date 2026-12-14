@@ -29,13 +29,13 @@ An AI sales agent keeps working after you close the chat: every day it finds new
 
 1. `list_linkedin_seats` to find the LinkedIn account that will send, or `list_email_seats` for the mailboxes of email steps, and asks you which one if you have several.
 2. It drafts the targeting (job titles, industry, size, location), the signals (optional; 4 to 15 when used), and the steps, and shows them to you.
-3. Once you agree, `create_full_cycle_agent` creates the list, the source agent, and the campaign. The campaign stays off because you asked. By default, it starts active and contacts new leads every day.
+3. Once you agree, `create_full_cycle_agent` creates the list, the source agent, and the campaign. When you asked to leave the campaign off, or only asked to find leads, the assistant sends `campaign.active: false`, and you start it later. Otherwise the campaign starts active and contacts new leads every day.
 4. It gives you the agent's id (the campaign's id), the list's id, and the source agent's id (`agent.id`). The source agent's id is the one `get_agent_logs` and `launch_source_signal` take; `launch_source_signal` also needs the signal's exact type and value, read with `get_agent`.
 
 **If no leads arrive:** leads arrive over the following hours and days, not instantly. Each event signal, such as funding or hiring, runs at most once every 72 hours. If the list stays empty, ask "What did the agent find so far?": `get_agent_logs` shows each run and why leads were rejected. Widen the job titles, sizes, or locations with `update_full_cycle_agent`, or run one signal now with `launch_source_signal` (10 credits; its leads can take up to 30 minutes to appear).
 
 <Note>
-  Without the "leave it off" part, the campaign starts right away and contacts leads as they arrive. If your account is already running its maximum number of campaigns, creating an active one fails; see [Troubleshooting](/mcp/troubleshooting).
+  When you ask for outreach without the "leave it off" part, the campaign starts right away and contacts leads as they arrive. If your account is already running its maximum number of campaigns, creating an active one fails; see [Troubleshooting](/mcp/troubleshooting).
 </Note>
 
 ## Check, then start

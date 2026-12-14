@@ -35,7 +35,7 @@ Turn the customers you already win into a list of target accounts that look like
 2. `get_directory_industries` for the exact industry labels. Free.
 3. `search_companies` with the profile: `companySize`, `headquarters`, `isB2b`, `isSaas`, `isHiring`, `industry`, and `technologiesUsed`, with `page` and `limit` (up to 100 per page). Free. The preview shows each company's size, industry, and headquarters, and how many match in total.
 4. `reveal_companies` on the companies you want to look at, up to 100 per call: name, website, LinkedIn page, description, and more. 0.5 credit each. Revealed companies are shown in the answer only, not saved in Gojiberry.
-5. `search_leads` with the revealed companies' `companyIdentifier` and the job titles you want. Free.
+5. `search_leads` with the job titles you want and `companyIdentifier` set to each revealed company's `linkedinIdentifier` (the slug in `linkedin.com/company/<identifier>`), with `page` and `limit` (up to 100 per page). Free.
 6. `reveal_leads` on the people you pick, up to 100 per call, into a list. 0.5 credit each.
 
 Limits to know:
