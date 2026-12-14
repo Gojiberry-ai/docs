@@ -1,9 +1,9 @@
 ---
 title: "MCP tools reference"
 sidebarTitle: "Tools reference"
-description: "All 87 tools of the Gojiberry MCP server: what each one does, whether it reads, writes, deletes, or spends credits, and the API endpoint behind it."
+description: "Every tool of the Gojiberry MCP server: what each one does, whether it reads, writes, deletes, or spends credits, and the API endpoint behind it."
 icon: "wrench"
-keywords: ["MCP tools", "tool list", "Gojiberry MCP tools", "readOnlyHint", "destructiveHint", "list_contacts", "create_full_cycle_agent", "search_leads", "reveal_leads", "send_unibox_message", "import_linkedin_post_engagers", "get_team_activity"]
+keywords: ["MCP tools", "tool list", "Gojiberry MCP tools", "readOnlyHint", "destructiveHint", "list_contacts", "create_full_cycle_agent", "search_leads", "reveal_leads", "send_unibox_message", "import_linkedin_post_engagers", "get_team_activity", "update_linkedin_seat", "connect_linkedin_seat_cookie"]
 ---
 
 Your assistant picks these tools on its own from what you ask. You never call them by name, but knowing them helps you see what is possible and what each answer cost. Every tool calls one endpoint of the [external API](/index), with the same data, permissions, and rate limits as your own API key.
@@ -111,11 +111,14 @@ The outreach sequences that contact the leads of their lists on LinkedIn and by 
 
 ## Seats and AI templates
 
-The LinkedIn accounts and mailboxes you send from, and the templates the AI writes messages from.
+The LinkedIn accounts and mailboxes you send from, and the templates the AI writes messages from. Seats themselves are created, disconnected, and deleted in the app.
 
 | Tool | Type | What it does | API |
 | --- | --- | --- | --- |
 | `list_linkedin_seats` | Read | List the user's LinkedIn accounts, whether each is connected and busy, weekly quotas and usage (`linkedinSeatId` for imports, campaigns, Full Cycle agents and LinkedIn signals) | [`GET /v1/linkedin-seat`](/api-reference/account/get-all-linkedin-seats) |
+| `update_linkedin_seat` | Destructive | Change a seat's launch hour (UTC), weekly limits and active days, or custom proxy, as in its **Settings & Limits** drawer. Applies to every campaign sending from the seat. A proxy that fails its test saves nothing in the call | [`PATCH /v1/linkedin-seat/{id}`](/api-reference/account/update-the-launch-hour-weekly-limits-and-proxy-of-a-linkedin-seat) |
+| `connect_linkedin_seat_cookie` | Destructive | Connect a LinkedIn account to a seat from a signed-in browser's `li_at` cookie and user agent, tested on LinkedIn first. Replaces the session already on the seat | [`POST /v1/linkedin-seat/{id}/connect-cookie`](/api-reference/account/connect-a-linkedin-account-to-a-seat-with-its-session-cookie) |
+| `get_linkedin_seat_connection_link` | Read | Get the seat's `seat.gojiberry.ai` link, where the account owner signs in to LinkedIn themselves (password and two-step verification typed there, not in the chat). The link never expires: share it only with that person | [`GET /v1/linkedin-seat/{id}/connection-link`](/api-reference/account/get-the-link-to-connect-a-linkedin-account-to-a-seat) |
 | `list_email_seats` | Read | List connected Gmail, Outlook, and IMAP mailboxes (seat IDs for email steps in `create_full_cycle_agent` and `create_campaign`) | [`GET /v1/email-seat`](/api-reference/account/email-seats) |
 | `list_ai_templates` | Read | List AI templates (example message + AI instructions per channel and position), with how many campaigns use each | [`GET /v1/ai-template`](/api-reference/ai-templates/get-all-ai-templates) |
 | `get_ai_template` | Read | Get one AI template | [`GET /v1/ai-template/{id}`](/api-reference/ai-templates/get-one-ai-template) |
