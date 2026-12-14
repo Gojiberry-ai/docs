@@ -39,7 +39,7 @@ This ranks contacts already in your Gojiberry account. It doesn't search for new
 
 | Ask | Tools | Cost |
 | --- | --- | --- |
-| *"Which of my campaigns are waiting for my review?"* | `list_campaigns`, `list_lists` for each campaign's lists, then `list_contacts` with each `listId` and `review: to_review` | Free |
+| *"Which of my campaigns are waiting for my review?"* | `list_campaigns` to keep the campaigns in review mode (`isManual: true`), `list_lists` for their lists, then `list_contacts` with each `listId` and `review: to_review` | Free |
 | *"Approve the first three, reject the fourth: wrong industry."* | `approve_contact`, `reject_contact` | Free. Approved leads are contacted at the campaign's next launch. |
 | *"Find their work emails."* | `enrich_contact_email` | 1 credit per email found |
 | *"Add a signal on Acme's lead: they booked a demo."* | `add_contact_signal` | Free |
