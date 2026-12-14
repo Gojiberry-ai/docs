@@ -1,12 +1,16 @@
 ---
-title: "Find leads with buying signals from your AI assistant"
-sidebarTitle: "Find leads with buying signals"
-description: "Ask ChatGPT, Claude, or any MCP assistant connected to Gojiberry who to contact today and why, approve the best leads, find their emails, and look for similar leads in the Directory."
+title: "Prioritize your hottest leads with your AI assistant"
+sidebarTitle: "Prioritize your hottest leads"
+description: "Ask ChatGPT, Claude, or any MCP assistant connected to Gojiberry which of the leads your Gojiberry agents already found to contact today and why, ranked by fit and buying signals, then approve them, find their emails, or look for similar people in the Directory."
 icon: "bullseye"
-keywords: ["buying signals", "intent signals", "lead prioritization", "who to contact", "lead scoring", "B2B prospecting", "AI SDR", "list_contacts", "approve_contact", "search_leads"]
+keywords: ["hottest leads", "prioritize leads", "who to contact today", "buying signals", "intent signals", "lead prioritization", "who to contact", "lead scoring", "B2B prospecting", "AI SDR", "list_contacts", "approve_contact", "search_leads"]
 ---
 
-Your Gojiberry agents find leads every day and score them on your ideal customer profile and their buying signals: a job change, a funding round, engagement with a competitor, a hiring push. Your assistant can read all of it and tell you where to start.
+import ChooseWorkflow from "/snippets/mcp-choose-workflow.mdx";
+
+Your Gojiberry agents find leads every day and score them on your ideal customer profile and their buying signals: a job change, a funding round, engagement with a competitor, a hiring push. Your assistant reads the leads they already found, ranks them, and tells you who to contact first and why.
+
+This ranks contacts already in your Gojiberry account. It doesn't search for new people: to find prospects you don't have yet, see [Find new B2B prospects](/mcp/use-cases/build-a-list-from-the-directory).
 
 ## Ask
 
@@ -23,7 +27,7 @@ Your Gojiberry agents find leads every day and score them on your ideal customer
 
 | Ask | Tools | Cost |
 | --- | --- | --- |
-| *"Which of my campaigns are waiting for my review?"* | `list_campaigns`, `list_contacts` with `review: to_review` | Free |
+| *"Which of my campaigns are waiting for my review?"* | `list_campaigns`, `list_lists` for each campaign's lists, then `list_contacts` with each `listId` and `review: to_review` | Free |
 | *"Approve the first three, reject the fourth: wrong industry."* | `approve_contact`, `reject_contact` | Free. Approved leads are contacted at the campaign's next launch. |
 | *"Find their work emails."* | `enrich_contact_email` | 1 credit per email found |
 | *"Add a signal on Acme's lead: they booked a demo."* | `add_contact_signal` | Free |
@@ -33,6 +37,10 @@ Your Gojiberry agents find leads every day and score them on your ideal customer
 <Tip>
   Ask the assistant to explain its ranking from the signals, not from the score alone. A recent job change or a post about your problem is often a better reason to reach out today than a slightly higher score.
 </Tip>
+
+## Choose the right workflow
+
+<ChooseWorkflow />
 
 ## Same thing with the API
 

@@ -8,6 +8,17 @@ keywords: ["team activity", "sales team reporting", "pipeline review", "weekly r
 
 The Team activity page in Gojiberry shows what each member's agents did. Your assistant reads the same numbers and can turn them into the review you would otherwise build by hand.
 
+For any date range, it gets:
+
+| Level | Metrics |
+| --- | --- |
+| Team totals | Leads found, LinkedIn invitations sent, leads messaged, replies and reply rate, interested leads, and an estimate of the pipeline generated |
+| Per member, and per campaign of each member | Leads found, leads contacted, LinkedIn invitations sent and accepted, leads messaged, replies, and interested leads |
+
+Contacted, invitations, messages, and replies count distinct leads over the period: a lead messaged twice counts once. Pipeline is only a team estimate.
+
+That is enough to decide where to act this week: which campaign to rewrite because it sends but gets no replies, which member's approach to copy, and whether the team finds enough leads to keep its campaigns busy.
+
 <Note>
   Team activity is for organization owners and admins, and always covers your own workspace. A member's account gets `403`.
 </Note>
@@ -29,7 +40,7 @@ Dates are UTC days. Each day is counted the next morning, so a question about to
 | Ask | Tools |
 | --- | --- |
 | *"What did Sarah's 'SaaS founders' campaign send this week?"* | `list_organization_members` to find Sarah, then `list_campaigns` and `get_campaign_logs` as Sarah |
-| *"Show me the replies Sarah got this week."* | `list_contacts` with `state: answered`, then `get_unibox_for_contact` (or `list_unibox_threads`) to find each conversation and `get_unibox_thread_messages` to read it, as Sarah |
+| *"Show me the replies Sarah got this week."* | `list_contacts` with `state: answered`, then `list_unibox_threads` and `get_unibox_thread_messages` (or `get_unibox_for_contact`, which returns the messages too) to read each conversation, as Sarah |
 | *"Rewrite the first message of Sarah's campaign with no replies."* | `get_campaign` and `update_campaign`, as Sarah |
 
 Campaigns, leads, and replies belong to each member, so these questions need you to act as Sarah, which only the organization owner can do. The assistant switches with `impersonate_user`, or passes Sarah's id in `actAsUserId` on each call when your client opens a new session per call. Check that the edit runs on Sarah's campaign before you approve it. See [Act for a team member](/mcp/authentication#act-for-a-team-member).

@@ -20,7 +20,7 @@ With the [MCP server](/mcp-server), one prompt builds all three:
 
 > *"Create a list called 'Heads of Sales FR', a source agent that finds Heads of Sales at French SaaS companies of 51 to 200 people who use HubSpot or are hiring, and a LinkedIn campaign with a connection request and two AI messages. Show me everything before you activate it."*
 
-The assistant builds all three with one tool, `create_full_cycle_agent`: see [Launch a Full Cycle agent from one prompt](/mcp/use-cases/launch-a-full-cycle-agent). Through the API, [`POST /v1/full-cycle-agent`](/api-reference/full-cycle-agents/create-a-full-cycle-agent) does the same in one call. It replaces `POST /v1/agent` and `POST /v1/campaign`, which still work but are deprecated.
+The assistant builds all three with one tool, `create_full_cycle_agent`: see [Launch an AI sales agent from one prompt](/mcp/use-cases/launch-a-full-cycle-agent). Through the API, [`POST /v1/full-cycle-agent`](/api-reference/full-cycle-agents/create-a-full-cycle-agent) does the same in one call. It replaces `POST /v1/agent` and `POST /v1/campaign`, which still work but are deprecated.
 
 Send `Authorization: Bearer YOUR_API_KEY`. The base URL is `https://ext.gojiberry.ai`.
 

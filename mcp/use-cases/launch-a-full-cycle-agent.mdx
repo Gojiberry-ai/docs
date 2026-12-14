@@ -1,12 +1,14 @@
 ---
-title: "Launch a Full Cycle agent from one prompt"
-sidebarTitle: "Launch a Full Cycle agent"
-description: "Ask your AI assistant to create a Gojiberry Full Cycle agent (a list, a source agent that finds leads with buying signals, and a LinkedIn or email campaign), check it, and start the outreach."
+title: "Launch an AI sales agent from one prompt"
+sidebarTitle: "Launch an AI sales agent"
+description: "Ask your AI assistant to set up an AI sales agent that keeps finding and contacting prospects with buying signals. It creates a Gojiberry Full Cycle agent (a list, a source agent that finds leads with buying signals, and a LinkedIn or email campaign), check it, and start the outreach."
 icon: "rocket"
-keywords: ["Full Cycle agent", "create agent", "AI SDR", "automated outreach", "LinkedIn campaign", "source agent", "signals", "ICP", "create_full_cycle_agent", "update_full_cycle_agent"]
+keywords: ["AI sales agent", "AI SDR agent", "Full Cycle agent", "create agent", "AI SDR", "automated outreach", "LinkedIn campaign", "source agent", "signals", "ICP", "create_full_cycle_agent", "update_full_cycle_agent"]
 ---
 
-A Full Cycle agent is three parts linked by one list: a **source agent** finds leads that match your ideal customer and their buying signals, the **list** collects them, and a **campaign** contacts everyone who lands in it. Your assistant creates all three with one tool, `create_full_cycle_agent`. See [Core concepts](/core-concepts) for how they fit together.
+import ChooseWorkflow from "/snippets/mcp-choose-workflow.mdx";
+
+An AI sales agent keeps working after you close the chat: every day it finds new people who match your ideal customer and show buying signals, and contacts them. In Gojiberry, this is a **Full Cycle agent**. It has three parts linked by one list: a **source agent** finds leads that match your ideal customer and their buying signals, the **list** collects them, and a **campaign** contacts everyone who lands in it. Your assistant creates all three with one tool, `create_full_cycle_agent`. See [Core concepts](/core-concepts) for how they fit together.
 
 ## Ask
 
@@ -31,7 +33,7 @@ A Full Cycle agent is three parts linked by one list: a **source agent** finds l
 | *"Only keep leads whose company sells to HR teams."* | `replace_source_advanced_qualification` | Free |
 | *"Run the 'sales pipeline' signal now instead of waiting."* | `launch_source_signal` | 10 credits per launch |
 | *"Make the second message more direct."* | `update_full_cycle_agent` | Free |
-| *"Who will be contacted tomorrow?"* | `get_campaign_queue` | Free |
+| *"Who will be contacted tomorrow?"* | `get_campaign_queue`, or `get_campaign_email_queue` for an email-only campaign | Free |
 | *"Start the outreach."* | `update_full_cycle_agent` with the campaign active | Free; it starts real outreach, so set your assistant to ask before this tool |
 | *"Pause the agent."* | `update_full_cycle_agent` | Free |
 
@@ -40,6 +42,10 @@ A Full Cycle agent is three parts linked by one list: a **source agent** finds l
 > *"Create an agent with no lead finding, for the people I'll import myself, with the same LinkedIn sequence."*
 
 The assistant sends `agent: false`: the agent finds no leads on its own, and you fill its list with contacts, [LinkedIn imports](/mcp/use-cases/linkedin-post-engagers-to-campaign), or Directory reveals.
+
+## Choose the right workflow
+
+<ChooseWorkflow />
 
 ## Same thing with the API
 

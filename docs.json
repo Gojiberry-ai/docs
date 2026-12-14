@@ -58,10 +58,10 @@
           {
             "group": "Use cases",
             "pages": [
-              "mcp/use-cases/find-leads-with-buying-signals",
               "mcp/use-cases/build-a-list-from-the-directory",
-              "mcp/use-cases/triage-linkedin-replies",
+              "mcp/use-cases/prioritize-your-hottest-leads",
               "mcp/use-cases/launch-a-full-cycle-agent",
+              "mcp/use-cases/triage-linkedin-replies",
               "mcp/use-cases/linkedin-post-engagers-to-campaign",
               "mcp/use-cases/weekly-team-pipeline-review"
             ]
@@ -310,5 +310,11 @@
     },
     "openapi": "openapi.json"
   },
+  "redirects": [
+    {
+      "source": "/mcp/use-cases/find-leads-with-buying-signals",
+      "destination": "/mcp/use-cases/prioritize-your-hottest-leads"
+    }
+  ],
   "description": "Developer documentation for Gojiberry, the AI platform that finds B2B leads showing buying signals and reaches out to them on LinkedIn and email. Use the REST API or the MCP server to manage contacts, lists, source agents, campaigns, the Directory, and your LinkedIn inbox, and connect Gojiberry to ChatGPT, Claude, Grok, your CRM, or your own code."
 }
