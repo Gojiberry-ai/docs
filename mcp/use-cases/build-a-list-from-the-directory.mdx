@@ -30,7 +30,7 @@ The `reveal_leads` tool tells the assistant to say how many credits the reveal u
 | *"Only keep the ones who changed jobs in the last 3 months."* | `search_leads` with `hasRecentlyChangedJob` | Free |
 | *"Show me the next 25."* | `search_leads` with the next `page` | Free |
 | *"Find SaaS companies in the UK that use HubSpot, then their Heads of Growth."* | `search_companies`, `reveal_companies`, then `search_leads` with `companyIdentifier` | Searches are free; 0.5 credit per company revealed |
-| *"Find their work emails."* | `enrich_contact_email` | 1 credit per email found |
+| *"Find their work emails."* | `enrich_contact_email` (see [Enrich prospects with contact details](/mcp/use-cases/enrich-prospects-with-contact-details)) | 1 credit per email found |
 | *"Create a paused LinkedIn campaign and move these leads into its list."* | `create_full_cycle_agent` with `agent: false` and `campaign.active: false`, then `add_contacts_to_list` | Free |
 
 <Tip>
@@ -40,6 +40,8 @@ The `reveal_leads` tool tells the assistant to say how many credits the reveal u
 <Warning>
   If the list already belongs to an active campaign, the leads you reveal into it can be contacted from the campaign's next launch, within the seat's daily limits, unless the campaign is in review mode.
 </Warning>
+
+To keep only people with a reason to buy now (a new job, a funding round, hiring, LinkedIn activity), see [Find new prospects with buying signals](/mcp/use-cases/find-new-prospects-with-buying-signals). To start from companies like your customers, see [Find companies similar to your best customers](/mcp/use-cases/find-companies-like-your-best-customers).
 
 ## Choose the right workflow
 

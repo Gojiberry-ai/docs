@@ -1,0 +1,78 @@
+---
+title: "Find companies similar to your best customers"
+sidebarTitle: "Find companies like your best customers"
+description: "Give ChatGPT, Claude, or any MCP assistant connected to Gojiberry a list of your best customers. It works out what they have in common (size, headquarters, B2B or SaaS, industry, tools they hire for), searches the Gojiberry Directory for more companies like them, and finds the decision makers there."
+icon: "clone"
+keywords: ["lookalike companies", "similar companies", "companies like my customers", "ideal customer profile", "ICP", "account-based marketing", "ABM", "target accounts", "total addressable market", "search_companies", "reveal_companies", "technologiesUsed", "isSaas", "isB2b"]
+---
+
+import Prerequisites from "/snippets/mcp-prerequisites.mdx";
+
+Turn the customers you already win into a list of target accounts that look like them, and the people to contact there. Your assistant builds your ideal customer profile from your customer list, then searches the Directory, Gojiberry's pool of B2B companies and leads, for free.
+
+<Info>
+  This is not a lookalike score. The assistant turns what your customers have in common into Directory filters, and every company that matches the filters comes back, unranked by similarity. In the Gojiberry app, a **Lookalike agent** finds people similar to example LinkedIn profiles you paste, and keeps doing it every day. The MCP server can't pass those example profiles: set that agent up in the app.
+</Info>
+
+## Before you start
+
+<Prerequisites />
+- A list of your best customers: company names, websites, or LinkedIn company pages, pasted into the chat or attached as a file. The more you add about each (size, country, what they bought), the better the profile.
+- Your CRM is optional. The Gojiberry MCP server doesn't read CRMs: to pull customers from one, also connect your CRM to your assistant, if your assistant has a connector for it.
+- Revealing companies and people uses credits: 0.5 each.
+
+## Ask
+
+> *"Here are our 10 best customers. What do they have in common? Find 50 more companies like them in Gojiberry, then their Heads of Sales."*
+
+> *"Our best clients are mid-size B2B software companies in France that use HubSpot. Find more like them."*
+
+> *"I attached our won deals from last quarter. Which kind of company buys from us, and where can I find more of them?"*
+
+## What the assistant does
+
+1. It reads your list and proposes a profile: company size, headquarters countries, B2B or B2C, SaaS or not, industry, and technologies. It builds this from what you give it, plus its own knowledge or web search if your assistant has them: the Directory can't look a company up by name. If your customers' contacts are in Gojiberry, `get_contact_company` returns each one's size and industry. Check the profile before it searches.
+2. `get_directory_industries` for the exact industry labels. Free.
+3. `search_companies` with the profile: `companySize`, `headquarters`, `isB2b`, `isSaas`, `isHiring`, `industry`, and `technologiesUsed`. Free. The preview shows each company's size, industry, and headquarters, and how many match in total.
+4. `reveal_companies` on the companies you want to look at: name, website, LinkedIn page, description, and more. 0.5 credit each. Revealed companies are shown in the answer only, not saved in Gojiberry.
+5. `search_leads` with the revealed companies' `companyIdentifier` and the job titles you want. Free.
+6. `reveal_leads` on the people you pick, into a list. 0.5 credit each.
+
+Limits to know:
+
+- `industry` ranks matching companies first rather than excluding the others. `isB2b`, `isSaas`, `isHiring`, size, and headquarters are strict.
+- A company "uses" a technology when it was mentioned in its job offers in the past months, or in its website sources. It shows the company hires for or runs that tool, not a verified install base.
+- Size comes in brackets: `2-10`, `11-50`, `51-200`, `201-500`, `501-1000`, `1001-5000`, `5001-10000`, `10001+`.
+
+**If nothing comes back:** drop the technology or the industry first, then widen the size or the countries. If the total is huge, add `isHiring` or a technology that most of your customers share.
+
+## Example answer
+
+<Note>
+  Illustrative example: names, numbers, and companies are made up.
+</Note>
+
+> Your 10 customers are mostly **B2B SaaS companies of 51 to 500 people, headquartered in France or Belgium, that hire for HubSpot**. 7 of 10 match all of that.
+>
+> With those filters, the Directory has **312 companies**. The first ones:
+>
+> | Size | Industry | Headquarters |
+> | --- | --- | --- |
+> | 51-200 employees | Software Development | Paris, France |
+> | 201-500 employees | Software Development | Lyon, France |
+> | 51-200 employees | IT Services and IT Consulting | Brussels, Belgium |
+>
+> Revealing 50 of them would use 25 credits. Should I, and then look for their Heads of Sales?
+
+## Credits and safety
+
+- Searching companies and people is free. Each revealed company costs 0.5 credit, and so does each revealed person, company included. Revealing the same company again costs again, because revealed companies are not saved: keep the answer.
+- `reveal_companies` and `reveal_leads` tell the assistant to state the credits and wait for your OK. Also set your assistant to ask before tools that spend credits.
+- People revealed into a list linked to an active campaign can be contacted from its next launch, unless the campaign is in review mode.
+
+## Related
+
+- [Find new prospects with buying signals](/mcp/use-cases/find-new-prospects-with-buying-signals), to keep only the companies with a reason to buy now.
+- [Launch an AI sales agent](/mcp/use-cases/launch-a-full-cycle-agent) with this profile as its targeting, to keep finding such people every day.
+- [Find target companies, then the people who work there](/tutorials/directory-find-companies): the same flow with the API.
+- New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).

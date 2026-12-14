@@ -59,6 +59,9 @@
             "group": "Use cases",
             "pages": [
               "mcp/use-cases/build-a-list-from-the-directory",
+              "mcp/use-cases/find-new-prospects-with-buying-signals",
+              "mcp/use-cases/find-companies-like-your-best-customers",
+              "mcp/use-cases/enrich-prospects-with-contact-details",
               "mcp/use-cases/prioritize-your-hottest-leads",
               "mcp/use-cases/launch-a-full-cycle-agent",
               "mcp/use-cases/triage-linkedin-replies",

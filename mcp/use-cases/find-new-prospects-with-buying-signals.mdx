@@ -1,0 +1,89 @@
+---
+title: "Find new prospects with buying signals"
+sidebarTitle: "Find new prospects with buying signals"
+description: "Ask ChatGPT, Claude, or any MCP assistant connected to Gojiberry for new B2B prospects showing a buying signal right now: a recent job change, a funding round, hiring, or LinkedIn activity. It searches the Gojiberry Directory for free and reveals only the people you pick. Other signals need an AI sales agent."
+icon: "signal"
+keywords: ["buying signals", "intent data", "find prospects with buying signals", "trigger events", "job change", "new decision maker", "recently funded companies", "companies hiring", "active on LinkedIn", "B2B prospecting", "search_leads", "hasRecentlyChangedJob", "hasRecentFundingRound", "isCompanyHiring", "hasRecentActivity"]
+---
+
+import Prerequisites from "/snippets/mcp-prerequisites.mdx";
+import ChooseWorkflow from "/snippets/mcp-choose-workflow.mdx";
+
+Get a list of new prospects who match your ideal customer **and** just showed a reason to buy, in one conversation. Your assistant searches the Directory, Gojiberry's pool of B2B leads and companies, with signal filters. Searching is free, and you pay only for the people you reveal.
+
+## Which signals work on demand
+
+Four signals can be searched instantly in the Directory. The others are found over time by an agent that watches LinkedIn, so they can't be searched in one go.
+
+| Signal | Instant search in the Directory | Found over time by an AI sales agent |
+| --- | --- | --- |
+| Started a new job in the last 3 months | Yes | Yes |
+| Company raised a round in the last 6 months, or since a date you choose | Yes | Yes |
+| Company has at least one open job | Yes | Yes |
+| Active on LinkedIn (posted, commented, or reacted) in the last 90 days | Yes | Yes |
+| Company hires for a technology, such as HubSpot | Companies only, see [Find companies similar to your best customers](/mcp/use-cases/find-companies-like-your-best-customers) | Yes |
+| New Director-level or higher decision maker | No | Yes |
+| Company hiring fast (hiring surge) | No | Yes |
+| Liked or commented posts on a topic, a competitor's page, or an influencer's | No | Yes |
+| Visited your LinkedIn profile, or follows your company page | No | Yes |
+
+For the signals in the last column, [launch an AI sales agent](/mcp/use-cases/launch-a-full-cycle-agent): it adds matching people to a list as it finds them, over the following days. To get the people who engaged with **one** post right now, [import that post's likers and commenters](/mcp/use-cases/linkedin-post-engagers-to-campaign) instead.
+
+## Before you start
+
+<Prerequisites />
+- No agent or existing contacts needed. Revealing people uses credits: 0.5 per person.
+
+## Ask
+
+> *"Find VPs of Marketing in Germany at companies of 201 to 1,000 people that raised a round recently and are hiring. Only people active on LinkedIn. Show me the first 25."*
+
+> *"Who are the sales leaders in the UK who started a new job in the last three months, at software companies of 51 to 200 people?"*
+
+> *"I sell payroll software. Find me HR directors in France at companies that just raised money."*
+
+## What the assistant does
+
+1. `get_directory_industries` and `get_directory_locations` when it needs the exact labels. Free.
+2. `search_leads` with your ideal customer (`jobTitle`, `location`, `companySize`, `industry`) and the signal filters: `hasRecentlyChangedJob`, `hasRecentFundingRound` (or `companyLastFundingRoundSince` for another window), `isCompanyHiring`, and `hasRecentActivity`. Free. A person has to match every filter sent. The preview shows each person's first name, job title, location, and industry, whether they are already one of your contacts, and how many people match in total.
+3. It narrows or widens the search until the total looks right, and pages through with `page` (up to 10,000 results). Free.
+4. `reveal_leads` with the people you pick, and a list's `listId` to save them as contacts. 0.5 credit each, company included. People already among your own contacts are skipped and not charged.
+
+`industry` ranks matching companies first rather than excluding the others. For a strict filter on B2B or SaaS companies, start from companies: see [Find companies similar to your best customers](/mcp/use-cases/find-companies-like-your-best-customers).
+
+**If nothing comes back:** signals cut volume fast. Ask the assistant to drop the signal that matters least, widen the company size, add job title variants, or use an older funding date. If a signal you asked for isn't in the instant list above, the assistant should say so and suggest an AI sales agent, not search without it.
+
+## Example answer
+
+<Note>
+  Illustrative example: names, numbers, and companies are made up.
+</Note>
+
+> I found **184** VPs and Heads of Marketing in Germany at companies of 201 to 1,000 people that raised a round in the last 6 months, are hiring, and are active on LinkedIn. 3 are already in your contacts. The first 5:
+>
+> | First name | Job title | Location | Industry |
+> | --- | --- | --- | --- |
+> | Anna | VP Marketing | Berlin | Software Development |
+> | Lukas | Head of Growth Marketing | Munich | Financial Services |
+> | Sophie | VP Marketing DACH | Hamburg | Software Development |
+> | Jonas | Head of Marketing | Cologne | IT Services |
+> | Mia | VP Brand & Demand | Berlin | Software Development |
+>
+> Revealing all 25 on this page would use 12.5 credits. Should I reveal them into a new list?
+
+## Credits and safety
+
+- Searching and paging are free. Each revealed person costs 0.5 credit, company included, and revealing the same person again costs again.
+- `reveal_leads` tells the assistant to state the credits and wait for your OK. That is an instruction to the assistant: also set your assistant to ask before tools that spend credits.
+- Revealed people include no email or phone. Finding them costs extra: see [Enrich prospects with contact details](/mcp/use-cases/enrich-prospects-with-contact-details). If your workspace finds emails or phones automatically for new contacts, those lookups can run after a reveal into a list.
+- If the list belongs to an active campaign, the people you reveal into it can be contacted from the campaign's next launch, unless the campaign is in review mode.
+
+## Choose the right workflow
+
+<ChooseWorkflow />
+
+## Related
+
+- [Find new B2B prospects](/mcp/use-cases/build-a-list-from-the-directory) without signals, and [Enrich prospects with contact details](/mcp/use-cases/enrich-prospects-with-contact-details).
+- [Directory leads with buying signals](/tutorials/directory-buying-signals): the same search with the API, and [Search leads](/api-reference/directory/search-leads).
+- New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
