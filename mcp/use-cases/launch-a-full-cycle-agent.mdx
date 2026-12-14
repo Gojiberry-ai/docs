@@ -6,20 +6,33 @@ icon: "rocket"
 keywords: ["AI sales agent", "AI SDR agent", "Full Cycle agent", "create agent", "AI SDR", "automated outreach", "LinkedIn campaign", "source agent", "signals", "ICP", "create_full_cycle_agent", "update_full_cycle_agent"]
 ---
 
+import Prerequisites from "/snippets/mcp-prerequisites.mdx";
 import ChooseWorkflow from "/snippets/mcp-choose-workflow.mdx";
 
 An AI sales agent keeps working after you close the chat: every day it finds new people who match your ideal customer and show buying signals, and contacts them. In Gojiberry, this is a **Full Cycle agent**. It has three parts linked by one list: a **source agent** finds leads that match your ideal customer and their buying signals, the **list** collects them, and a **campaign** contacts everyone who lands in it. Your assistant creates all three with one tool, `create_full_cycle_agent`. See [Core concepts](/core-concepts) for how they fit together.
+
+## Before you start
+
+<Prerequisites />
+- A LinkedIn account connected to Gojiberry for LinkedIn steps, or a connected mailbox (Gmail, Outlook, or IMAP) for email steps. Accounts are connected in the app.
+- Free campaign capacity for the campaign to start: 2 active campaigns per account, plus one per Full Cycle agent add-on.
 
 ## Ask
 
 > *"Create a Gojiberry agent that finds Heads of Sales and VPs of Sales at French SaaS companies of 51 to 200 people, especially those hiring or talking about their sales pipeline. Contact them on LinkedIn with a connection request and two short AI-written follow-ups about cutting prospecting time. Leave the campaign off: I want to check the first leads before anyone is contacted."*
 
+> *"Set up an AI sales agent to find Heads of Sales at companies showing buying signals."*
+
+> *"I want something that finds new potential customers every day and messages them on LinkedIn: CFOs at logistics companies of 200 to 1,000 people in the US."*
+
 ## What the assistant does
 
-1. `list_linkedin_seats` to find the LinkedIn account that will send, and asks you which one if you have several.
-2. It drafts the targeting (job titles, industry, size, location), up to 15 signals, and the steps, and shows them to you.
+1. `list_linkedin_seats` to find the LinkedIn account that will send, or `list_email_seats` for the mailboxes of email steps, and asks you which one if you have several.
+2. It drafts the targeting (job titles, industry, size, location), the signals (optional; 4 to 15 when used), and the steps, and shows them to you.
 3. Once you agree, `create_full_cycle_agent` creates the list, the source agent, and the campaign. The campaign stays off because you asked. By default, it starts active and contacts new leads every day.
 4. It gives you the agent's id (the campaign's id) and the list's id.
+
+**If no leads arrive:** leads arrive over the following hours and days, not instantly. Each event signal, such as funding or hiring, runs at most once every 72 hours. If the list stays empty, ask "What did the agent find so far?": `get_agent_logs` shows each run and why leads were rejected. Widen the job titles, sizes, or locations with `update_full_cycle_agent`, or run one signal now with `launch_source_signal` (10 credits; its leads can take up to 30 minutes to appear).
 
 <Note>
   Without the "leave it off" part, the campaign starts right away and contacts leads as they arrive. If your account is already running its maximum number of campaigns, creating an active one fails; see [Troubleshooting](/mcp/troubleshooting).
@@ -43,9 +56,38 @@ An AI sales agent keeps working after you close the chat: every day it finds new
 
 The assistant sends `agent: false`: the agent finds no leads on its own, and you fill its list with contacts, [LinkedIn imports](/mcp/use-cases/linkedin-post-engagers-to-campaign), or Directory reveals.
 
+## Example answer
+
+<Note>
+  Illustrative example: names, numbers, and companies are made up.
+</Note>
+
+> I created **"Sales leaders, French SaaS"**:
+>
+> | Part | What it does |
+> | --- | --- |
+> | Lead finder | Heads and VPs of Sales at French SaaS companies of 51 to 200 people. Signals: hiring, recent funding, new decision maker, and posts about "sales pipeline" and "outbound" |
+> | List | "Sales leaders, French SaaS" (id 412) |
+> | Campaign | Connection request, then 2 AI-written follow-ups, 3 and 7 days apart, from Camille's LinkedIn account. **Off**, as you asked |
+>
+> Leads should start arriving within a day. Ask me "What did the agent find so far?" before you start the outreach.
+
+## Credits and safety
+
+- Creating the agent is free. `launch_source_signal` costs 10 credits per launch, even when it finds no one. AI voice message steps cost 2 credits per voice, and a website visitor agent about 4 credits per company it identifies.
+- The campaign starts contacting leads as soon as it is created, unless you ask for it off. Set your assistant to ask before `create_full_cycle_agent` and `update_full_cycle_agent`.
+- Each LinkedIn account sends at most 30 invitations and 50 messages a day, whatever the weekly limits.
+- To approve each lead before anyone is contacted, ask for review mode on the campaign: new leads then wait for your OK.
+
 ## Choose the right workflow
 
 <ChooseWorkflow />
+
+## Related
+
+- [Find new prospects with buying signals](/mcp/use-cases/find-new-prospects-with-buying-signals) to test a targeting instantly before the agent runs it every day.
+- [Prioritize your hottest leads](/mcp/use-cases/prioritize-your-hottest-leads) and [Manage and prioritize LinkedIn replies](/mcp/use-cases/triage-linkedin-replies) once leads come in.
+- New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
 
 ## Same thing with the API
 

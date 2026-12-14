@@ -6,11 +6,22 @@ icon: "inbox"
 keywords: ["LinkedIn replies", "interested prospects", "prioritize replies", "manage replies", "LinkedIn inbox", "unibox", "reply triage", "draft replies", "interested leads", "send LinkedIn message", "list_unibox_threads", "send_unibox_message"]
 ---
 
+import Prerequisites from "/snippets/mcp-prerequisites.mdx";
+
 Know which replies need you first. Gojiberry gathers the conversations of all your LinkedIn seats in one inbox. Your assistant goes through it with you, puts the interested prospects at the top, writes the answers, and sends them in the right thread.
+
+## Before you start
+
+<Prerequisites />
+- A LinkedIn account connected to Gojiberry. The inbox holds the conversations of your connected accounts.
 
 ## Ask
 
 > *"Summarize the LinkedIn replies I got this week in Gojiberry. Group them into interested, not now, and not interested, and draft an answer for each interested one. Don't send anything yet."*
+
+> *"Which prospects replied with interest this week? Put them first, and tell me what each one asked."*
+
+> *"Who answered my LinkedIn messages and actually wants to talk?"*
 
 ## What the assistant does
 
@@ -18,6 +29,8 @@ Know which replies need you first. Gojiberry gathers the conversations of all yo
 2. `get_unibox_thread_messages` on each conversation that has a new reply.
 3. `list_contacts` with `state: answered` when it needs the contacts who replied, and `get_contact` for their context (signals, company, campaign).
 4. It groups the replies and drafts answers in your tone. Nothing is sent.
+
+**If nothing comes back:** check that your LinkedIn account is still connected (`list_linkedin_seats`) and widen the period. The assistant judges interest from the messages: ask it to quote the line that made it say "interested" when a call isn't obvious.
 
 ## Send the answers
 
@@ -37,6 +50,33 @@ The assistant calls `send_unibox_message` once per thread. This sends a real Lin
 <Tip>
   Paste one or two of your best past replies into the conversation and ask the assistant to match their tone. Drafts then sound like you, not like an AI.
 </Tip>
+
+## Example answer
+
+<Note>
+  Illustrative example: names, numbers, and companies are made up.
+</Note>
+
+> You got 9 replies this week. **3 interested**, put first:
+>
+> | Lead | Said | Draft answer |
+> | --- | --- | --- |
+> | Marie Laurent, Northwind | "Sounds interesting, what does it cost for 5 people?" | Pricing for 5 seats and a link to book 20 minutes |
+> | Tom Wright, Fabrikam | "Can you send a deck?" | A short summary, and the offer to walk him through it live |
+> | Julien Moreau, Contoso | "Let's talk next week" | Two time slots, Tuesday and Thursday |
+>
+> **Not now (4):** 2 asked to come back next quarter. **Not interested (2).** Nothing was sent.
+
+## Credits and safety
+
+- Reading the inbox and drafting are free.
+- `send_unibox_message` sends a real LinkedIn message that cannot be undone. Set your assistant to ask before it every time, and turn off any mode that approves tools on its own.
+- `create_webhook` sends lead and conversation data to the URL you give it: check the URL before you approve.
+
+## Related
+
+- [Prioritize your hottest leads](/mcp/use-cases/prioritize-your-hottest-leads) to decide who to follow up with next.
+- New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
 
 ## Same thing with the API
 

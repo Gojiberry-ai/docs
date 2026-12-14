@@ -6,6 +6,8 @@ icon: "chart-line"
 keywords: ["team activity", "sales team reporting", "pipeline review", "weekly report", "reply rate", "team stats", "sales manager", "get_team_activity", "list_team_activity_members"]
 ---
 
+import Prerequisites from "/snippets/mcp-prerequisites.mdx";
+
 The Team activity page in Gojiberry shows what each member's agents did. Your assistant reads the same numbers and can turn them into the review you would otherwise build by hand.
 
 For any date range, it gets:
@@ -19,13 +21,19 @@ Contacted, invitations, messages, and replies count distinct leads over the peri
 
 That is enough to decide where to act this week: which campaign to rewrite because it sends but gets no replies, which member's approach to copy, and whether the team finds enough leads to keep its campaigns busy.
 
-<Note>
-  Team activity is for organization owners and admins, and always covers your own workspace. A member's account gets `403`.
-</Note>
+## Before you start
+
+<Prerequisites />
+- You are an owner or admin of your Gojiberry organization. Team activity always covers your own workspace, and a member's account gets `403`.
+- Editing a member's campaign also needs the owner's account, to act as that member.
 
 ## Ask
 
 > *"How did the team do last week in Gojiberry? Give me the totals compared to the week before, then who sent the most messages and who has the best reply rate. Flag any campaign with many messages and no replies."*
+
+> *"Which campaign should we fix this week, and why?"*
+
+> *"How is my sales team doing compared to last week?"*
 
 ## What the assistant does
 
@@ -34,6 +42,8 @@ That is enough to decide where to act this week: which campaign to rewrite becau
 3. It compares, ranks, and flags. All of this is free.
 
 Dates are UTC days. Each day is counted the next morning, so a question about today is answered through yesterday.
+
+**If nothing comes back:** a `403` means you are not an owner or admin. All zeros usually mean the period is too recent: today is counted tomorrow morning. Ask for last week or the last 30 days.
 
 ## Go deeper
 
@@ -48,6 +58,33 @@ Campaigns, leads, and replies belong to each member, so these questions need you
 <Tip>
   Paste the same prompt every Monday, or keep it in your assistant's saved prompts or project instructions, so the review always has the same shape.
 </Tip>
+
+## Example answer
+
+<Note>
+  Illustrative example: names, numbers, and companies are made up.
+</Note>
+
+> **Last week vs the week before**
+>
+> | | Last week | Week before |
+> | --- | --- | --- |
+> | Leads found | 640 | 580 |
+> | Messages sent | 410 | 395 |
+> | Replies | 37 (9.0%) | 28 (7.1%) |
+> | Interested | 11 | 7 |
+>
+> Sarah sent the most messages (160). Karim has the best reply rate (14%). **To fix:** Sarah's "SaaS founders" campaign sent 70 messages and got no replies: its first message may need a rewrite.
+
+## Credits and safety
+
+- Team activity is read-only and free.
+- Acting as a member (`impersonate_user`) runs every later call on their data until you switch back. Check that an edit runs on the right campaign before you approve it.
+
+## Related
+
+- [Manage and prioritize LinkedIn replies](/mcp/use-cases/triage-linkedin-replies) to read the replies behind the numbers, and [Launch an AI sales agent](/mcp/use-cases/launch-a-full-cycle-agent) when a member needs more leads.
+- New to the MCP server? Start with [Connect your assistant](/mcp-server#connect-your-assistant).
 
 ## Same thing with the API
 
