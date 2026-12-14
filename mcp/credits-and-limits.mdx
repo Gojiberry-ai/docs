@@ -71,7 +71,7 @@ These tools have effects outside Gojiberry or cannot be undone:
 - `activate_campaign`, `create_full_cycle_agent` (its campaign starts active unless you ask otherwise), `approve_contact`, `add_contacts_to_list`, and the LinkedIn imports into a list linked to an active campaign all lead to real outreach.
 - `delete_contact`, `delete_campaign`, `delete_source`, `delete_full_cycle_agent`, and `delete_webhook` are permanent. Deleting a contact also keeps it out of future imports.
 - `create_webhook` and `update_webhook` send lead data to the URL you give.
-- `update_linkedin_seat` changes the limits, schedule, or proxy of every campaign sending from that seat. `connect_linkedin_seat_cookie` replaces the LinkedIn session already on the seat, and the link from `get_linkedin_seat_connection_link` never expires: anyone who has it can connect an account to the seat while it is disconnected.
+- `update_linkedin_seat` changes the limits, schedule, or proxy of every campaign sending from that seat. `connect_linkedin_seat_cookie` replaces the LinkedIn session already on the seat and removes its saved Infinite Login credentials, so automatic reconnection stops until you save them again in the app, and the link from `get_linkedin_seat_connection_link` never expires: anyone who has it can connect an account to the seat while it is disconnected.
 
 To stay in control:
 
