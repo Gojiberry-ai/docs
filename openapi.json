@@ -1184,10 +1184,429 @@
         ]
       }
     },
+    "/v1/contact/{id}/generate-message": {
+      "post": {
+        "description": "Generates a personalized AI message for one AI-mode campaign step of the contact without saving or sending it (free, 0 credits). Works for LinkedIn message (`message`), email (`email`), and InMail (`inMail`) steps configured with `messageMode: \"ai\"`. To save the generated message on the contact for that step, pass `{ stepNumber, content }` (plus `subject` for email/InMail and optional `parts` for split LinkedIn messages — omit `stepType`) to `PATCH /v1/contact/{id}` in `personalizedMessages`. For AI voice message steps (`voiceMessage`), use `POST /v1/contact/{id}/ai-voice-message/{stepNumber}/script` instead.",
+        "operationId": "ContactExternalController_generateMessage",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateContactMessageExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI message preview (not saved on the contact)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stepNumber": {
+                      "type": "integer"
+                    },
+                    "stepId": {
+                      "type": "string"
+                    },
+                    "stepType": {
+                      "type": "string",
+                      "enum": [
+                        "message",
+                        "email",
+                        "inMail"
+                      ]
+                    },
+                    "subject": {
+                      "type": "string",
+                      "description": "Present for email and inMail steps"
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "Generated message text (HTML for email steps, plain text for LinkedIn message and inMail steps)"
+                    },
+                    "parts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Present for LinkedIn message steps when the campaign splits messages into multiple conversation bubbles"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Contact is not in a campaign, step is not an AI message/email/inMail step, or templateId is incompatible"
+          },
+          "404": {
+            "description": "Contact, campaign, step, or template not found"
+          },
+          "409": {
+            "description": "stepId does not match the current campaign step at stepNumber"
+          },
+          "429": {
+            "description": "Rate limit exceeded (10 per minute, 60 per hour)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Preview an AI-generated LinkedIn, email, or InMail message for a contact",
+        "tags": [
+          "Contacts"
+        ]
+      }
+    },
+    "/v1/contact/{id}/ai-voice-message/{stepNumber}": {
+      "get": {
+        "description": "Returns the current AI voice message state for the given AI `voiceMessage` step of the contact: `not_generated`, `generated` (unsent audio ready on the contact), `sent`, or `skipped`, along with the configured `voiceId`, `templateId`, `script`, `audioUrl`, and `creditCost` (2 credits to speak a script).",
+        "operationId": "ContactExternalController_getAiVoiceMessage",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "stepNumber",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "AI voice message state for the contact step",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "contactId": {
+                      "type": "integer"
+                    },
+                    "campaignId": {
+                      "type": "integer"
+                    },
+                    "stepNumber": {
+                      "type": "integer"
+                    },
+                    "stepId": {
+                      "type": "string"
+                    },
+                    "voiceId": {
+                      "type": "integer"
+                    },
+                    "templateId": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "sent": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "not_generated",
+                        "generated",
+                        "sent",
+                        "skipped"
+                      ]
+                    },
+                    "script": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "audioUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "audioVoiceId": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "creditCost": {
+                      "type": "integer",
+                      "example": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Step is not an AI voice message step"
+          },
+          "404": {
+            "description": "Contact or campaign not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get AI voice message state for a contact campaign step",
+        "tags": [
+          "Contacts"
+        ]
+      },
+      "post": {
+        "description": "Speaks the provided `script` (max 500 characters) using the voice configured on the AI `voiceMessage` step, uploads the M4A audio, and stores it on the contact for that step. Charges 2 organization credits (`ACCOUNT_INSUFFICIENT_CREDITS` if the balance is too low); credits are automatically refunded if generation fails or the step/contact changes while generating.",
+        "operationId": "ContactExternalController_generateAiVoiceMessage",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "stepNumber",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateAiVoiceMessageExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Voice message generated and saved on the contact"
+          },
+          "400": {
+            "description": "Not enough credits (ACCOUNT_INSUFFICIENT_CREDITS), invalid script, step is not an AI voice message, or already sent or skipped"
+          },
+          "404": {
+            "description": "Contact, campaign, or voice not found"
+          },
+          "409": {
+            "description": "The lead or campaign step changed or was sent while generating (credits refunded)"
+          },
+          "429": {
+            "description": "Rate limit exceeded (5 per minute, 30 per hour)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Generate and save an AI voice message audio for a contact step (2 credits)",
+        "tags": [
+          "Contacts"
+        ]
+      },
+      "delete": {
+        "description": "Clears the stored unsent AI voice message draft for a pending step so a new script/audio can be generated manually or automatically when the lead reaches the step.",
+        "operationId": "ContactExternalController_removeAiVoiceMessage",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "stepNumber",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "stepId",
+            "required": false,
+            "in": "query",
+            "description": "Optional step ID guard; returns 409 if the campaign step at stepNumber changed",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unsent AI voice message removed"
+          },
+          "400": {
+            "description": "Step is not an AI voice message step or was already sent or skipped"
+          },
+          "404": {
+            "description": "Contact or campaign not found"
+          },
+          "409": {
+            "description": "stepId mismatch or the voice message was sent concurrently while removing"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove an unsent AI voice message for a contact step",
+        "tags": [
+          "Contacts"
+        ]
+      }
+    },
+    "/v1/contact/{id}/ai-voice-message/{stepNumber}/script": {
+      "post": {
+        "description": "Writes an AI voice message script for an unsent AI `voiceMessage` step without saving it or charging voice credits (0 credits). Review or edit the returned script, then pass it to `POST /v1/contact/{id}/ai-voice-message/{stepNumber}` to generate and save the audio (2 credits).",
+        "operationId": "ContactExternalController_writeAiVoiceMessageScript",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "stepNumber",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteAiVoiceMessageScriptExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Draft script written for review before speaking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "script": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Step is not an AI voice message step or was already sent or skipped"
+          },
+          "404": {
+            "description": "Contact, campaign, or voice not found"
+          },
+          "409": {
+            "description": "stepId does not match the current campaign step at stepNumber"
+          },
+          "429": {
+            "description": "Rate limit exceeded (10 per minute, 60 per hour)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft an AI voice message script for a contact step",
+        "tags": [
+          "Contacts"
+        ]
+      }
+    },
     "/v1/campaign": {
       "post": {
         "deprecated": true,
-        "description": "**Deprecated: use `POST /v1/full-cycle-agent`**, which creates the list, the source agent and this campaign in one call, so no source agent is left without its campaign. This endpoint still works.\n\nCreate a campaign with its steps, lead source lists and sending seats. A campaign is the **campaign agent** — the outreach half of a **Full Cycle agent**. To create a new agent, use `POST /v1/full-cycle-agent`, which creates the list, the source agent and this campaign together. Existing integrations calling this route pass the lists to reach out to in `listIds`. **At least one list (lead source) is required.** The campaign reaches out to the contacts of its lists; lists are typically filled by a source agent (the lead finder, see `POST /v1/agent`) or by importing contacts. If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts), a `linkedinSeatId` is required. When the feature is enabled for your account, `linkedinSeatIds` sends the LinkedIn steps from several of your seats: new leads rotate across them and each lead keeps the same seat for the whole sequence. If it contains email steps, at least one `emailSeatId` is required; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, and `delayAfterLastStep` must be at least 1 day (see the `steps` field for per-type fields and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default (`excludeFirstDegreeFromCampaigns: false` keeps them). **Once activated, the campaign starts the outreach automatically on a daily basis**, at the launch hour and on the active days of its LinkedIn seat (set in the app); an email-only campaign takes its own `launchHour` and `activeDays`. The other settings (invite window `skipInvitationAfterDays`, split messages, `tone`, `goal`) and the pre-invite profile visit and post likes of the Connection Request step are described on their fields. A campaign created active (the default) needs free campaign capacity, as when activating one with `PATCH /v1/campaign/{id}/status`: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and no campaign is created. Pass `active: false` to create it paused.",
+        "description": "**Deprecated: use `POST /v1/full-cycle-agent`**, which creates the list, the source agent and this campaign in one call, so no source agent is left without its campaign. This endpoint still works.\n\nCreate a campaign with its steps, lead source lists and sending seats. A campaign is the **campaign agent** — the outreach half of a **Full Cycle agent**. To create a new agent, use `POST /v1/full-cycle-agent`, which creates the list, the source agent and this campaign together. Existing integrations calling this route pass the lists to reach out to in `listIds`. **At least one list (lead source) is required.** The campaign reaches out to the contacts of its lists; lists are typically filled by a source agent (the lead finder, see `POST /v1/agent`) or by importing contacts. If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, inMail), a `linkedinSeatId` is required. When the feature is enabled for your account, `linkedinSeatIds` sends the LinkedIn steps from several of your seats: new leads rotate across them and each lead keeps the same seat for the whole sequence. If it contains email steps, at least one `emailSeatId` is required; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, optional `accepted`/`notAccepted` branches after the Connection Request (`inMail` is only allowed on `notAccepted` and requires LinkedIn Premium or Sales Navigator on every LinkedIn sender), and `delayAfterLastStep` must be at least 1 day except on the first `notAccepted` step (see the `steps` field for per-type fields, attachments/GIFs, and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default (`excludeFirstDegreeFromCampaigns: false` keeps them). **Once activated, the campaign starts the outreach automatically on a daily basis**, at the launch hour and on the active days of its LinkedIn seat (set in the app); an email-only campaign takes its own `launchHour` and `activeDays`. The other settings (invite window `skipInvitationAfterDays`, split messages, `tone`, `goal`) and the pre-invite profile visit and post likes of the Connection Request step are described on their fields. A campaign created active (the default) needs free campaign capacity, as when activating one with `PATCH /v1/campaign/{id}/status`: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and no campaign is created. Pass `active: false` to create it paused. This endpoint is rate limited to 20 requests per minute.",
         "operationId": "CampaignExternalController_create",
         "parameters": [
           {
@@ -1229,6 +1648,9 @@
           },
           "404": {
             "description": "List or seat not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (20 requests per minute)."
           }
         },
         "security": [
@@ -1335,7 +1757,7 @@
         ]
       },
       "patch": {
-        "description": "Update campaign name, review mode (`isManual`), settings, associated list IDs, and the content of existing steps. **Steps must keep the same length and type order.** In the steps, you can edit the delays (`delayAfterLastStep`), the message, subject and same/AI mode of LinkedIn message, email and InMail steps, the invitation note, the pre-invite profile visit and post likes of the Connection Request step, and the AI template (`templateId`, see `GET /v1/ai-template`) of LinkedIn message, email, InMail and AI voice message steps. The campaign settings can be changed too: the invite window (`skipInvitationAfterDays`), split messages, 1st-degree exclusion, `tone` and `goal`, and the `launchHour` and `activeDays` of an email-only campaign. With `isManual` set to true, new leads wait for a user to accept them before any outreach: list them with `GET /v1/contact?listId={listId}&review=to_review`.",
+        "description": "Update campaign name, review mode (`isManual`), settings, associated list IDs, and campaign steps. You can edit step content in place, add or remove steps, reorder steps (when no contacts have started progressing), toggle `invitation` <-> `invitationNote`, configure `accepted`/`notAccepted` branches (when the campaign can split on acceptance), and attach or clear files (`fileUrl`/`fileName`) or GIFs (`gifUrl`) on LinkedIn `message` steps. Pass each preserved step's stable `id` (from `GET /v1/campaign/{id}`) and omit `id` on new steps; use `removedStepsProgress` (`resend` or `continue`) and `refuseRemovingStartedConnectionRequest` when removing steps. The campaign settings can be changed too: the invite window (`skipInvitationAfterDays`), split messages, 1st-degree exclusion, `tone` and `goal`, and the `launchHour` and `activeDays` of an email-only campaign. With `isManual` set to true, new leads wait for a user to accept them before any outreach: list them with `GET /v1/contact?listId={listId}&review=to_review`. This endpoint is rate limited to 20 requests per minute.",
         "operationId": "CampaignExternalController_update",
         "parameters": [
           {
@@ -1378,13 +1800,16 @@
             }
           },
           "400": {
-            "description": "Invalid step update, setting or list assignment (e.g. `launchHour` on a campaign with LinkedIn steps)"
+            "description": "Invalid step update, media URL, setting or list assignment (e.g. `launchHour` on a campaign with LinkedIn steps)"
           },
           "404": {
             "description": "Campaign, list or AI template not found"
           },
           "409": {
             "description": "The campaign steps were changed by another save while this update was applied: fetch the campaign and retry"
+          },
+          "429": {
+            "description": "Rate limit exceeded (20 requests per minute)."
           }
         },
         "security": [
@@ -2763,7 +3188,7 @@
     },
     "/v1/full-cycle-agent": {
       "post": {
-        "description": "**This is the endpoint to call to create a new agent.** A Full Cycle agent is a **source agent** (the lead finder) and a **campaign** (the outreach) linked through a **list**: the source agent imports the leads it finds into the list, and the campaign reaches out to them. In Gojiberry, a source agent always comes with its campaign, so **call this endpoint even when the agent has no signal** (`agent.variables` omitted or empty): the list, the source agent and the campaign are all created in this one call. It replaces the deprecated `POST /v1/agent` and `POST /v1/campaign`, and you no longer need to create a list first.\n\nThe three resources are created in this order: the list, then the campaign, then the source agent, all named after `name`. **If any step fails, what was already created is deleted** and the error of the failed step is returned. This cleanup is best effort: if it fails too, check `GET /v1/list` and `GET /v1/campaign` for a record named after `name` before retrying. The response holds the three of them; **the campaign `id` is the ID of the Full Cycle agent**, used by `PATCH` and `DELETE /v1/full-cycle-agent/{id}`.\n\n**The lead sourcing is optional: bring your own leads with `agent: false`.** The source agent is then created with no targeting, no signal and the smart lead finder off, so it never adds leads by itself. **You import the leads into the list yourself**, using `list.id` from the response: create contacts with `POST /v1/contact` (with `listId`), add existing contacts with `POST /v1/contact/list/{listId}/contacts`, or import them from LinkedIn with the `POST /v1/linkedin-import/...` routes (post engagers, company followers, 1st-degree connections, Sales Navigator or LinkedIn searches, profile visitors, single profiles). The campaign reaches out to every lead added to the list. The same applies to an `agent` object sent with no targeting and no signal: the smart lead finder is turned off, since it would otherwise fill the campaign with random people.\n\n**Source agent (`agent`).** If the active agent limit is reached, the agent is still created but paused. Signals (`variables`) are optional; when sent, send 4 to 15, or 4 to 14 for a `website-visitor` agent, whose website visitor signal is added automatically and takes one place. Each signal is a `{ \"type\", \"value\" }` object, and **the `value` format depends on the `type`**: a quoted keyword of 1 to 3 words for `SEARCH_KEYWORD` (`\"\\\"cold email\\\"\"`), a LinkedIn company page URL for `COMPETITOR_PAGE_URL` (`https://www.linkedin.com/company/lemlist`), a LinkedIn profile URL for `INFLUENCER_PAGE_URL` (`https://www.linkedin.com/in/johndoe`), the literal `\"true\"` for event signals (`RECENTLY_CHANGED_JOB`, `HIRING`, ...), and a lowercase technology name for `TECHNOLOGY` (`hubspot`). `VISITED_PROFILE` and `YOUR_COMPANY_FOLLOWERS` also need `needsUserToken: true` and a `linkedinSeatId`. The API does not validate values: a malformed keyword, URL, or technology is saved anyway, and that signal then finds no leads or the wrong ones. The `value` field of the variable schema lists the exact format for every type.\n\n**Campaign (`campaign`).** If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts), a `linkedinSeatId` is required. If it contains email steps, at least one email seat is required in `campaign.emailSeatIds`; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, and `delayAfterLastStep` must be at least 1 day (see the `steps` field for per-type fields and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default (`excludeFirstDegreeFromCampaigns: false` keeps them). **Once activated, the campaign starts the outreach automatically on a daily basis**, at the launch hour and on the active days of its LinkedIn seat (set in the app); an email-only campaign takes its own `launchHour` and `activeDays`. The other settings (invite window `skipInvitationAfterDays`, split messages, `tone`, `goal`) and the pre-invite profile visit and post likes of the Connection Request step are described on their fields. A campaign created active (the default) needs free campaign capacity: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and the list is deleted again. Pass `campaign.active: false` to create it paused.",
+        "description": "**This is the endpoint to call to create a new agent.** A Full Cycle agent is a **source agent** (the lead finder) and a **campaign** (the outreach) linked through a **list**: the source agent imports the leads it finds into the list, and the campaign reaches out to them. In Gojiberry, a source agent always comes with its campaign, so **call this endpoint even when the agent has no signal** (`agent.variables` omitted or empty): the list, the source agent and the campaign are all created in this one call. It replaces the deprecated `POST /v1/agent` and `POST /v1/campaign`, and you no longer need to create a list first.\n\nThe three resources are created in this order: the list, then the campaign, then the source agent, all named after `name`. **If any step fails, what was already created is deleted** and the error of the failed step is returned. This cleanup is best effort: if it fails too, check `GET /v1/list` and `GET /v1/campaign` for a record named after `name` before retrying. The response holds the three of them; **the campaign `id` is the ID of the Full Cycle agent**, used by `PATCH` and `DELETE /v1/full-cycle-agent/{id}`.\n\n**The lead sourcing is optional: bring your own leads with `agent: false`.** The source agent is then created with no targeting, no signal and the smart lead finder off, so it never adds leads by itself. **You import the leads into the list yourself**, using `list.id` from the response: create contacts with `POST /v1/contact` (with `listId`), add existing contacts with `POST /v1/contact/list/{listId}/contacts`, or import them from LinkedIn with the `POST /v1/linkedin-import/...` routes (post engagers, company followers, 1st-degree connections, Sales Navigator or LinkedIn searches, profile visitors, single profiles). The campaign reaches out to every lead added to the list. The same applies to an `agent` object sent with no targeting and no signal: the smart lead finder is turned off, since it would otherwise fill the campaign with random people.\n\n**Source agent (`agent`).** If the active agent limit is reached, the agent is still created but paused. Signals (`variables`) are optional; when sent, send 4 to 15, or 4 to 14 for a `website-visitor` agent, whose website visitor signal is added automatically and takes one place. Each signal is a `{ \"type\", \"value\" }` object, and **the `value` format depends on the `type`**: a quoted keyword of 1 to 3 words for `SEARCH_KEYWORD` (`\"\\\"cold email\\\"\"`), a LinkedIn company page URL for `COMPETITOR_PAGE_URL` (`https://www.linkedin.com/company/lemlist`), a LinkedIn profile URL for `INFLUENCER_PAGE_URL` (`https://www.linkedin.com/in/johndoe`), the literal `\"true\"` for event signals (`RECENTLY_CHANGED_JOB`, `HIRING`, ...), and a lowercase technology name for `TECHNOLOGY` (`hubspot`). `VISITED_PROFILE` and `YOUR_COMPANY_FOLLOWERS` also need `needsUserToken: true` and a `linkedinSeatId`. The API does not validate values: a malformed keyword, URL, or technology is saved anyway, and that signal then finds no leads or the wrong ones. The `value` field of the variable schema lists the exact format for every type.\n\n**Campaign (`campaign`).** If the campaign contains any LinkedIn step (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, inMail), a `linkedinSeatId` is required. If it contains email steps, at least one email seat is required in `campaign.emailSeatIds`; multiple email seats (up to 100) are only allowed when the campaign has email steps exclusively. Step rules: at most one Connection Request step, an invitation cannot come after a LinkedIn message or voice message, optional `accepted`/`notAccepted` branches after the Connection Request (`inMail` is only allowed on `notAccepted` and requires LinkedIn Premium or Sales Navigator on every LinkedIn sender), and `delayAfterLastStep` must be at least 1 day except on the first `notAccepted` step (see the `steps` field for per-type fields, attachments/GIFs, and limits). When the campaign has a Connection Request step, 1st-degree connections are excluded from the campaign by default (`excludeFirstDegreeFromCampaigns: false` keeps them). **Once activated, the campaign starts the outreach automatically on a daily basis**, at the launch hour and on the active days of its LinkedIn seat (set in the app); an email-only campaign takes its own `launchHour` and `activeDays`. The other settings (invite window `skipInvitationAfterDays`, split messages, `tone`, `goal`) and the pre-invite profile visit and post likes of the Connection Request step are described on their fields. A campaign created active (the default) needs free campaign capacity: each account can run 2 campaigns, plus one per assigned Full-cycle Agent add-on. If the account is at capacity, a Full-cycle Agent add-on from the organization is assigned automatically; otherwise the request fails with 400 and the list is deleted again. Pass `campaign.active: false` to create it paused. This endpoint is rate limited to 20 requests per minute.",
         "operationId": "FullCycleAgentExternalController_create",
         "parameters": [
           {
@@ -2798,10 +3223,13 @@
             }
           },
           "400": {
-            "description": "Invalid payload (e.g. 1 to 3 signals, invalid steps or seat configuration), or no free campaign capacity to create the campaign active"
+            "description": "Invalid payload (e.g. 1 to 3 signals, invalid steps, media URL, or seat configuration), or no free campaign capacity to create the campaign active"
           },
           "404": {
             "description": "LinkedIn seat or email seat not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (20 requests per minute)."
           }
         },
         "security": [
@@ -2817,7 +3245,7 @@
     },
     "/v1/full-cycle-agent/{id}": {
       "patch": {
-        "description": "Update a Full Cycle agent by ID (the ID of its campaign). **Only the fields sent are changed**: omit `agent` or `campaign` to leave that part as it is, and omit a field inside them to keep its value. `name` renames the list, the source agent and the campaign together.\n\n**Source agent (`agent`).** `variables` replaces the whole signal list: send every signal to keep, with your change applied. An empty array removes every signal; otherwise send 4 to 15, in the same per-type formats as on creation. Resuming a paused agent (`\"paused\": false`) needs a free active agent slot: each account can run 2 active source agents, plus one per AI Agent add-on in the organization; beyond them, a free add-on from the organization is assigned automatically, and with none left the request fails. If the campaign has no source agent, or several, sending `agent` fails with 400: update each source agent with `PATCH /v1/agent/{id}` instead.\n\n**Campaign (`campaign`).** `steps` must keep the same length and type order, as in `PATCH /v1/campaign/{id}`: the delays (`delayAfterLastStep`), the message, subject and same/AI mode of LinkedIn message, email and InMail steps, the invitation note, the pre-invite profile visit and post likes of the Connection Request step, and the AI template (`templateId`) of LinkedIn message, email, InMail and AI voice message steps can be edited. `isManual` turns review mode on or off. The campaign settings can be changed too: the invite window (`skipInvitationAfterDays`), split messages, 1st-degree exclusion, `tone` and `goal`, and the `launchHour` and `activeDays` of an email-only campaign. `active` activates or deactivates the campaign, with the same capacity rule as on creation.\n\nThe changes are applied in this order: the campaign fields, the source agent, the list name, and the campaign `active` status last, so a refused source agent change never starts the outreach. They are not applied all-or-nothing: if a later part fails, the earlier ones stay changed.",
+        "description": "Update a Full Cycle agent by ID (the ID of its campaign). **Only the fields sent are changed**: omit `agent` or `campaign` to leave that part as it is, and omit a field inside them to keep its value. `name` renames the list, the source agent and the campaign together.\n\n**Source agent (`agent`).** `variables` replaces the whole signal list: send every signal to keep, with your change applied. An empty array removes every signal; otherwise send 4 to 15, in the same per-type formats as on creation. Resuming a paused agent (`\"paused\": false`) needs a free active agent slot: each account can run 2 active source agents, plus one per AI Agent add-on in the organization; beyond them, a free add-on from the organization is assigned automatically, and with none left the request fails. If the campaign has no source agent, or several, sending `agent` fails with 400: update each source agent with `PATCH /v1/agent/{id}` instead.\n\n**Campaign (`campaign`).** `steps` supports the full step editing capabilities of `PATCH /v1/campaign/{id}`: edit existing steps, add/remove/reorder steps, toggle `invitation` <-> `invitationNote`, configure `accepted`/`notAccepted` branches, attach or clear files (`fileUrl`/`fileName`) or GIFs (`gifUrl`) on LinkedIn `message` steps, and pass `removedStepsProgress` (`resend` or `continue`) or `refuseRemovingStartedConnectionRequest`. `isManual` turns review mode on or off. The campaign settings can be changed too: the invite window (`skipInvitationAfterDays`), split messages, 1st-degree exclusion, `tone` and `goal`, and the `launchHour` and `activeDays` of an email-only campaign. `active` activates or deactivates the campaign, with the same capacity rule as on creation.\n\nThe changes are applied in this order: the campaign fields, the source agent, the list name, and the campaign `active` status last, so a refused source agent change never starts the outreach. They are not applied all-or-nothing: if a later part fails, the earlier ones stay changed. This endpoint is rate limited to 20 requests per minute.",
         "operationId": "FullCycleAgentExternalController_update",
         "parameters": [
           {
@@ -2860,13 +3288,16 @@
             }
           },
           "400": {
-            "description": "Invalid payload (e.g. 1 to 3 signals, changed step structure), no free slot to resume the agent or activate the campaign, or `agent` sent when the campaign has no single source agent"
+            "description": "Invalid payload (e.g. 1 to 3 signals, invalid step update or media URL), no free slot to resume the agent or activate the campaign, or `agent` sent when the campaign has no single source agent"
           },
           "404": {
             "description": "Full Cycle agent not found"
           },
           "409": {
             "description": "The campaign steps were changed by another save while this update was applied: fetch the campaign and retry"
+          },
+          "429": {
+            "description": "Rate limit exceeded (20 requests per minute)."
           }
         },
         "security": [
@@ -3993,9 +4424,436 @@
         ]
       }
     },
+    "/v1/unibox/email-threads": {
+      "get": {
+        "description": "Returns paginated email inbox threads across all connected email seats of the authenticated user (or a single mailbox when `emailSeatId` is provided), sorted most-recent-first per provider page (IMAP paginates by server UID, `filter=interested` paginates by campaign activity recency, and a mailbox recovering after a temporary failure returns its threads on the page where it recovers). Supports the same filters as the Gojiberry Inbox (`all`, `inbox`, `unread`, `interested`, `sent`) and optional `search`. Warm-up emails are hidden automatically, and mailboxes with `syncOnlyGojiContacts` enabled only return Gojiberry contact/campaign threads. Pass the returned short opaque `cursor` (valid for 15 minutes) to fetch the next page. When querying multiple mailboxes and one temporarily fails, partial results are returned alongside `failedEmailSeats` and the failed mailbox position is preserved in `cursor`; if only failing seats remain, the provider error is returned directly. Rate limited to 30 requests per minute.",
+        "operationId": "EmailInboxExternalController_listEmailThreads",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "emailSeatId",
+            "required": false,
+            "in": "query",
+            "description": "Optional email seat ID. If omitted, returns threads across all of your mailboxes.",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "filter",
+            "required": false,
+            "in": "query",
+            "description": "Inbox filter (`all`, `inbox`, `unread`, `interested`, `sent`). Default: `all`.",
+            "schema": {
+              "enum": [
+                "all",
+                "inbox",
+                "unread",
+                "interested",
+                "sent"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Optional search text to filter threads.",
+            "schema": {
+              "maxLength": 500,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum threads per page (1-50). Default: 20.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned by the previous page (expires after 15 minutes).",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated email inbox threads",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "threads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Provider thread ID (pass as threadId to GET/POST /v1/unibox/email-threads/{emailSeatId}/{threadId})"
+                          },
+                          "emailSeatId": {
+                            "type": "number",
+                            "description": "ID of the email seat (mailbox) holding this thread"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Correspondent display name or email address"
+                          },
+                          "subject": {
+                            "type": "string",
+                            "description": "Email thread subject"
+                          },
+                          "preview": {
+                            "type": "string",
+                            "description": "Short preview snippet of the latest message"
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "ISO timestamp of the latest message in the thread"
+                          },
+                          "unread": {
+                            "type": "boolean",
+                            "description": "Whether the thread has unread messages"
+                          },
+                          "interested": {
+                            "type": "boolean",
+                            "description": "Whether the thread is marked as interested (by AI sentiment or manually)"
+                          },
+                          "interestedReasoning": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "AI sentiment classification or reasoning, if available"
+                          },
+                          "messageCount": {
+                            "type": "number",
+                            "description": "Number of messages in the thread"
+                          },
+                          "lastMessageIsFromMe": {
+                            "type": "boolean",
+                            "description": "Whether the mailbox owner sent the latest message"
+                          },
+                          "hasEmailSentRecord": {
+                            "type": "boolean",
+                            "description": "Whether this thread is linked to a Gojiberry campaign email"
+                          },
+                          "contactId": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "Linked Gojiberry contact ID, when known"
+                          },
+                          "aiDraftReply": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "AI-generated draft reply for this thread, if one is ready"
+                          }
+                        }
+                      }
+                    },
+                    "cursor": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Opaque cursor for the next page, or null when no more threads remain"
+                    },
+                    "failedEmailSeats": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "emailSeatId": {
+                            "type": "number",
+                            "description": "ID of the email seat that temporarily failed to load"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "description": "Failure reason reported by the mailbox provider"
+                          }
+                        }
+                      },
+                      "description": "Mailboxes that temporarily failed during a multi-mailbox query; their pagination position is retained in `cursor`"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters or invalid/expired pagination cursor"
+          },
+          "404": {
+            "description": "Specified emailSeatId was not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (30 requests per minute)"
+          },
+          "503": {
+            "description": "Mailbox provider is temporarily rate-limiting this account; retry shortly"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List email inbox threads",
+        "tags": [
+          "Unibox"
+        ]
+      }
+    },
+    "/v1/unibox/email-threads/{emailSeatId}/{threadId}": {
+      "get": {
+        "description": "Fetches all messages in a single email thread from the connected mailbox provider (Gmail, Outlook, or IMAP/SMTP) for an email seat owned by the authenticated user. Rate limited to 30 requests per minute.",
+        "operationId": "EmailInboxExternalController_getEmailThread",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "emailSeatId",
+            "required": true,
+            "in": "path",
+            "description": "Email seat ID (from GET /v1/email-seat or GET /v1/unibox/email-threads)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "threadId",
+            "required": true,
+            "in": "path",
+            "description": "Provider thread ID returned by GET /v1/unibox/email-threads (URL-encode if it contains special characters such as `/` or `+`)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email thread with its messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "emailSeatId": {
+                      "type": "number"
+                    },
+                    "threadId": {
+                      "type": "string"
+                    },
+                    "subject": {
+                      "type": "string"
+                    },
+                    "messages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Provider message ID"
+                          },
+                          "from": {
+                            "type": "string",
+                            "description": "Sender header (name and/or email address)"
+                          },
+                          "to": {
+                            "type": "string",
+                            "description": "Recipient header"
+                          },
+                          "subject": {
+                            "type": "string",
+                            "description": "Message subject"
+                          },
+                          "date": {
+                            "type": "string",
+                            "description": "Message date header or ISO timestamp"
+                          },
+                          "snippet": {
+                            "type": "string",
+                            "description": "Short plain-text preview snippet"
+                          },
+                          "body": {
+                            "type": "string",
+                            "description": "Message body (HTML or plain text according to bodyType)"
+                          },
+                          "bodyType": {
+                            "type": "string",
+                            "enum": [
+                              "html",
+                              "plain"
+                            ],
+                            "description": "Format of the body field"
+                          },
+                          "isFromMe": {
+                            "type": "boolean",
+                            "description": "Whether this message was sent by the mailbox owner"
+                          },
+                          "attachments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "attachmentId": {
+                                  "type": "string"
+                                },
+                                "filename": {
+                                  "type": "string"
+                                },
+                                "mimeType": {
+                                  "type": "string"
+                                },
+                                "size": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid emailSeatId or threadId"
+          },
+          "404": {
+            "description": "Email seat or email thread not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (30 requests per minute)"
+          },
+          "503": {
+            "description": "Mailbox provider is temporarily rate-limiting this account; retry shortly"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a single email inbox thread with its messages",
+        "tags": [
+          "Unibox"
+        ]
+      }
+    },
+    "/v1/unibox/email-threads/{emailSeatId}/{threadId}/archive": {
+      "post": {
+        "description": "Archives an email thread in the connected mailbox provider (removes the INBOX label on Gmail, moves to Archive on Outlook/IMAP) for an email seat owned by the authenticated user. LinkedIn threads cannot be archived. Rate limited to 30 requests per minute.",
+        "operationId": "EmailInboxExternalController_archiveEmailThread",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "emailSeatId",
+            "required": true,
+            "in": "path",
+            "description": "Email seat ID (from GET /v1/email-seat or GET /v1/unibox/email-threads)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "threadId",
+            "required": true,
+            "in": "path",
+            "description": "Provider thread ID returned by GET /v1/unibox/email-threads (URL-encode if it contains special characters such as `/` or `+`)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email thread archived",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "archived": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "emailSeatId": {
+                      "type": "number"
+                    },
+                    "threadId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid emailSeatId or threadId"
+          },
+          "404": {
+            "description": "Email seat or email thread not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (30 requests per minute)"
+          },
+          "503": {
+            "description": "Mailbox provider is temporarily rate-limiting this account; retry shortly"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive an email inbox thread",
+        "tags": [
+          "Unibox"
+        ]
+      }
+    },
     "/v1/organization": {
       "get": {
-        "description": "Retrieve the organization of the authenticated user. When the user works from their own version of the company profile, companyName, website, industry, companySize, description and linkedinPage come from that version.",
+        "description": "Retrieve the organization of the authenticated user. When the user works from their own Company Knowledge version, companyName, website, industry, companySize, description, painPoints, keyFeatures, socialProof and linkedinPage come from that version.",
         "operationId": "OrganizationExternalController_getOrganization",
         "parameters": [
           {
@@ -4043,7 +4901,26 @@
                     "description": {
                       "type": "string",
                       "nullable": true,
-                      "description": "Company description"
+                      "description": "Company description / value proposition"
+                    },
+                    "painPoints": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Customer pain points solved by the company"
+                    },
+                    "keyFeatures": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Key product or service features"
+                    },
+                    "socialProof": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Social proof points (customer results, logos, metrics)"
                     },
                     "linkedinPage": {
                       "type": "string",
@@ -4075,6 +4952,126 @@
           }
         ],
         "summary": "Get the organization",
+        "tags": [
+          "Organization"
+        ]
+      },
+      "patch": {
+        "description": "Updates the organization profile fields used to personalize AI outreach. For accounts with Company Knowledge enabled, updates apply to the caller’s in-use version (workspace or personal version) and its primary product. Only workspace owners/admins can update the shared workspace profile; members on their own personal version can update their own version.",
+        "operationId": "OrganizationExternalController_updateOrganization",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrganizationExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated organization information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number",
+                      "description": "Organization ID"
+                    },
+                    "companyName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Company name"
+                    },
+                    "website": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Company website URL"
+                    },
+                    "industry": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Industry"
+                    },
+                    "companySize": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Company size"
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Company description / value proposition"
+                    },
+                    "painPoints": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Customer pain points solved by the company"
+                    },
+                    "keyFeatures": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Key product or service features"
+                    },
+                    "socialProof": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Social proof points (customer results, logos, metrics)"
+                    },
+                    "linkedinPage": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "LinkedIn company page URL"
+                    },
+                    "ownerId": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "User ID of the organization owner"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Creation date"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No profile fields provided or validation failed"
+          },
+          "403": {
+            "description": "Caller does not have permission to update this organization profile"
+          },
+          "404": {
+            "description": "Organization not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update the organization profile",
         "tags": [
           "Organization"
         ]
@@ -4156,6 +5153,248 @@
           }
         ],
         "summary": "Get all organization members",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/v1/organization/invitations": {
+      "get": {
+        "description": "Retrieve all pending email invitations for the organization of the authenticated user. Only organization owners and admins can view invitations.",
+        "operationId": "OrganizationExternalController_getOrganizationInvitations",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pending email invitations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "invitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "number",
+                            "description": "Invitation ID (usable with DELETE /v1/organization/invitations/{id})"
+                          },
+                          "email": {
+                            "type": "string",
+                            "description": "Invited email address"
+                          },
+                          "seatType": {
+                            "type": "string",
+                            "enum": [
+                              "paid",
+                              "guest"
+                            ],
+                            "description": "Seat type assigned when the invitation is accepted"
+                          },
+                          "createdByAccountId": {
+                            "type": "number",
+                            "description": "User ID of the member who created the invitation"
+                          },
+                          "manuallyResentAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "Timestamp when the invitation was manually resent, if ever"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Invitation creation date"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only organization owners and admins can view invitations"
+          },
+          "404": {
+            "description": "Organization not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List pending organization email invitations",
+        "tags": [
+          "Organization"
+        ]
+      },
+      "post": {
+        "description": "Sends an email invitation to join the organization of the authenticated user with either a \"paid\" (billable, default) or \"guest\" seat. Only organization owners and admins can invite members. Rate limited to 5 invitations per minute.",
+        "operationId": "OrganizationExternalController_createOrganizationInvitation",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrganizationInvitationExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Invitation sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number",
+                      "description": "Invitation ID (usable with DELETE /v1/organization/invitations/{id})"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "Invited email address"
+                    },
+                    "seatType": {
+                      "type": "string",
+                      "enum": [
+                        "paid",
+                        "guest"
+                      ],
+                      "description": "Seat type assigned when the invitation is accepted"
+                    },
+                    "createdByAccountId": {
+                      "type": "number",
+                      "description": "User ID of the member who created the invitation"
+                    },
+                    "manuallyResentAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Timestamp when the invitation was manually resent, if ever"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Invitation creation date"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid email, invalid seatType, or workspace guest seat limit reached"
+          },
+          "403": {
+            "description": "Only organization owners and admins can invite members"
+          },
+          "404": {
+            "description": "Organization not found"
+          },
+          "409": {
+            "description": "Email is already a member or already has a pending invitation"
+          },
+          "429": {
+            "description": "Rate limit exceeded (5 requests per minute)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send an organization email invitation",
+        "tags": [
+          "Organization"
+        ]
+      }
+    },
+    "/v1/organization/invitations/{id}": {
+      "delete": {
+        "description": "Revokes a pending email invitation belonging to the organization of the authenticated user. Only organization owners and admins can revoke invitations.",
+        "operationId": "OrganizationExternalController_revokeOrganizationInvitation",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Invitation ID returned by GET or POST /v1/organization/invitations",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invitation revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "id": {
+                      "type": "number",
+                      "example": 12
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller does not have permission to revoke invitations"
+          },
+          "404": {
+            "description": "Organization or pending invitation not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke a pending organization email invitation",
         "tags": [
           "Organization"
         ]
@@ -4463,6 +5702,738 @@
           }
         ],
         "summary": "Get all email seats",
+        "tags": [
+          "Email Seat"
+        ]
+      }
+    },
+    "/v1/email-seat/{id}/deliverability": {
+      "get": {
+        "description": "Runs live DNS deliverability checks (SPF, DKIM, DMARC, MX, website, and tracking domain) for an email seat owned by the authenticated user. There is no cached report: each call queries DNS live and returns the fresh results with a `checkedAt` timestamp (the equivalent of opening deliverability details or clicking \"Check again\" in the app). Free consumer email domains (such as gmail.com) return `managedByProvider: true` with an empty `checks` array. Rate limited to 10 requests per minute.",
+        "operationId": "EmailSeatExternalController_getDeliverability",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Email seat ID (from GET /v1/email-seat)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Live DNS deliverability report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "domain": {
+                      "type": "string",
+                      "example": "acme.io",
+                      "description": "Domain extracted from the mailbox email address"
+                    },
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "google",
+                        "outlook",
+                        "imap"
+                      ],
+                      "description": "Email provider used to evaluate DNS records"
+                    },
+                    "managedByProvider": {
+                      "type": "boolean",
+                      "description": "True for free consumer email domains (gmail.com, outlook.com, etc.) whose DNS is managed by the provider; checks is empty when true"
+                    },
+                    "checkedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "UTC ISO timestamp when this live DNS check ran"
+                    },
+                    "checks": {
+                      "type": "array",
+                      "description": "Individual deliverability checks (SPF, DKIM, DMARC, MX, website, trackingDomain)",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "enum": [
+                              "spf",
+                              "dkim",
+                              "dmarc",
+                              "mx",
+                              "website",
+                              "trackingDomain"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pass",
+                              "warning",
+                              "fail",
+                              "info",
+                              "unknown"
+                            ]
+                          },
+                          "issue": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Machine-readable issue code when not passing, or null"
+                          },
+                          "found": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Observed DNS record, selector, host, or tracking domain, or null"
+                          },
+                          "fix": {
+                            "type": "object",
+                            "nullable": true,
+                            "description": "Suggested DNS record to add or update, when one can be recommended",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "TXT",
+                                  "MX"
+                                ]
+                              },
+                              "host": {
+                                "type": "string",
+                                "description": "Relative host label for DNS panels (e.g. \"@\" or \"_dmarc\")"
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Full DNS record name"
+                              },
+                              "value": {
+                                "type": "string",
+                                "description": "Recommended record value"
+                              },
+                              "priority": {
+                                "type": "number",
+                                "nullable": true,
+                                "description": "MX priority (only present on MX fixes)"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Email seat not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (10 requests per minute)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Run a live deliverability check for an email seat",
+        "tags": [
+          "Email Seat"
+        ]
+      }
+    },
+    "/v1/email-seat/{id}": {
+      "get": {
+        "description": "Retrieve full non-secret configuration details for a single email seat owned by the authenticated user, including email signature, same-thread follow-up setting, BCC address, AI draft reply settings, sending schedule/limits, tracking domain state, warm-up quarantine status, and gradual ramp-up progress. OAuth tokens and IMAP/SMTP credentials are never returned. Rate limited to 60 requests per minute.",
+        "operationId": "EmailSeatExternalController_getEmailSeat",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Email seat ID (from GET /v1/email-seat)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email seat details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number",
+                      "description": "Email seat ID (usable in the campaign.emailSeatIds field of POST /v1/full-cycle-agent)"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "Email address of the mailbox"
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Display name used as sender name"
+                    },
+                    "firstName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "First name of the sender"
+                    },
+                    "lastName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Last name of the sender"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "google",
+                        "outlook",
+                        "imap"
+                      ],
+                      "description": "Email provider of the mailbox (imap: connected with IMAP/SMTP credentials)"
+                    },
+                    "purchased": {
+                      "type": "boolean",
+                      "description": "Whether the mailbox was purchased through Gojiberry"
+                    },
+                    "dailyEmailMax": {
+                      "type": "number",
+                      "description": "Maximum number of emails sent per day"
+                    },
+                    "dailyEmailCount": {
+                      "type": "number",
+                      "description": "Number of emails sent today"
+                    },
+                    "launchHour": {
+                      "type": "number",
+                      "description": "Hour of the day (0-23) at which the daily sending starts"
+                    },
+                    "activeDays": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Days of the week on which the seat sends emails",
+                      "properties": {
+                        "monday": {
+                          "type": "boolean"
+                        },
+                        "tuesday": {
+                          "type": "boolean"
+                        },
+                        "wednesday": {
+                          "type": "boolean"
+                        },
+                        "thursday": {
+                          "type": "boolean"
+                        },
+                        "friday": {
+                          "type": "boolean"
+                        },
+                        "saturday": {
+                          "type": "boolean"
+                        },
+                        "sunday": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "trackOpening": {
+                      "type": "boolean",
+                      "description": "Whether email opens are tracked"
+                    },
+                    "removeUnsubscribeLink": {
+                      "type": "boolean",
+                      "description": "Whether the unsubscribe link is removed from the emails"
+                    },
+                    "warmupEnabled": {
+                      "type": "boolean",
+                      "description": "Whether the mailbox warm-up is enabled"
+                    },
+                    "warmupCompleted": {
+                      "type": "boolean",
+                      "description": "Whether the mailbox warm-up is completed"
+                    },
+                    "warmupStartedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Date at which the warm-up started"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Date at which the mailbox was connected"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Last update date"
+                    },
+                    "followUpsInSameThread": {
+                      "type": "boolean",
+                      "description": "Whether campaign follow-up emails are sent as replies in the same thread"
+                    },
+                    "emailSignature": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "HTML email signature appended to outbound campaign emails"
+                    },
+                    "bccEmail": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Optional BCC address added to every outbound email (except warm-up emails)"
+                    },
+                    "warmupNetworkEnabled": {
+                      "type": "boolean",
+                      "description": "Whether the mailbox is opted into the Gojiberry Smart warm-up network"
+                    },
+                    "calendarLink": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Calendar booking link available to AI reply drafts"
+                    },
+                    "aiReplyInstructions": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Custom instructions guiding AI reply drafts"
+                    },
+                    "aiDraftActivated": {
+                      "type": "boolean",
+                      "description": "Whether automatic AI draft replies are enabled for incoming replies"
+                    },
+                    "syncOnlyGojiContacts": {
+                      "type": "boolean",
+                      "description": "Whether the inbox only displays threads involving Gojiberry contacts or campaign emails"
+                    },
+                    "customDomain": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Dedicated tracking domain assigned to this mailbox"
+                    },
+                    "customDomainState": {
+                      "type": "string",
+                      "enum": [
+                        "error",
+                        "pending",
+                        "active"
+                      ],
+                      "nullable": true,
+                      "description": "Provisioning state of the dedicated tracking domain"
+                    },
+                    "campaignSendingPausedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Timestamp when campaign sending was paused due to repeated provider refusals or bounces, or null if active"
+                    },
+                    "campaignSendingPauseReason": {
+                      "type": "string",
+                      "enum": [
+                        "sender_rejected",
+                        "bounce_spike",
+                        "mailbox_disabled",
+                        "access_lost"
+                      ],
+                      "nullable": true,
+                      "description": "Reason campaign sending was paused, or null if active"
+                    },
+                    "warmupQuarantine": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Present when the mailbox is temporarily quarantined from campaign sending by warm-up health checks",
+                      "properties": {
+                        "until": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Date when the warm-up quarantine is scheduled to lift"
+                        }
+                      }
+                    },
+                    "rampUp": {
+                      "type": "object",
+                      "description": "Gradual campaign ramp-up progress (2 to 30 emails/day across 15 active sending days)",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ramping",
+                            "completed",
+                            "disabled"
+                          ],
+                          "description": "Current ramp-up state"
+                        },
+                        "currentDailyLimit": {
+                          "type": "number",
+                          "description": "Current daily sending cap"
+                        },
+                        "targetDailyLimit": {
+                          "type": "number",
+                          "description": "Target daily cap at the end of ramp-up (30)"
+                        },
+                        "currentDay": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Current ramp-up day (1 to 15), or null when ramp-up is disabled"
+                        },
+                        "totalDays": {
+                          "type": "number",
+                          "description": "Total sending days in the ramp-up schedule (15)"
+                        },
+                        "progressPercent": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Ramp-up completion percentage (0 to 100), or null when ramp-up is disabled"
+                        },
+                        "estimatedCompletionDate": {
+                          "type": "string",
+                          "format": "date",
+                          "nullable": true,
+                          "description": "Estimated UTC date (YYYY-MM-DD) when the mailbox will reach 30/day assuming sends on each active day, or null when not ramping or no days are active"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Email seat not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (60 requests per minute)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a single email seat in full",
+        "tags": [
+          "Email Seat"
+        ]
+      },
+      "patch": {
+        "description": "Update sending volume/ramp-up/schedule, sender name/signature/BCC, tracking/unsubscribe/threading, inbox contact filtering, and AI draft reply settings for an email seat owned by the authenticated user. Only fields provided in the request body are updated. Connection credentials (OAuth tokens, IMAP/SMTP passwords) cannot be modified through this endpoint. To set a manual `dailyEmailMax` on a mailbox with gradual ramp-up enabled, pass `warmupEnabled: false` in the same request. Rate limited to 20 requests per minute.",
+        "operationId": "EmailSeatExternalController_updateEmailSeat",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Email seat ID (from GET /v1/email-seat)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmailSeatExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated email seat details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number",
+                      "description": "Email seat ID (usable in the campaign.emailSeatIds field of POST /v1/full-cycle-agent)"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "Email address of the mailbox"
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Display name used as sender name"
+                    },
+                    "firstName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "First name of the sender"
+                    },
+                    "lastName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Last name of the sender"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "google",
+                        "outlook",
+                        "imap"
+                      ],
+                      "description": "Email provider of the mailbox (imap: connected with IMAP/SMTP credentials)"
+                    },
+                    "purchased": {
+                      "type": "boolean",
+                      "description": "Whether the mailbox was purchased through Gojiberry"
+                    },
+                    "dailyEmailMax": {
+                      "type": "number",
+                      "description": "Maximum number of emails sent per day"
+                    },
+                    "dailyEmailCount": {
+                      "type": "number",
+                      "description": "Number of emails sent today"
+                    },
+                    "launchHour": {
+                      "type": "number",
+                      "description": "Hour of the day (0-23) at which the daily sending starts"
+                    },
+                    "activeDays": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Days of the week on which the seat sends emails",
+                      "properties": {
+                        "monday": {
+                          "type": "boolean"
+                        },
+                        "tuesday": {
+                          "type": "boolean"
+                        },
+                        "wednesday": {
+                          "type": "boolean"
+                        },
+                        "thursday": {
+                          "type": "boolean"
+                        },
+                        "friday": {
+                          "type": "boolean"
+                        },
+                        "saturday": {
+                          "type": "boolean"
+                        },
+                        "sunday": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    "trackOpening": {
+                      "type": "boolean",
+                      "description": "Whether email opens are tracked"
+                    },
+                    "removeUnsubscribeLink": {
+                      "type": "boolean",
+                      "description": "Whether the unsubscribe link is removed from the emails"
+                    },
+                    "warmupEnabled": {
+                      "type": "boolean",
+                      "description": "Whether the mailbox warm-up is enabled"
+                    },
+                    "warmupCompleted": {
+                      "type": "boolean",
+                      "description": "Whether the mailbox warm-up is completed"
+                    },
+                    "warmupStartedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Date at which the warm-up started"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Date at which the mailbox was connected"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Last update date"
+                    },
+                    "followUpsInSameThread": {
+                      "type": "boolean",
+                      "description": "Whether campaign follow-up emails are sent as replies in the same thread"
+                    },
+                    "emailSignature": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "HTML email signature appended to outbound campaign emails"
+                    },
+                    "bccEmail": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Optional BCC address added to every outbound email (except warm-up emails)"
+                    },
+                    "warmupNetworkEnabled": {
+                      "type": "boolean",
+                      "description": "Whether the mailbox is opted into the Gojiberry Smart warm-up network"
+                    },
+                    "calendarLink": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Calendar booking link available to AI reply drafts"
+                    },
+                    "aiReplyInstructions": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Custom instructions guiding AI reply drafts"
+                    },
+                    "aiDraftActivated": {
+                      "type": "boolean",
+                      "description": "Whether automatic AI draft replies are enabled for incoming replies"
+                    },
+                    "syncOnlyGojiContacts": {
+                      "type": "boolean",
+                      "description": "Whether the inbox only displays threads involving Gojiberry contacts or campaign emails"
+                    },
+                    "customDomain": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Dedicated tracking domain assigned to this mailbox"
+                    },
+                    "customDomainState": {
+                      "type": "string",
+                      "enum": [
+                        "error",
+                        "pending",
+                        "active"
+                      ],
+                      "nullable": true,
+                      "description": "Provisioning state of the dedicated tracking domain"
+                    },
+                    "campaignSendingPausedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Timestamp when campaign sending was paused due to repeated provider refusals or bounces, or null if active"
+                    },
+                    "campaignSendingPauseReason": {
+                      "type": "string",
+                      "enum": [
+                        "sender_rejected",
+                        "bounce_spike",
+                        "mailbox_disabled",
+                        "access_lost"
+                      ],
+                      "nullable": true,
+                      "description": "Reason campaign sending was paused, or null if active"
+                    },
+                    "warmupQuarantine": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Present when the mailbox is temporarily quarantined from campaign sending by warm-up health checks",
+                      "properties": {
+                        "until": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Date when the warm-up quarantine is scheduled to lift"
+                        }
+                      }
+                    },
+                    "rampUp": {
+                      "type": "object",
+                      "description": "Gradual campaign ramp-up progress (2 to 30 emails/day across 15 active sending days)",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ramping",
+                            "completed",
+                            "disabled"
+                          ],
+                          "description": "Current ramp-up state"
+                        },
+                        "currentDailyLimit": {
+                          "type": "number",
+                          "description": "Current daily sending cap"
+                        },
+                        "targetDailyLimit": {
+                          "type": "number",
+                          "description": "Target daily cap at the end of ramp-up (30)"
+                        },
+                        "currentDay": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Current ramp-up day (1 to 15), or null when ramp-up is disabled"
+                        },
+                        "totalDays": {
+                          "type": "number",
+                          "description": "Total sending days in the ramp-up schedule (15)"
+                        },
+                        "progressPercent": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Ramp-up completion percentage (0 to 100), or null when ramp-up is disabled"
+                        },
+                        "estimatedCompletionDate": {
+                          "type": "string",
+                          "format": "date",
+                          "nullable": true,
+                          "description": "Estimated UTC date (YYYY-MM-DD) when the mailbox will reach 30/day assuming sends on each active day, or null when not ramping or no days are active"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid field values, setting dailyEmailMax while ramp-up is enabled, signature over 2,000 plain-text characters, or enabling Smart warm-up on a free domain"
+          },
+          "404": {
+            "description": "Email seat not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (20 requests per minute)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update email seat settings",
         "tags": [
           "Email Seat"
         ]
@@ -5363,9 +7334,88 @@
         ]
       }
     },
+    "/v1/voice": {
+      "get": {
+        "description": "Returns the authenticated user’s cloned voices first (positive IDs), followed by Gojiberry’s default voices (negative IDs, `isDefault: true`). Pass any returned `id` as `voiceId` on an AI `voiceMessage` campaign step in `POST /v1/campaign`, `POST /v1/full-cycle-agent`, `PATCH /v1/campaign/{id}`, or `PATCH /v1/full-cycle-agent/{id}`.",
+        "operationId": "VoiceExternalController_findAll",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cloned voices of the caller followed by default voices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "number",
+                        "description": "Voice ID to pass as voiceId on a voiceMessage step. Cloned voices have positive IDs; default voices have negative IDs.",
+                        "example": 5
+                      },
+                      "name": {
+                        "type": "string",
+                        "example": "My Voice"
+                      },
+                      "language": {
+                        "type": "string",
+                        "example": "en"
+                      },
+                      "isDefault": {
+                        "type": "boolean",
+                        "description": "true for built-in default voices, false for your cloned voices"
+                      },
+                      "gender": {
+                        "type": "string",
+                        "enum": [
+                          "female",
+                          "male"
+                        ],
+                        "description": "Present on default voices"
+                      },
+                      "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "Present on cloned voices"
+                      },
+                      "lastUsedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true,
+                        "description": "Present on cloned voices"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List available voices for AI voice messages",
+        "tags": [
+          "Voices"
+        ]
+      }
+    },
     "/v1/excluded-contact": {
       "get": {
-        "description": "Excluded contacts are people your agents must never import again. A contact is excluded when it is deleted (from the platform or with DELETE /v1/contact/{id}): its LinkedIn profile URL, LinkedIn member ID and email, when known, are kept in your excluded contacts. The Lead sources agents skip any lead matching one of them, and POST /v1/contact refuses to create it again (CONTACT_ALREADY_EXCLUDED). Use this route to find the exclusions of a person, then DELETE /v1/excluded-contact/{id} each of them to allow the person to be imported again. A person can be covered by several exclusions (for example one holding their profile URL and another their email), and stays blocked while any of them remains: pass every identifier you know (identifier, profileId, email) to find them all. When several filters are provided, an exclusion matching any of them is returned. Results are sorted from the most recent exclusion to the oldest.",
+        "description": "Excluded contacts are people your agents must never import again. A contact is excluded when it is deleted (from the platform or with DELETE /v1/contact/{id}) or added via POST /v1/excluded-contact: its LinkedIn profile URL, LinkedIn member ID and email, when known, are kept in your excluded contacts. The Lead sources agents skip any lead matching one of them, and POST /v1/contact refuses to create it again (CONTACT_ALREADY_EXCLUDED). Use this route to find the exclusions of a person, then DELETE /v1/excluded-contact/{id} each of them to allow the person to be imported again. A person can be covered by several exclusions (for example one holding their profile URL and another their email), and stays blocked while any of them remains: pass every identifier you know (identifier, profileId, email) to find them all. When several filters are provided, an exclusion matching any of them is returned. Results are sorted from the most recent exclusion to the oldest.",
         "operationId": "ExcludedContactExternalController_findMany",
         "parameters": [
           {
@@ -5497,6 +7547,81 @@
         "tags": [
           "Excluded Contacts"
         ]
+      },
+      "post": {
+        "description": "Adds a person to the authenticated user’s personal excluded contacts list so lead source agents skip them and POST /v1/contact refuses to import them. Provide at least one of profileUrl (LinkedIn profile URL or public identifier), profileId, or email. If all supplied identifiers are already excluded, an existing entry is returned; if any supplied identifiers are not yet excluded, those uncovered identifiers are saved in a new entry and returned.",
+        "operationId": "ExcludedContactExternalController_create",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateExcludedContactExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Excluded contact created or existing exclusion returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number",
+                      "description": "Excluded contact ID (usable with DELETE /v1/excluded-contact/{id})"
+                    },
+                    "profileUrl": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "LinkedIn profile URL of the excluded person"
+                    },
+                    "linkedinMemberId": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "Stable numeric LinkedIn member ID of the excluded person"
+                    },
+                    "email": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Email address of the excluded person"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Date at which the person was excluded"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing identifiers or invalid LinkedIn profileUrl/profileId/email"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a person to excluded contacts",
+        "tags": [
+          "Excluded Contacts"
+        ]
       }
     },
     "/v1/excluded-contact/{id}": {
@@ -5538,6 +7663,1059 @@
         "summary": "Delete an excluded contact",
         "tags": [
           "Excluded Contacts"
+        ]
+      }
+    },
+    "/v1/organization/company-blocklist": {
+      "get": {
+        "description": "Returns paginated company blocklist entries for the authenticated user’s organization. Agents skip leads whose company name, website domain, or email domain matches an entry.",
+        "operationId": "CompanyBlocklistExternalController_findMany",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Entries per page (default: 20, maximum: 100)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Optional substring filter matched against companyName and websiteDomain",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated company blocklist entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "number",
+                            "description": "Blocklist entry ID (usable with DELETE /v1/organization/company-blocklist/{id})"
+                          },
+                          "companyName": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Company name matched case-insensitively"
+                          },
+                          "websiteDomain": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Normalized website domain (e.g. acme.com)"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Date at which the entry was created"
+                          }
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "number"
+                    },
+                    "page": {
+                      "type": "number"
+                    },
+                    "limit": {
+                      "type": "number"
+                    },
+                    "totalPages": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Organization not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List organization company blocklist entries",
+        "tags": [
+          "Company Blocklist"
+        ]
+      },
+      "post": {
+        "description": "Adds a company domain (and optional company name) to the authenticated user’s organization blocklist so agents exclude matching leads.",
+        "operationId": "CompanyBlocklistExternalController_create",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCompanyBlocklistExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Company blocklist entry created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "number",
+                      "description": "Blocklist entry ID (usable with DELETE /v1/organization/company-blocklist/{id})"
+                    },
+                    "companyName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Company name matched case-insensitively"
+                    },
+                    "websiteDomain": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Normalized website domain (e.g. acme.com)"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Date at which the entry was created"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or missing websiteDomain"
+          },
+          "404": {
+            "description": "Organization not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a company to the organization blocklist",
+        "tags": [
+          "Company Blocklist"
+        ]
+      }
+    },
+    "/v1/organization/company-blocklist/{id}": {
+      "delete": {
+        "description": "Deletes a company blocklist entry belonging to the authenticated user’s organization and clears stale companyBlocked flags on contacts no longer covered by another entry.",
+        "operationId": "CompanyBlocklistExternalController_delete",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Blocklist entry ID returned by GET or POST /v1/organization/company-blocklist",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Company blocklist entry deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deleted": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "id": {
+                      "type": "number",
+                      "example": 7
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Organization or blocklist entry not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a company from the organization blocklist",
+        "tags": [
+          "Company Blocklist"
+        ]
+      }
+    },
+    "/v1/insights/lead-sources": {
+      "get": {
+        "description": "Returns leads, messages sent, replies, and interested counts broken down by signal (intentType + intentKeyword) and manual list, matching the Insights page of the app. Omit dateFrom and dateTo for all-time totals, or pass both (YYYY-MM-DD UTC) to filter to a date range and include previousLeads for the immediately preceding window of equal length.",
+        "operationId": "InsightsExternalController_getLeadSources",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateFrom",
+            "required": false,
+            "in": "query",
+            "description": "First day of the period, YYYY-MM-DD (UTC). Must be paired with dateTo.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dateTo",
+            "required": false,
+            "in": "query",
+            "description": "Last day of the period, YYYY-MM-DD (UTC), included. Must be paired with dateFrom.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "description": "Optional campaign (or Full Cycle agent) ID to scope stats to a single campaign",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "agentId",
+            "required": false,
+            "in": "query",
+            "description": "Optional source agent ID to filter lead sources to a single source agent",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "listId",
+            "required": false,
+            "in": "query",
+            "description": "Optional list ID to filter lead sources to a single list",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "intentType",
+            "required": false,
+            "in": "query",
+            "description": "Optional signal type (e.g. KEYWORD_POST, LOOKALIKE, HIRING) to filter to a specific signal type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "intentKeyword",
+            "required": false,
+            "in": "query",
+            "description": "Optional signal keyword/value to filter to a specific keyword signal",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leads-per-signal and lead source performance",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "dateFrom": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "2026-10-01"
+                    },
+                    "dateTo": {
+                      "type": "string",
+                      "nullable": true,
+                      "example": "2026-10-31"
+                    },
+                    "campaignId": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "campaignName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "agentId": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "listId": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "intentType": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "intentKeyword": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "leadSources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "signal",
+                              "list"
+                            ]
+                          },
+                          "agentId": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "agentName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "listId": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "listName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "campaignId": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "campaignName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "intentType": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Signal type (e.g. KEYWORD_POST, LOOKALIKE, HIRING); null for manual lists"
+                          },
+                          "intentKeyword": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Signal keyword or value when applicable"
+                          },
+                          "leads": {
+                            "type": "number",
+                            "description": "Leads found in the period"
+                          },
+                          "previousLeads": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "Leads found in the equal-length window right before the range; null for all time"
+                          },
+                          "messagesSent": {
+                            "type": "number",
+                            "description": "Distinct leads sent a text message (invitation note, LinkedIn message, voice message, InMail, or email)"
+                          },
+                          "replied": {
+                            "type": "number",
+                            "description": "Distinct leads who replied"
+                          },
+                          "interested": {
+                            "type": "number",
+                            "description": "Distinct leads marked interested"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid date range or non-positive integer ID filter"
+          },
+          "404": {
+            "description": "Campaign, source agent, or list not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get leads-per-signal and lead source stats",
+        "tags": [
+          "Insights"
+        ]
+      }
+    },
+    "/v1/billing/credits": {
+      "get": {
+        "description": "Returns the shared organization credit balance available to the authenticated user, along with the credits consumed by this user during the current billing cycle.",
+        "operationId": "BillingExternalController_getCredits",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current credit balance and user usage for this billing cycle",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "availableCredits": {
+                      "type": "number",
+                      "description": "Shared credit balance remaining on the organization (supports fractional credits like 0.5)"
+                    },
+                    "creditsUsedCurrentCycle": {
+                      "type": "number",
+                      "description": "Credits consumed by this account during the current billing cycle"
+                    },
+                    "organizationId": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "Organization ID holding the shared credit pool"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get credit balance",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/v1/billing/credit-usage": {
+      "get": {
+        "description": "Returns the credit usage and refund history for the authenticated user, sorted from most recent to oldest. Refunds appear as negative credit amounts.",
+        "operationId": "BillingExternalController_getCreditUsage",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Entries per page (default: 20, maximum: 100)",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated credit usage history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "number"
+                          },
+                          "credits": {
+                            "type": "number",
+                            "description": "Credits deducted (positive) or refunded (negative)"
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "Operation type (e.g. EMAIL_ENRICHMENT, PHONE_ENRICHMENT, AI_VOICE_MESSAGE, DIRECTORY_IMPORT)"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "total": {
+                      "type": "number"
+                    },
+                    "page": {
+                      "type": "number"
+                    },
+                    "limit": {
+                      "type": "number"
+                    },
+                    "totalPages": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get paginated credit usage history",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/v1/billing/subscription": {
+      "get": {
+        "description": "Returns the active subscription, plan quotas (credits, agents, seats), billing cycle dates, next credits refill timestamp, and add-ons for the authenticated user’s organization. Rate limited to 30 requests per minute.",
+        "operationId": "BillingExternalController_getSubscription",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "timezone",
+            "required": false,
+            "in": "query",
+            "description": "Optional IANA timezone (e.g. Europe/Paris) used to infer currency when no subscription exists yet",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current subscription and plan status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "hasSubscription": {
+                      "type": "boolean"
+                    },
+                    "billingCurrency": {
+                      "type": "string",
+                      "enum": [
+                        "USD",
+                        "EUR"
+                      ]
+                    },
+                    "billingCurrencyLocked": {
+                      "type": "boolean"
+                    },
+                    "subscription": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "priceId": {
+                          "type": "string"
+                        },
+                        "cancelAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "currentPeriodEnd": {
+                          "type": "number",
+                          "description": "Unix timestamp (seconds)"
+                        },
+                        "nextCreditsRefillAt": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Unix timestamp (seconds) of the next monthly credit refill"
+                        },
+                        "EMAIL_CREDITS": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "PHONE_CREDITS": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "MAX_AGENTS": {
+                          "type": "number"
+                        },
+                        "MAX_FULL_CYCLE_AGENTS": {
+                          "type": "number"
+                        },
+                        "VERSION": {
+                          "oneOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string"
+                            }
+                          ]
+                        },
+                        "LINKEDIN_SEATS": {
+                          "type": "number"
+                        },
+                        "in_trial": {
+                          "type": "boolean"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "payment_failed"
+                          ]
+                        },
+                        "scheduledUpdate": {
+                          "type": "object",
+                          "nullable": true,
+                          "additionalProperties": true,
+                          "description": "Scheduled subscription update at period end, if any"
+                        },
+                        "addonAiAgentSubscription": {
+                          "type": "object",
+                          "properties": {
+                            "subscriptionId": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "quantity": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "addonLinkedinSeatSubscription": {
+                          "type": "object",
+                          "properties": {
+                            "subscriptionId": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "quantity": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "addonFullCycleAgentSubscription": {
+                          "type": "object",
+                          "properties": {
+                            "subscriptionId": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "quantity": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        "mainSubscription": {
+                          "type": "object",
+                          "properties": {
+                            "subscriptionId": {
+                              "type": "string"
+                            },
+                            "quantity": {
+                              "type": "number",
+                              "description": "Paid seats on the main subscription"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded (30 requests per minute)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get current subscription and plan details",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/v1/billing/invoices": {
+      "get": {
+        "description": "Returns the billing invoices for the authenticated user’s organization. Restricted to the organization billing owner (same rule as the app). Rate limited to 30 requests per minute.",
+        "operationId": "BillingExternalController_getInvoices",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of organization invoices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "invoices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "Stripe invoice ID"
+                          },
+                          "amount": {
+                            "type": "number",
+                            "description": "Amount paid in major currency units"
+                          },
+                          "currency": {
+                            "type": "string",
+                            "example": "USD"
+                          },
+                          "created": {
+                            "type": "number",
+                            "description": "Unix timestamp (seconds)"
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Invoice status (e.g. paid, open, void, refund)"
+                          },
+                          "url": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Hosted invoice URL"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the organization owner can view billing invoices"
+          },
+          "429": {
+            "description": "Rate limit exceeded (30 requests per minute)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List organization invoices",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/v1/crm/destinations": {
+      "get": {
+        "description": "Returns the authenticated user’s connected HubSpot, Pipedrive, and Attio CRM destinations. Credentials and OAuth tokens are never returned.",
+        "operationId": "CrmExternalController_listDestinations",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Connected CRM destinations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "destinations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "number",
+                            "description": "Destination ID (usable with POST /v1/crm/destinations/{id}/push)"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "hubspot",
+                              "pipedrive",
+                              "attio"
+                            ]
+                          },
+                          "automaticTrigger": {
+                            "type": "boolean",
+                            "description": "Whether new leads are pushed automatically to this CRM"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List connected CRM destinations",
+        "tags": [
+          "CRM"
+        ]
+      }
+    },
+    "/v1/crm/destinations/{id}/push": {
+      "post": {
+        "description": "Manually pushes 1 to 50 contacts owned by the authenticated user to a connected HubSpot, Pipedrive, or Attio destination. Contacts waiting for an active email/phone enrichment lookup are queued and counted in waitingCount. Rate limited to 20 requests per minute.",
+        "operationId": "CrmExternalController_pushContacts",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "CRM destination ID returned by GET /v1/crm/destinations",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushContactsToCrmExternalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "CRM push execution summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "destinationId": {
+                      "type": "number"
+                    },
+                    "destinationType": {
+                      "type": "string",
+                      "enum": [
+                        "hubspot",
+                        "pipedrive",
+                        "attio"
+                      ]
+                    },
+                    "successCount": {
+                      "type": "number",
+                      "description": "Contacts sent or queued for lookup completion"
+                    },
+                    "errorCount": {
+                      "type": "number",
+                      "description": "Contacts that failed or were skipped by CRM exclusion rules"
+                    },
+                    "waitingCount": {
+                      "type": "number",
+                      "description": "Contacts queued until their active enrichment lookup finishes"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "description": "Per-contact errors or exclusion reasons",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "contactId": {
+                            "type": "number"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "error": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid contactIds or destination is not HubSpot, Pipedrive, or Attio"
+          },
+          "404": {
+            "description": "CRM destination or one or more contacts not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (20 requests per minute)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Push contacts to a connected CRM destination",
+        "tags": [
+          "CRM"
         ]
       }
     },
@@ -8468,6 +11646,12 @@
             "description": "Whether the contact can be enrolled in the campaign. On a manual campaign (isManual=true), false with no rejectedAt means the contact is in review: the user must review and accept it before the agent adds it. A contact with rejectedAt set is rejected whatever this flag says. On an automatic campaign (isManual=false), the agent sets it to true itself when the contact is needed.",
             "default": false
           },
+          "prioritizedForCampaignAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the lead was marked as a priority for its campaign. Null when it is not.",
+            "nullable": true
+          },
           "hasStartedCampaign": {
             "type": "boolean",
             "description": "Has started campaign flag",
@@ -8721,6 +11905,57 @@
           }
         }
       },
+      "GenerateContactMessageExternalDto": {
+        "type": "object",
+        "properties": {
+          "stepNumber": {
+            "type": "number",
+            "description": "Zero-based `stepNumber` of the AI `message`, `email`, or `inMail` step in the contact’s campaign (see `GET /v1/campaign/{id}`).",
+            "example": 1
+          },
+          "stepId": {
+            "type": "string",
+            "description": "Optional stable step ID from `GET /v1/campaign/{id}`. When provided, the request fails with 409 if the step at `stepNumber` changed.",
+            "example": "0192f1d3-7c1a-7b3e-9a4f-2c8d5e6f7a8b"
+          },
+          "templateId": {
+            "type": "number",
+            "description": "Optional AI template ID owned by the caller to preview with instead of the step’s saved `templateId` (see `GET /v1/ai-template`). Must match the step’s channel (`linkedin` for LinkedIn messages, `email` for emails and InMails).",
+            "example": 12
+          }
+        },
+        "required": [
+          "stepNumber"
+        ]
+      },
+      "WriteAiVoiceMessageScriptExternalDto": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "description": "Optional stable step ID from `GET /v1/campaign/{id}`. When provided, the request fails with 409 if the step at `stepNumber` changed.",
+            "example": "0192f1d3-7c1a-7b3e-9a4f-2c8d5e6f7a8b"
+          }
+        }
+      },
+      "GenerateAiVoiceMessageExternalDto": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "string",
+            "description": "Optional stable step ID from `GET /v1/campaign/{id}`. When provided, the request fails with 409 if the step at `stepNumber` changed.",
+            "example": "0192f1d3-7c1a-7b3e-9a4f-2c8d5e6f7a8b"
+          },
+          "script": {
+            "type": "string",
+            "description": "Words spoken in the voice message (max 500 characters), as drafted by AI and optionally edited before speaking.",
+            "example": "Hey Jane, this is Paul from Gojiberry..."
+          }
+        },
+        "required": [
+          "script"
+        ]
+      },
       "CampaignActiveDaysExternalDto": {
         "type": "object",
         "properties": {
@@ -8812,7 +12047,7 @@
           },
           "steps": {
             "type": "array",
-            "description": "Campaign steps, executed in order. Valid types: invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, email. Ordering rules: at most one Connection Request step (invitation or invitationNote); an invitation cannot come after a message or voiceMessage step. Common fields: delayAfterLastStep in days (integer >= 1, default 2). stepNumber is assigned automatically from the array order and unknown fields are ignored. message and email steps take a messageMode: 'ai' (content is generated by AI for each contact, the default when no content is provided) or 'same' (the provided content is sent as-is, supports the [FirstName], [LastName], [Company], [JobTitle], [SenderFirstName], [SenderName], [SenderFullName] and [SenderCompany] variables; an empty value removes the tag). In 'same' mode, message is required (max 1900 chars for LinkedIn messages) and email steps also require subject. invitationNote requires note (max 180 chars, 280 when the LinkedIn seat is Premium: `linkedinPremium` in GET /v1/linkedin-seat); voiceMessage requires url to the audio file; likePosts accepts numberOfPosts (1-3, default 1); visitProfile and invitation need no extra fields. invitation and invitationNote accept likePostsBeforeInvitation and visitProfileBeforeInvitation (booleans, default false): like 1 or 2 recent posts of the lead, or visit their profile, just before sending the invitation; a visit counts toward the seat's weekly profile visits.",
+            "description": "Campaign steps, executed in order. Valid types: invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, email, inMail. Ordering rules: at most one Connection Request step (invitation or invitationNote); an invitation cannot come after a message or voiceMessage step. Branches (optional): set `branch: 'accepted'` and `branch: 'notAccepted'` on steps after the Connection Request to split on invitation acceptance (`skipInvitationAfterDays` sets how long a lead waits before moving to `notAccepted`). Every step after the Connection Request must carry a branch, all `accepted` steps come before `notAccepted` steps, and `inMail` steps are only allowed on the `notAccepted` branch (and require LinkedIn Premium or Sales Navigator on every LinkedIn sender). Common fields: delayAfterLastStep in days (integer >= 1, default 2; the first `notAccepted` step has no delay and runs immediately with delay 0). A delay in hours is allowed only as `delayAfterLastStep: 1, delayUnit: \"hours\"` on the first LinkedIn `message` step (when it is not step 1). stepNumber is assigned automatically from the array order and unknown fields are ignored. message, email and inMail steps take a messageMode: 'ai' (content is generated by AI for each contact, the default when no content is provided) or 'same' (the provided content is sent as-is, supports the [FirstName], [LastName], [Company], [JobTitle], [SenderFirstName], [SenderName], [SenderFullName] and [SenderCompany] variables; an empty value removes the tag). In 'same' mode, message is required (max 1900 chars for LinkedIn messages and InMails) unless a LinkedIn `message` step has an attachment or GIF; email and inMail steps also require subject (max 200 chars for InMail). LinkedIn `message` steps also accept a public HTTP(S) `fileUrl` (with optional `fileName`) to attach a file (pdf, ppt, pptx, doc, docx, xls, xlsx, png, jpg, jpeg, gif, mov, mp4, pm4; up to 20 MB) or `gifUrl` to attach a GIF (up to 10 MB; mutually exclusive with `fileUrl`). invitationNote requires note (max 180 chars, 280 when the LinkedIn seat is Premium: `linkedinPremium` in GET /v1/linkedin-seat); voiceMessage supports two modes: AI (`mode: 'ai'` and `voiceId` from GET /v1/voice, plus optional `templateId` of a `voicenote` AI template — 2 credits per generated lead voice) or recorded (`mode: 'recorded'` and an `https://` `url` to the audio file); likePosts accepts numberOfPosts (1-3, default 1); visitProfile and invitation need no extra fields. invitation and invitationNote accept likePostsBeforeInvitation and visitProfileBeforeInvitation (booleans, default false): like 1 or 2 recent posts of the lead, or visit their profile, just before sending the invitation; a visit counts toward the seat's weekly profile visits.",
             "items": {
               "type": "object"
             },
@@ -8826,13 +12061,15 @@
               {
                 "type": "message",
                 "messageMode": "ai",
+                "branch": "accepted",
                 "delayAfterLastStep": 2
               },
               {
                 "type": "email",
                 "subject": "Quick question",
                 "message": "Hi [FirstName], ...",
-                "delayAfterLastStep": 3
+                "branch": "notAccepted",
+                "delayAfterLastStep": 0
               }
             ]
           },
@@ -8975,10 +12212,14 @@
           },
           "steps": {
             "type": "array",
-            "description": "Campaign steps. Must have the same length and step type order as the existing campaign (send `type` on every step); fields left out keep their value, and a field sent with its current value is not an edit, so the steps of `GET /v1/campaign/{id}` can be sent back with only the changes applied. Editable fields: `delayAfterLastStep` on every step but the first one and the first step of the Not accepted branch, which run as soon as the lead enters the campaign or that branch: the wait after the previous step, in whole days (at least 1). The new delay also applies to the leads already waiting for that step. A delay in hours is only allowed as `\"delayAfterLastStep\": 1, \"delayUnit\": \"hours\"` on the first LinkedIn message step; when `delayUnit` is left out, the step keeps its unit if the delay is unchanged and switches to days otherwise; `message` and `messageMode` (`same` or `ai`) on `message`, `email` and `inMail` steps, and `subject` on `email` and `inMail` steps; in `same` mode the step is sent as written, so it needs a non-empty message (and subject); LinkedIn message and InMail texts are limited to 1900 characters, InMail subjects to 200; `note` on `invitationNote` steps (non-empty, at most 180 characters, or 280 when the LinkedIn seat is Premium, `linkedinPremium` in `GET /v1/linkedin-seat`); `likePostsBeforeInvitation` and `visitProfileBeforeInvitation` (booleans) on `invitation` and `invitationNote` steps: like 1 or 2 recent posts of the lead, or visit their profile, just before sending the invitation; a visit counts toward the seat's weekly profile visits; `templateId` on `message`, `email`, `inMail` and AI voice message steps (a `voiceMessage` step with an AI voice), to make the AI write that step from one of your AI templates (`GET /v1/ai-template`), or `null` to remove it. A `message` step needs a `linkedin` template, an `email` or `inMail` step an `email` template, and an AI voice message step a `voicenote` template. The step must be in AI mode: send `messageMode: \"ai\"` with the `templateId` if it is not already. Leads who have not received an edited step yet get their message for that step written again from the new version.",
+            "description": "Campaign steps, executed in order. You can edit existing steps in place, add new steps, remove steps, reorder steps (when no contacts have started progressing), toggle `invitation` <-> `invitationNote`, or configure `accepted`/`notAccepted` branches (when the campaign can split on invitation acceptance). To preserve an existing step and its contact history, pass its stable `id` (from `GET /v1/campaign/{id}`); omit `id` on newly added steps. When no step carries an `id` and the array keeps the same length and step types, steps are matched by position for backward compatibility. Fields left out on a preserved step keep their value, and a field sent with its current value is not an edit, so the steps of `GET /v1/campaign/{id}` can be sent back with only your changes applied. Editable fields: `delayAfterLastStep` on every step except step 1 and the first `notAccepted` step (whole days >= 1; `\"delayAfterLastStep\": 1, \"delayUnit\": \"hours\"` only on the first LinkedIn `message` step when not step 1); `message` and `messageMode` (`same` or `ai`) on `message`, `email` and `inMail` steps, and `subject` on `email` and `inMail` steps (LinkedIn message and InMail texts max 1900 chars, InMail subjects max 200); `note` on `invitationNote` steps (non-empty, max 180 chars, or 280 when every LinkedIn sender is Premium); `mode` (`ai` or `recorded`), `voiceId` (or `aiVoiceId`, see `GET /v1/voice`) and `url` (`https://` public URL) on `voiceMessage` steps, to switch between an AI voice message and a recorded audio file or change the voice/recording; `likePostsBeforeInvitation` and `visitProfileBeforeInvitation` (booleans) on `invitation` and `invitationNote` steps; `numberOfPosts` (1-3) on `likePosts` steps; `branch` (`accepted` or `notAccepted`) on steps after the Connection Request; `templateId` on `message`, `email`, `inMail` and AI voice message steps (or `null` to remove it); and on LinkedIn `message` steps, `fileUrl` (with optional `fileName`, max 20 MB; or `null` to clear the attachment) or `gifUrl` (max 10 MB; or `null` to clear the GIF; mutually exclusive with `fileUrl`). Leads who have not received an edited step yet get their message for that step written again from the new version. A `manual` step is a task the user does themselves and marks done in the app: an existing one can be kept, moved or removed and its `delayAfterLastStep` or `branch` changed like any other step, but its `name` is kept and its `type` cannot change; a new one can only be added in the app.",
             "items": {
               "type": "object",
               "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Stable step ID from GET /v1/campaign/{id}; omit on new steps"
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -8989,8 +12230,21 @@
                     "visitProfile",
                     "likePosts",
                     "email",
-                    "inMail"
+                    "inMail",
+                    "manual"
                   ]
+                },
+                "branch": {
+                  "type": "string",
+                  "enum": [
+                    "accepted",
+                    "notAccepted"
+                  ],
+                  "nullable": true
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name of a `manual` step, as `GET /v1/campaign/{id}` returns it; not editable here"
                 },
                 "delayAfterLastStep": {
                   "type": "integer",
@@ -9020,6 +12274,31 @@
                 "note": {
                   "type": "string"
                 },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "ai",
+                    "recorded"
+                  ],
+                  "description": "Voice message mode on voiceMessage steps"
+                },
+                "voiceId": {
+                  "type": "integer",
+                  "description": "Voice ID from GET /v1/voice for an AI voiceMessage step (alias: aiVoiceId)"
+                },
+                "aiVoiceId": {
+                  "type": "integer",
+                  "description": "Stored voice ID field returned by GET /v1/campaign/{id} for an AI voiceMessage step"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "Public https:// audio URL for a recorded voiceMessage step"
+                },
+                "numberOfPosts": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
                 "templateId": {
                   "type": "number",
                   "nullable": true
@@ -9029,12 +12308,41 @@
                 },
                 "visitProfileBeforeInvitation": {
                   "type": "boolean"
+                },
+                "fileUrl": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Public HTTP(S) URL of a file to attach to a LinkedIn message step, or null to clear the attachment"
+                },
+                "fileName": {
+                  "type": "string",
+                  "description": "Optional display filename (with supported extension) for fileUrl"
+                },
+                "gifUrl": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Public HTTP(S) URL of a GIF to attach to a LinkedIn message step, or null to clear the GIF"
                 }
               },
               "required": [
                 "type"
               ]
             }
+          },
+          "removedStepsProgress": {
+            "type": "string",
+            "description": "What to do with contacts who had already reached a removed step when steps are replaced/removed: `resend` (default, they receive the replacement step) or `continue` (mark the replacement step as skipped so they move on to later steps). Only applies when `steps` changes the sequence structure.",
+            "enum": [
+              "resend",
+              "continue"
+            ],
+            "default": "resend"
+          },
+          "refuseRemovingStartedConnectionRequest": {
+            "type": "boolean",
+            "description": "When true, refuse removing a Connection Request step if any lead was already sent that Connection Request (returns 400). Only applies when `steps` removes the Connection Request step.",
+            "example": false,
+            "default": false
           }
         }
       },
@@ -9922,7 +13230,7 @@
           },
           "steps": {
             "type": "array",
-            "description": "Campaign steps, executed in order. Valid types: invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, email. Ordering rules: at most one Connection Request step (invitation or invitationNote); an invitation cannot come after a message or voiceMessage step. Common fields: delayAfterLastStep in days (integer >= 1, default 2). stepNumber is assigned automatically from the array order and unknown fields are ignored. message and email steps take a messageMode: 'ai' (content is generated by AI for each contact, the default when no content is provided) or 'same' (the provided content is sent as-is, supports the [FirstName], [LastName], [Company], [JobTitle], [SenderFirstName], [SenderName], [SenderFullName] and [SenderCompany] variables; an empty value removes the tag). In 'same' mode, message is required (max 1900 chars for LinkedIn messages) and email steps also require subject. invitationNote requires note (max 180 chars, 280 when the LinkedIn seat is Premium: `linkedinPremium` in GET /v1/linkedin-seat); voiceMessage requires url to the audio file; likePosts accepts numberOfPosts (1-3, default 1); visitProfile and invitation need no extra fields. invitation and invitationNote accept likePostsBeforeInvitation and visitProfileBeforeInvitation (booleans, default false): like 1 or 2 recent posts of the lead, or visit their profile, just before sending the invitation; a visit counts toward the seat's weekly profile visits.",
+            "description": "Campaign steps, executed in order. Valid types: invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, email, inMail. Ordering rules: at most one Connection Request step (invitation or invitationNote); an invitation cannot come after a message or voiceMessage step. Branches (optional): set `branch: 'accepted'` and `branch: 'notAccepted'` on steps after the Connection Request to split on invitation acceptance (`skipInvitationAfterDays` sets how long a lead waits before moving to `notAccepted`). Every step after the Connection Request must carry a branch, all `accepted` steps come before `notAccepted` steps, and `inMail` steps are only allowed on the `notAccepted` branch (and require LinkedIn Premium or Sales Navigator on every LinkedIn sender). Common fields: delayAfterLastStep in days (integer >= 1, default 2; the first `notAccepted` step has no delay and runs immediately with delay 0). A delay in hours is allowed only as `delayAfterLastStep: 1, delayUnit: \"hours\"` on the first LinkedIn `message` step (when it is not step 1). stepNumber is assigned automatically from the array order and unknown fields are ignored. message, email and inMail steps take a messageMode: 'ai' (content is generated by AI for each contact, the default when no content is provided) or 'same' (the provided content is sent as-is, supports the [FirstName], [LastName], [Company], [JobTitle], [SenderFirstName], [SenderName], [SenderFullName] and [SenderCompany] variables; an empty value removes the tag). In 'same' mode, message is required (max 1900 chars for LinkedIn messages and InMails) unless a LinkedIn `message` step has an attachment or GIF; email and inMail steps also require subject (max 200 chars for InMail). LinkedIn `message` steps also accept a public HTTP(S) `fileUrl` (with optional `fileName`) to attach a file (pdf, ppt, pptx, doc, docx, xls, xlsx, png, jpg, jpeg, gif, mov, mp4, pm4; up to 20 MB) or `gifUrl` to attach a GIF (up to 10 MB; mutually exclusive with `fileUrl`). invitationNote requires note (max 180 chars, 280 when the LinkedIn seat is Premium: `linkedinPremium` in GET /v1/linkedin-seat); voiceMessage supports two modes: AI (`mode: 'ai'` and `voiceId` from GET /v1/voice, plus optional `templateId` of a `voicenote` AI template — 2 credits per generated lead voice) or recorded (`mode: 'recorded'` and an `https://` `url` to the audio file); likePosts accepts numberOfPosts (1-3, default 1); visitProfile and invitation need no extra fields. invitation and invitationNote accept likePostsBeforeInvitation and visitProfileBeforeInvitation (booleans, default false): like 1 or 2 recent posts of the lead, or visit their profile, just before sending the invitation; a visit counts toward the seat's weekly profile visits.",
             "items": {
               "type": "object"
             },
@@ -9936,13 +13244,15 @@
               {
                 "type": "message",
                 "messageMode": "ai",
+                "branch": "accepted",
                 "delayAfterLastStep": 2
               },
               {
                 "type": "email",
                 "subject": "Quick question",
                 "message": "Hi [FirstName], ...",
-                "delayAfterLastStep": 3
+                "branch": "notAccepted",
+                "delayAfterLastStep": 0
               }
             ]
           },
@@ -10214,10 +13524,14 @@
           },
           "steps": {
             "type": "array",
-            "description": "Campaign steps. Must have the same length and step type order as the existing campaign (send `type` on every step); fields left out keep their value, and a field sent with its current value is not an edit, so the steps of `GET /v1/campaign/{id}` can be sent back with only the changes applied. Editable fields: `delayAfterLastStep` on every step but the first one and the first step of the Not accepted branch, which run as soon as the lead enters the campaign or that branch: the wait after the previous step, in whole days (at least 1). The new delay also applies to the leads already waiting for that step. A delay in hours is only allowed as `\"delayAfterLastStep\": 1, \"delayUnit\": \"hours\"` on the first LinkedIn message step; when `delayUnit` is left out, the step keeps its unit if the delay is unchanged and switches to days otherwise; `message` and `messageMode` (`same` or `ai`) on `message`, `email` and `inMail` steps, and `subject` on `email` and `inMail` steps; in `same` mode the step is sent as written, so it needs a non-empty message (and subject); LinkedIn message and InMail texts are limited to 1900 characters, InMail subjects to 200; `note` on `invitationNote` steps (non-empty, at most 180 characters, or 280 when the LinkedIn seat is Premium, `linkedinPremium` in `GET /v1/linkedin-seat`); `likePostsBeforeInvitation` and `visitProfileBeforeInvitation` (booleans) on `invitation` and `invitationNote` steps: like 1 or 2 recent posts of the lead, or visit their profile, just before sending the invitation; a visit counts toward the seat's weekly profile visits; `templateId` on `message`, `email`, `inMail` and AI voice message steps (a `voiceMessage` step with an AI voice), to make the AI write that step from one of your AI templates (`GET /v1/ai-template`), or `null` to remove it. A `message` step needs a `linkedin` template, an `email` or `inMail` step an `email` template, and an AI voice message step a `voicenote` template. The step must be in AI mode: send `messageMode: \"ai\"` with the `templateId` if it is not already. Leads who have not received an edited step yet get their message for that step written again from the new version.",
+            "description": "Campaign steps, executed in order. You can edit existing steps in place, add new steps, remove steps, reorder steps (when no contacts have started progressing), toggle `invitation` <-> `invitationNote`, or configure `accepted`/`notAccepted` branches (when the campaign can split on invitation acceptance). To preserve an existing step and its contact history, pass its stable `id` (from `GET /v1/campaign/{id}`); omit `id` on newly added steps. When no step carries an `id` and the array keeps the same length and step types, steps are matched by position for backward compatibility. Fields left out on a preserved step keep their value, and a field sent with its current value is not an edit, so the steps of `GET /v1/campaign/{id}` can be sent back with only your changes applied. Editable fields: `delayAfterLastStep` on every step except step 1 and the first `notAccepted` step (whole days >= 1; `\"delayAfterLastStep\": 1, \"delayUnit\": \"hours\"` only on the first LinkedIn `message` step when not step 1); `message` and `messageMode` (`same` or `ai`) on `message`, `email` and `inMail` steps, and `subject` on `email` and `inMail` steps (LinkedIn message and InMail texts max 1900 chars, InMail subjects max 200); `note` on `invitationNote` steps (non-empty, max 180 chars, or 280 when every LinkedIn sender is Premium); `mode` (`ai` or `recorded`), `voiceId` (or `aiVoiceId`, see `GET /v1/voice`) and `url` (`https://` public URL) on `voiceMessage` steps, to switch between an AI voice message and a recorded audio file or change the voice/recording; `likePostsBeforeInvitation` and `visitProfileBeforeInvitation` (booleans) on `invitation` and `invitationNote` steps; `numberOfPosts` (1-3) on `likePosts` steps; `branch` (`accepted` or `notAccepted`) on steps after the Connection Request; `templateId` on `message`, `email`, `inMail` and AI voice message steps (or `null` to remove it); and on LinkedIn `message` steps, `fileUrl` (with optional `fileName`, max 20 MB; or `null` to clear the attachment) or `gifUrl` (max 10 MB; or `null` to clear the GIF; mutually exclusive with `fileUrl`). Leads who have not received an edited step yet get their message for that step written again from the new version. A `manual` step is a task the user does themselves and marks done in the app: an existing one can be kept, moved or removed and its `delayAfterLastStep` or `branch` changed like any other step, but its `name` is kept and its `type` cannot change; a new one can only be added in the app.",
             "items": {
               "type": "object",
               "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Stable step ID from GET /v1/campaign/{id}; omit on new steps"
+                },
                 "type": {
                   "type": "string",
                   "enum": [
@@ -10228,8 +13542,21 @@
                     "visitProfile",
                     "likePosts",
                     "email",
-                    "inMail"
+                    "inMail",
+                    "manual"
                   ]
+                },
+                "branch": {
+                  "type": "string",
+                  "enum": [
+                    "accepted",
+                    "notAccepted"
+                  ],
+                  "nullable": true
+                },
+                "name": {
+                  "type": "string",
+                  "description": "Name of a `manual` step, as `GET /v1/campaign/{id}` returns it; not editable here"
                 },
                 "delayAfterLastStep": {
                   "type": "integer",
@@ -10259,6 +13586,31 @@
                 "note": {
                   "type": "string"
                 },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "ai",
+                    "recorded"
+                  ],
+                  "description": "Voice message mode on voiceMessage steps"
+                },
+                "voiceId": {
+                  "type": "integer",
+                  "description": "Voice ID from GET /v1/voice for an AI voiceMessage step (alias: aiVoiceId)"
+                },
+                "aiVoiceId": {
+                  "type": "integer",
+                  "description": "Stored voice ID field returned by GET /v1/campaign/{id} for an AI voiceMessage step"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "Public https:// audio URL for a recorded voiceMessage step"
+                },
+                "numberOfPosts": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
                 "templateId": {
                   "type": "number",
                   "nullable": true
@@ -10268,12 +13620,41 @@
                 },
                 "visitProfileBeforeInvitation": {
                   "type": "boolean"
+                },
+                "fileUrl": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Public HTTP(S) URL of a file to attach to a LinkedIn message step, or null to clear the attachment"
+                },
+                "fileName": {
+                  "type": "string",
+                  "description": "Optional display filename (with supported extension) for fileUrl"
+                },
+                "gifUrl": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Public HTTP(S) URL of a GIF to attach to a LinkedIn message step, or null to clear the GIF"
                 }
               },
               "required": [
                 "type"
               ]
             }
+          },
+          "removedStepsProgress": {
+            "type": "string",
+            "description": "What to do with contacts who had already reached a removed step when steps are replaced/removed: `resend` (default, they receive the replacement step) or `continue` (mark the replacement step as skipped so they move on to later steps). Only applies when `steps` changes the sequence structure.",
+            "enum": [
+              "resend",
+              "continue"
+            ],
+            "default": "resend"
+          },
+          "refuseRemovingStartedConnectionRequest": {
+            "type": "boolean",
+            "description": "When true, refuse removing a Connection Request step if any lead was already sent that Connection Request (returns 400). Only applies when `steps` removes the Connection Request step.",
+            "example": false,
+            "default": false
           },
           "active": {
             "type": "boolean",
@@ -10608,6 +13989,255 @@
           "mimeType"
         ]
       },
+      "UpdateOrganizationExternalDto": {
+        "type": "object",
+        "properties": {
+          "companyName": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "Acme Corp",
+            "description": "Company name"
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "https://acme.com",
+            "description": "Company website URL"
+          },
+          "industry": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "Software Development",
+            "description": "Industry"
+          },
+          "companySize": {
+            "type": "string",
+            "maxLength": 100,
+            "example": "11-50",
+            "description": "Company size range"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000,
+            "example": "We help B2B sales teams detect high-intent buyers and automate personalized outreach.",
+            "description": "Company description / value proposition used by AI outreach (must not be a bare URL)"
+          },
+          "painPoints": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ],
+            "example": [
+              "Low reply rates on cold outreach",
+              "Manual prospecting takes hours every day"
+            ],
+            "description": "Customer pain points solved by the company (plain string or array of strings; stored normalized)"
+          },
+          "linkedinPage": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "https://www.linkedin.com/company/acme",
+            "description": "LinkedIn company page URL"
+          },
+          "keyFeatures": {
+            "maxItems": 50,
+            "example": [
+              "Intent signal detection",
+              "Multi-channel LinkedIn and email sequences"
+            ],
+            "description": "Key features of the product or service (up to 50 items)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "socialProof": {
+            "maxItems": 50,
+            "example": [
+              "Trusted by 500+ B2B teams",
+              "3x reply rate increase at ExampleCo"
+            ],
+            "description": "Social proof points such as customer results, logos, or metrics (up to 50 items)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CreateOrganizationInvitationExternalDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "teammate@acme.com",
+            "description": "Email address of the person to invite"
+          },
+          "seatType": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "guest"
+            ],
+            "default": "paid",
+            "description": "Seat type for the invited member: \"paid\" (billable seat, default) or \"guest\" (free read/limited seat, subject to workspace guest cap)."
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "EmailSeatActiveDaysExternalDto": {
+        "type": "object",
+        "properties": {
+          "monday": {
+            "type": "boolean",
+            "description": "Send campaign emails on Monday"
+          },
+          "tuesday": {
+            "type": "boolean",
+            "description": "Send campaign emails on Tuesday"
+          },
+          "wednesday": {
+            "type": "boolean",
+            "description": "Send campaign emails on Wednesday"
+          },
+          "thursday": {
+            "type": "boolean",
+            "description": "Send campaign emails on Thursday"
+          },
+          "friday": {
+            "type": "boolean",
+            "description": "Send campaign emails on Friday"
+          },
+          "saturday": {
+            "type": "boolean",
+            "description": "Send campaign emails on Saturday"
+          },
+          "sunday": {
+            "type": "boolean",
+            "description": "Send campaign emails on Sunday"
+          }
+        }
+      },
+      "UpdateEmailSeatExternalDto": {
+        "type": "object",
+        "properties": {
+          "dailyEmailMax": {
+            "type": "number",
+            "description": "Maximum number of campaign emails sent per day (1 to 500). Only allowed when gradual ramp-up is disabled (cannot be changed while gradual ramp-up is active or completed; set `warmupEnabled: false` to switch to a fixed daily limit).",
+            "minimum": 1,
+            "maximum": 500,
+            "example": 30
+          },
+          "warmupEnabled": {
+            "type": "boolean",
+            "description": "Enable (`true`) or disable (`false`) gradual campaign ramp-up (starts at 2/day and increases by 2 after each active sending day up to 30/day). Turning it on for a fixed-limit seat restarts the ramp at 2/day; leaving it on for an already-ramping or completed seat keeps progress. Turning it off switches to a fixed daily limit (`dailyEmailMax`).",
+            "example": true
+          },
+          "warmupNetworkEnabled": {
+            "type": "boolean",
+            "description": "Opt in (`true`) or out (`false`) of the Gojiberry Smart warm-up network (separate from campaign ramp-up). Not available for free consumer domains (gmail.com, outlook.com, etc.) and always enabled for Done-For-You (`purchased: true`) mailboxes.",
+            "example": false
+          },
+          "launchHour": {
+            "type": "number",
+            "description": "Hour of the day in UTC (0 to 23) when daily campaign email sending starts.",
+            "minimum": 0,
+            "maximum": 23,
+            "example": 9
+          },
+          "activeDays": {
+            "description": "Days of the week on which the mailbox sends campaign emails. Only the days provided are changed; omitted days keep their current setting.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmailSeatActiveDaysExternalDto"
+              }
+            ]
+          },
+          "trackOpening": {
+            "type": "boolean",
+            "description": "Whether email opens are tracked via a tracking pixel.",
+            "example": true
+          },
+          "removeUnsubscribeLink": {
+            "type": "boolean",
+            "description": "Whether to omit the unsubscribe link from campaign emails.",
+            "example": false
+          },
+          "followUpsInSameThread": {
+            "type": "boolean",
+            "description": "Whether campaign follow-up emails are sent as replies in the same thread.",
+            "example": true
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name shown as the email sender name. Pass `null` or an empty string to clear it.",
+            "nullable": true,
+            "maxLength": 255,
+            "example": "Marie Dupont"
+          },
+          "firstName": {
+            "type": "string",
+            "description": "First name of the sender. Pass `null` or an empty string to clear it.",
+            "nullable": true,
+            "maxLength": 255,
+            "example": "Marie"
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Last name of the sender. Pass `null` or an empty string to clear it.",
+            "nullable": true,
+            "maxLength": 255,
+            "example": "Dupont"
+          },
+          "emailSignature": {
+            "type": "string",
+            "description": "HTML email signature appended to outbound campaign emails (up to 2,000 plain-text characters, 10,000 raw HTML characters). Pass `null` or an empty string to clear it.",
+            "nullable": true,
+            "maxLength": 10000,
+            "example": "<p>Best,<br>Marie Dupont</p>"
+          },
+          "bccEmail": {
+            "type": "string",
+            "description": "Optional BCC email address added to every email sent from this mailbox (except warm-up emails). Pass `null` or an empty string to clear it.",
+            "nullable": true,
+            "maxLength": 255,
+            "example": "crm@example.com"
+          },
+          "calendarLink": {
+            "type": "string",
+            "description": "Calendar booking link available to AI reply drafts. Pass `null` or an empty string to clear it.",
+            "nullable": true,
+            "maxLength": 500,
+            "example": "https://cal.com/marie-dupont"
+          },
+          "aiReplyInstructions": {
+            "type": "string",
+            "description": "Custom instructions guiding AI reply drafts for this mailbox. Pass `null` or an empty string to clear it.",
+            "nullable": true,
+            "maxLength": 500,
+            "example": "Keep replies under 4 sentences and propose a 15-minute intro call."
+          },
+          "aiDraftActivated": {
+            "type": "boolean",
+            "description": "Whether automatic AI draft replies are generated for incoming lead replies on this mailbox.",
+            "example": true
+          },
+          "syncOnlyGojiContacts": {
+            "type": "boolean",
+            "description": "When `true`, the email inbox only displays threads involving Gojiberry contacts or campaign emails.",
+            "example": false
+          }
+        }
+      },
       "LinkedinSeatInvitationsLimitExternalDto": {
         "type": "object",
         "properties": {
@@ -10937,6 +14567,66 @@
             "nullable": true
           }
         }
+      },
+      "CreateExcludedContactExternalDto": {
+        "type": "object",
+        "properties": {
+          "profileUrl": {
+            "type": "string",
+            "example": "https://www.linkedin.com/in/johndoe",
+            "description": "LinkedIn profile URL (e.g. https://www.linkedin.com/in/johndoe) or LinkedIn public identifier (e.g. johndoe)."
+          },
+          "profileId": {
+            "type": "string",
+            "example": "ACoAABcwGZ0BPKyEbC2o13Qq7MhrAaD",
+            "description": "LinkedIn profile ID (e.g. ACoAABcwGZ0BPKyEbC2o13Qq7MhrAaD) or LinkedIn URN containing it."
+          },
+          "email": {
+            "type": "string",
+            "example": "john@example.com",
+            "description": "Email address of the person to exclude."
+          }
+        }
+      },
+      "CreateCompanyBlocklistExternalDto": {
+        "type": "object",
+        "properties": {
+          "websiteDomain": {
+            "type": "string",
+            "example": "acme.com",
+            "description": "Company website domain to block (URLs like https://www.acme.com/about are normalized to acme.com)."
+          },
+          "companyName": {
+            "type": "string",
+            "example": "Acme Corp",
+            "maxLength": 64,
+            "description": "Optional company name (also matched case-insensitively against contact company names)."
+          }
+        },
+        "required": [
+          "websiteDomain"
+        ]
+      },
+      "PushContactsToCrmExternalDto": {
+        "type": "object",
+        "properties": {
+          "contactIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "example": [
+              101,
+              102
+            ],
+            "description": "IDs of contacts owned by the authenticated user to push to the CRM destination (1 to 50 contacts per call).",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "contactIds"
+        ]
       },
       "CreateWebhookExternalDto": {
         "type": "object",

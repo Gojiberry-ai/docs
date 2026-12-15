@@ -103,7 +103,12 @@
               "api-reference/contacts/reject-a-lead",
               "api-reference/contacts/unreject-a-lead",
               "api-reference/contacts/add-a-signal",
-              "api-reference/contacts/approve-a-lead"
+              "api-reference/contacts/approve-a-lead",
+              "api-reference/contacts/preview-an-ai-generated-linkedin-email-or-inmail-message-for-a-contact",
+              "api-reference/contacts/get-ai-voice-message-state-for-a-contact-campaign-step",
+              "api-reference/contacts/generate-and-save-an-ai-voice-message-audio-for-a-contact-step-2-credits",
+              "api-reference/contacts/remove-an-unsent-ai-voice-message-for-a-contact-step",
+              "api-reference/contacts/draft-an-ai-voice-message-script-for-a-contact-step"
             ]
           },
           {
@@ -162,7 +167,11 @@
             "group": "Organization",
             "pages": [
               "api-reference/organization/get-the-organization",
-              "api-reference/organization/members"
+              "api-reference/organization/members",
+              "api-reference/organization/update-the-organization-profile",
+              "api-reference/organization/list-pending-organization-email-invitations",
+              "api-reference/organization/send-an-organization-email-invitation",
+              "api-reference/organization/revoke-a-pending-organization-email-invitation"
             ]
           },
           {
@@ -174,7 +183,10 @@
               "api-reference/account/get-all-linkedin-seats",
               "api-reference/account/update-the-launch-hour-weekly-limits-and-proxy-of-a-linkedin-seat",
               "api-reference/account/connect-a-linkedin-account-to-a-seat-with-its-session-cookie",
-              "api-reference/account/get-the-link-to-connect-a-linkedin-account-to-a-seat"
+              "api-reference/account/get-the-link-to-connect-a-linkedin-account-to-a-seat",
+              "api-reference/account/run-a-live-deliverability-check-for-an-email-seat",
+              "api-reference/account/get-a-single-email-seat-in-full",
+              "api-reference/account/update-email-seat-settings"
             ]
           },
           {
@@ -184,14 +196,18 @@
               "api-reference/unibox/get-messages",
               "api-reference/unibox/contact-chats",
               "api-reference/unibox/send-message",
-              "api-reference/unibox/download-attachment"
+              "api-reference/unibox/download-attachment",
+              "api-reference/unibox/list-email-inbox-threads",
+              "api-reference/unibox/get-a-single-email-inbox-thread-with-its-messages",
+              "api-reference/unibox/archive-an-email-inbox-thread"
             ]
           },
           {
             "group": "Excluded Contacts",
             "pages": [
               "api-reference/excluded-contacts/get-all-excluded-contacts-with-pagination-and-search",
-              "api-reference/excluded-contacts/delete-an-excluded-contact"
+              "api-reference/excluded-contacts/delete-an-excluded-contact",
+              "api-reference/excluded-contacts/add-a-person-to-excluded-contacts"
             ]
           },
           {
@@ -262,6 +278,42 @@
               "api-reference/ai-templates/create-an-ai-template",
               "api-reference/ai-templates/get-one-ai-template",
               "api-reference/ai-templates/update-an-ai-template"
+            ]
+          },
+          {
+            "group": "Voices",
+            "pages": [
+              "api-reference/voices/list-available-voices-for-ai-voice-messages"
+            ]
+          },
+          {
+            "group": "Company Blocklist",
+            "pages": [
+              "api-reference/company-blocklist/list-organization-company-blocklist-entries",
+              "api-reference/company-blocklist/add-a-company-to-the-organization-blocklist",
+              "api-reference/company-blocklist/remove-a-company-from-the-organization-blocklist"
+            ]
+          },
+          {
+            "group": "Insights",
+            "pages": [
+              "api-reference/insights/get-leads-per-signal-and-lead-source-stats"
+            ]
+          },
+          {
+            "group": "Billing",
+            "pages": [
+              "api-reference/billing/get-credit-balance",
+              "api-reference/billing/get-paginated-credit-usage-history",
+              "api-reference/billing/get-current-subscription-and-plan-details",
+              "api-reference/billing/list-organization-invoices"
+            ]
+          },
+          {
+            "group": "CRM",
+            "pages": [
+              "api-reference/crm/list-connected-crm-destinations",
+              "api-reference/crm/push-contacts-to-a-connected-crm-destination"
             ]
           }
         ]
