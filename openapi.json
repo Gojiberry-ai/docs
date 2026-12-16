@@ -1647,7 +1647,7 @@
             "description": "Several `linkedinSeatIds` sent while the feature is not enabled for the account"
           },
           "404": {
-            "description": "List or seat not found"
+            "description": "List, seat or AI template not found"
           },
           "429": {
             "description": "Rate limit exceeded (20 requests per minute)."
@@ -1757,7 +1757,7 @@
         ]
       },
       "patch": {
-        "description": "Update campaign name, review mode (`isManual`), settings, associated list IDs, and campaign steps. You can edit step content in place, add or remove steps, reorder steps (when no contacts have started progressing), toggle `invitation` <-> `invitationNote`, configure `accepted`/`notAccepted` branches (when the campaign can split on acceptance), and attach or clear files (`fileUrl`/`fileName`) or GIFs (`gifUrl`) on LinkedIn `message` steps. Pass each preserved step's stable `id` (from `GET /v1/campaign/{id}`) and omit `id` on new steps; use `removedStepsProgress` (`resend` or `continue`) and `refuseRemovingStartedConnectionRequest` when removing steps. The campaign settings can be changed too: the invite window (`skipInvitationAfterDays`), split messages, 1st-degree exclusion, `tone` and `goal`, and the `launchHour` and `activeDays` of an email-only campaign. With `isManual` set to true, new leads wait for a user to accept them before any outreach: list them with `GET /v1/contact?listId={listId}&review=to_review`. This endpoint is rate limited to 20 requests per minute.",
+        "description": "Update campaign name, review mode (`isManual`), settings, sending seats, associated list IDs, and campaign steps. You can edit step content in place, add or remove steps, reorder steps (when no contacts have started progressing), toggle `invitation` <-> `invitationNote`, configure `accepted`/`notAccepted` branches (when the campaign can split on acceptance), and attach or clear files (`fileUrl`/`fileName`) or GIFs (`gifUrl`) on LinkedIn `message` steps. Pass each preserved step's stable `id` (from `GET /v1/campaign/{id}`) and omit `id` on new steps; use `removedStepsProgress` (`resend` or `continue`) and `refuseRemovingStartedConnectionRequest` when removing steps. The campaign settings can be changed too: `language` (locale code, or `null` for the account default), the invite window (`skipInvitationAfterDays`), split messages, 1st-degree exclusion, `tone` and `goal`, and the `launchHour` and `activeDays` of an email-only campaign. Use `linkedinSeatId` to link a first sender, replace the sole sender in an atomic swap transaction, or send `null` to unlink the sole sender; replacing pauses leads that already started LinkedIn outreach and clears unsent drafts from the old sender. Any `steps` and `emailSeatIds` edits in the same PATCH commit or roll back together with the replacement transaction; independent settings and deferred `listIds` run outside that transaction, so reload before retrying if a later stage fails. For multiple senders, changes via `linkedinSeatId` return 400: use `POST`/`DELETE /v1/campaign/{id}/linkedin-seat`. `emailSeatIds` replaces the mailboxes without pausing leads. Send `dryRun: true` to validate all fields and preview `pausedContacts` and resulting seats without mutating the campaign, seats, lists, or leads. With `isManual` set to true, new leads wait for a user to accept them before any outreach: list them with `GET /v1/contact?listId={listId}&review=to_review`. This endpoint is rate limited to 20 requests per minute.",
         "operationId": "CampaignExternalController_update",
         "parameters": [
           {
@@ -1790,7 +1790,7 @@
         },
         "responses": {
           "200": {
-            "description": "Campaign updated",
+            "description": "Campaign updated (with `pausedContacts` and `emailSeatIds` when senders are updated, or the dry-run preview when `dryRun: true`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1800,13 +1800,13 @@
             }
           },
           "400": {
-            "description": "Invalid step update, media URL, setting or list assignment (e.g. `launchHour` on a campaign with LinkedIn steps)"
+            "description": "Invalid step update, media URL, setting, language, seat configuration, or list assignment (e.g. `launchHour` on a campaign with LinkedIn steps)"
           },
           "404": {
-            "description": "Campaign, list or AI template not found"
+            "description": "Campaign, list, seat or AI template not found"
           },
           "409": {
-            "description": "The campaign steps were changed by another save while this update was applied: fetch the campaign and retry"
+            "description": "The campaign steps or LinkedIn senders were changed by another save while this update was applied: fetch the campaign and retry"
           },
           "429": {
             "description": "Rate limit exceeded (20 requests per minute)."
@@ -3226,7 +3226,7 @@
             "description": "Invalid payload (e.g. 1 to 3 signals, invalid steps, media URL, or seat configuration), or no free campaign capacity to create the campaign active"
           },
           "404": {
-            "description": "LinkedIn seat or email seat not found"
+            "description": "LinkedIn seat, email seat or AI template not found"
           },
           "429": {
             "description": "Rate limit exceeded (20 requests per minute)."
@@ -3245,7 +3245,7 @@
     },
     "/v1/full-cycle-agent/{id}": {
       "patch": {
-        "description": "Update a Full Cycle agent by ID (the ID of its campaign). **Only the fields sent are changed**: omit `agent` or `campaign` to leave that part as it is, and omit a field inside them to keep its value. `name` renames the list, the source agent and the campaign together.\n\n**Source agent (`agent`).** `variables` replaces the whole signal list: send every signal to keep, with your change applied. An empty array removes every signal; otherwise send 4 to 15, in the same per-type formats as on creation. Resuming a paused agent (`\"paused\": false`) needs a free active agent slot: each account can run 2 active source agents, plus one per AI Agent add-on in the organization; beyond them, a free add-on from the organization is assigned automatically, and with none left the request fails. If the campaign has no source agent, or several, sending `agent` fails with 400: update each source agent with `PATCH /v1/agent/{id}` instead.\n\n**Campaign (`campaign`).** `steps` supports the full step editing capabilities of `PATCH /v1/campaign/{id}`: edit existing steps, add/remove/reorder steps, toggle `invitation` <-> `invitationNote`, configure `accepted`/`notAccepted` branches, attach or clear files (`fileUrl`/`fileName`) or GIFs (`gifUrl`) on LinkedIn `message` steps, and pass `removedStepsProgress` (`resend` or `continue`) or `refuseRemovingStartedConnectionRequest`. `isManual` turns review mode on or off. The campaign settings can be changed too: the invite window (`skipInvitationAfterDays`), split messages, 1st-degree exclusion, `tone` and `goal`, and the `launchHour` and `activeDays` of an email-only campaign. `active` activates or deactivates the campaign, with the same capacity rule as on creation.\n\nThe changes are applied in this order: the campaign fields, the source agent, the list name, and the campaign `active` status last, so a refused source agent change never starts the outreach. They are not applied all-or-nothing: if a later part fails, the earlier ones stay changed. This endpoint is rate limited to 20 requests per minute.",
+        "description": "Update a Full Cycle agent by ID (the ID of its campaign). **Only the fields sent are changed**: omit `agent` or `campaign` to leave that part as it is, and omit a field inside them to keep its value. `name` renames the list, the source agent and the campaign together.\n\n**Source agent (`agent`).** `variables` replaces the whole signal list: send every signal to keep, with your change applied. An empty array removes every signal; otherwise send 4 to 15, in the same per-type formats as on creation. Resuming a paused agent (`\"paused\": false`) needs a free active agent slot: each account can run 2 active source agents, plus one per AI Agent add-on in the organization; beyond them, a free add-on from the organization is assigned automatically, and with none left the request fails. If the campaign has no source agent, or several, sending `agent` fails with 400: update each source agent with `PATCH /v1/agent/{id}` instead.\n\n**Campaign (`campaign`).** `steps` supports the full step editing capabilities of `PATCH /v1/campaign/{id}`: edit existing steps, add/remove/reorder steps, toggle `invitation` <-> `invitationNote`, configure `accepted`/`notAccepted` branches, attach or clear files (`fileUrl`/`fileName`) or GIFs (`gifUrl`) on LinkedIn `message` steps, and pass `removedStepsProgress` (`resend` or `continue`) or `refuseRemovingStartedConnectionRequest`. `isManual` turns review mode on or off. The campaign settings can be changed too: `language` (locale code, or `null` for the account default), the invite window (`skipInvitationAfterDays`), split messages, 1st-degree exclusion, `tone` and `goal`, and the `launchHour` and `activeDays` of an email-only campaign. Use `linkedinSeatId` to link a first sender, replace the sole sender in an atomic swap transaction, or send `null` to unlink the sole sender; replacing pauses leads that already started LinkedIn outreach and clears unsent drafts from the old sender. Any `steps` and `emailSeatIds` updates in the same PATCH commit or roll back inside the swap transaction; independent settings, deferred `listIds`, and agent fields run outside it, so reload before retrying if a later stage fails. Changes to multi-sender campaigns via `linkedinSeatId` return 400 before any changes, including in a dry run. `emailSeatIds` replaces the mailboxes without pausing leads. Use `dryRun: true` to preview `pausedContacts` without making changes. `active` activates or deactivates the campaign, with the same capacity rule as on creation.\n\nThe changes are applied in this order: the campaign fields, the source agent, the list name, and the campaign `active` status last, so a refused source agent change never starts the outreach. They are not applied all-or-nothing: if a later part fails, the earlier ones stay changed. This endpoint is rate limited to 20 requests per minute.",
         "operationId": "FullCycleAgentExternalController_update",
         "parameters": [
           {
@@ -3278,7 +3278,7 @@
         },
         "responses": {
           "200": {
-            "description": "Full Cycle agent updated",
+            "description": "Full Cycle agent updated (or dry-run impact preview when `campaign.dryRun` is `true`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3288,13 +3288,13 @@
             }
           },
           "400": {
-            "description": "Invalid payload (e.g. 1 to 3 signals, invalid step update or media URL), no free slot to resume the agent or activate the campaign, or `agent` sent when the campaign has no single source agent"
+            "description": "Invalid payload (e.g. 1 to 3 signals, invalid step update, media URL, invalid language or incompatible seat), no free slot to resume the agent or activate the campaign, or `agent` sent when the campaign has no single source agent"
           },
           "404": {
-            "description": "Full Cycle agent not found"
+            "description": "Full Cycle agent, seat or AI template not found"
           },
           "409": {
-            "description": "The campaign steps were changed by another save while this update was applied: fetch the campaign and retry"
+            "description": "The campaign steps or LinkedIn senders were changed by another save while this update was applied: fetch the agent and retry"
           },
           "429": {
             "description": "Rate limit exceeded (20 requests per minute)."
@@ -12040,6 +12040,12 @@
               }
             ]
           },
+          "language": {
+            "type": "string",
+            "description": "Campaign language as a locale code (for example `en-US`, `fr-FR`, `de-DE`, or `en`). Send `null` to fall back to the account's default language.",
+            "example": "en-US",
+            "nullable": true
+          },
           "name": {
             "type": "string",
             "description": "Campaign name",
@@ -12047,7 +12053,7 @@
           },
           "steps": {
             "type": "array",
-            "description": "Campaign steps, executed in order. Valid types: invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, email, inMail. Ordering rules: at most one Connection Request step (invitation or invitationNote); an invitation cannot come after a message or voiceMessage step. Branches (optional): set `branch: 'accepted'` and `branch: 'notAccepted'` on steps after the Connection Request to split on invitation acceptance (`skipInvitationAfterDays` sets how long a lead waits before moving to `notAccepted`). Every step after the Connection Request must carry a branch, all `accepted` steps come before `notAccepted` steps, and `inMail` steps are only allowed on the `notAccepted` branch (and require LinkedIn Premium or Sales Navigator on every LinkedIn sender). Common fields: delayAfterLastStep in days (integer >= 1, default 2; the first `notAccepted` step has no delay and runs immediately with delay 0). A delay in hours is allowed only as `delayAfterLastStep: 1, delayUnit: \"hours\"` on the first LinkedIn `message` step (when it is not step 1). stepNumber is assigned automatically from the array order and unknown fields are ignored. message, email and inMail steps take a messageMode: 'ai' (content is generated by AI for each contact, the default when no content is provided) or 'same' (the provided content is sent as-is, supports the [FirstName], [LastName], [Company], [JobTitle], [SenderFirstName], [SenderName], [SenderFullName] and [SenderCompany] variables; an empty value removes the tag). In 'same' mode, message is required (max 1900 chars for LinkedIn messages and InMails) unless a LinkedIn `message` step has an attachment or GIF; email and inMail steps also require subject (max 200 chars for InMail). LinkedIn `message` steps also accept a public HTTP(S) `fileUrl` (with optional `fileName`) to attach a file (pdf, ppt, pptx, doc, docx, xls, xlsx, png, jpg, jpeg, gif, mov, mp4, pm4; up to 20 MB) or `gifUrl` to attach a GIF (up to 10 MB; mutually exclusive with `fileUrl`). invitationNote requires note (max 180 chars, 280 when the LinkedIn seat is Premium: `linkedinPremium` in GET /v1/linkedin-seat); voiceMessage supports two modes: AI (`mode: 'ai'` and `voiceId` from GET /v1/voice, plus optional `templateId` of a `voicenote` AI template — 2 credits per generated lead voice) or recorded (`mode: 'recorded'` and an `https://` `url` to the audio file); likePosts accepts numberOfPosts (1-3, default 1); visitProfile and invitation need no extra fields. invitation and invitationNote accept likePostsBeforeInvitation and visitProfileBeforeInvitation (booleans, default false): like 1 or 2 recent posts of the lead, or visit their profile, just before sending the invitation; a visit counts toward the seat's weekly profile visits.",
+            "description": "Campaign steps, executed in order. Valid types: invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, email, inMail. Ordering rules: at most one Connection Request step (invitation or invitationNote); an invitation cannot come after a message or voiceMessage step. Branches (optional): set `branch: 'accepted'` and `branch: 'notAccepted'` on steps after the Connection Request to split on invitation acceptance (`skipInvitationAfterDays` sets how long a lead waits before moving to `notAccepted`). Every step after the Connection Request must carry a branch, all `accepted` steps come before `notAccepted` steps, and `inMail` steps are only allowed on the `notAccepted` branch (and require LinkedIn Premium or Sales Navigator on every LinkedIn sender). Common fields: delayAfterLastStep in days (integer >= 1, default 2; the first `notAccepted` step has no delay and runs immediately with delay 0). A delay in hours is allowed only as `delayAfterLastStep: 1, delayUnit: \"hours\"` on the first LinkedIn `message` step (when it is not step 1). stepNumber is assigned automatically from the array order and unknown fields are ignored. message, email and inMail steps take a messageMode: 'ai' (content is generated by AI for each contact, the default when no content is provided) or 'same' (the provided content is sent as-is, supports the [FirstName], [LastName], [Company], [JobTitle], [SenderFirstName], [SenderName], [SenderFullName] and [SenderCompany] variables; an empty value removes the tag). In 'same' mode, message is required (max 1900 chars for LinkedIn messages and InMails) unless a LinkedIn `message` step has an attachment or GIF; email and inMail steps also require subject (max 200 chars for InMail). LinkedIn `message` steps also accept a public HTTP(S) `fileUrl` (with optional `fileName`) to attach a file (pdf, ppt, pptx, doc, docx, xls, xlsx, png, jpg, jpeg, gif, mov, mp4, pm4; up to 20 MB) or `gifUrl` to attach a GIF (up to 10 MB; mutually exclusive with `fileUrl`). In 'ai' mode, message, email and inMail steps also accept templateId (the ID of one of your AI templates from GET /v1/ai-template): a message step needs a linkedin template and email and inMail steps need an email template with a subject (neither can be a voice note template). invitationNote requires note (max 180 chars, 280 when the LinkedIn seat is Premium: `linkedinPremium` in GET /v1/linkedin-seat); voiceMessage supports two modes: AI (`mode: 'ai'` and `voiceId` from GET /v1/voice, plus optional `templateId` of a `voicenote` AI template — 2 credits per generated lead voice) or recorded (`mode: 'recorded'` and an `https://` `url` to the audio file); likePosts accepts numberOfPosts (1-3, default 1); visitProfile and invitation need no extra fields. invitation and invitationNote accept likePostsBeforeInvitation and visitProfileBeforeInvitation (booleans, default false): like 1 or 2 recent posts of the lead, or visit their profile, just before sending the invitation; a visit counts toward the seat's weekly profile visits.",
             "items": {
               "type": "object"
             },
@@ -12114,11 +12120,6 @@
             "description": "Whether the campaign starts active. Once active, the campaign starts the outreach automatically on a daily basis; the launch hours can be configured in the LinkedIn seat settings. Starting active needs free campaign capacity, otherwise the creation fails with 400.",
             "example": true,
             "default": true
-          },
-          "language": {
-            "type": "string",
-            "description": "Campaign language",
-            "example": "en-US"
           }
         },
         "required": [
@@ -12187,6 +12188,12 @@
                 "$ref": "#/components/schemas/CampaignActiveDaysExternalDto"
               }
             ]
+          },
+          "language": {
+            "type": "string",
+            "description": "Campaign language as a locale code (for example `en-US`, `fr-FR`, `de-DE`, or `en`). Send `null` to fall back to the account's default language.",
+            "example": "en-US",
+            "nullable": true
           },
           "name": {
             "type": "string",
@@ -12343,6 +12350,27 @@
             "description": "When true, refuse removing a Connection Request step if any lead was already sent that Connection Request (returns 400). Only applies when `steps` removes the Connection Request step.",
             "example": false,
             "default": false
+          },
+          "linkedinSeatId": {
+            "type": "number",
+            "description": "Link a first LinkedIn sender, replace the sole sender in an atomic swap transaction, or send `null` to unlink the sole sender. You can add the first LinkedIn step in the same request. Linking or replacing requires LinkedIn steps and a seat you own (404 otherwise) that supports those steps (Premium/Sales Navigator for InMail or invitation notes over 180 characters). Replacing pauses leads that already started LinkedIn outreach and drops unsent drafts written as the old sender; any `steps` and `emailSeatIds` updates in the same request commit or roll back inside that same swap transaction, so on failure the original sender, steps, mailboxes, lead assignments, pause states, drafts, and logs stay intact. Other fields (`listIds`, independent settings) run outside the swap transaction: if a later write fails after the swap commits, reload the campaign before retrying the remaining fields. Send `dryRun: true` to preview `pausedContacts`. Sending the current ID is a no-op. For campaigns with several senders, returns 400: use `POST` / `DELETE /v1/campaign/{id}/linkedin-seat`.",
+            "example": 1,
+            "nullable": true
+          },
+          "emailSeatIds": {
+            "description": "Replace the mailboxes sending this campaign’s email steps. You can add the first email step in the same request. Each mailbox must belong to you (404 otherwise). Send `[]` to unlink all mailboxes. Multiple email seats (up to 100) are only allowed on email-only campaigns; multi-channel campaigns accept at most 1. Changing email seats never pauses leads.",
+            "example": [
+              1
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "When `true`, validates all fields, seat ownership, and step compatibility and returns the impact preview (including `pausedContacts` for a LinkedIn seat change) without mutating the campaign, seats, lists, or leads.",
+            "example": true
           }
         }
       },
@@ -13228,9 +13256,15 @@
               }
             ]
           },
+          "language": {
+            "type": "string",
+            "description": "Campaign language as a locale code (for example `en-US`, `fr-FR`, `de-DE`, or `en`). Send `null` to fall back to the account's default language.",
+            "example": "en-US",
+            "nullable": true
+          },
           "steps": {
             "type": "array",
-            "description": "Campaign steps, executed in order. Valid types: invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, email, inMail. Ordering rules: at most one Connection Request step (invitation or invitationNote); an invitation cannot come after a message or voiceMessage step. Branches (optional): set `branch: 'accepted'` and `branch: 'notAccepted'` on steps after the Connection Request to split on invitation acceptance (`skipInvitationAfterDays` sets how long a lead waits before moving to `notAccepted`). Every step after the Connection Request must carry a branch, all `accepted` steps come before `notAccepted` steps, and `inMail` steps are only allowed on the `notAccepted` branch (and require LinkedIn Premium or Sales Navigator on every LinkedIn sender). Common fields: delayAfterLastStep in days (integer >= 1, default 2; the first `notAccepted` step has no delay and runs immediately with delay 0). A delay in hours is allowed only as `delayAfterLastStep: 1, delayUnit: \"hours\"` on the first LinkedIn `message` step (when it is not step 1). stepNumber is assigned automatically from the array order and unknown fields are ignored. message, email and inMail steps take a messageMode: 'ai' (content is generated by AI for each contact, the default when no content is provided) or 'same' (the provided content is sent as-is, supports the [FirstName], [LastName], [Company], [JobTitle], [SenderFirstName], [SenderName], [SenderFullName] and [SenderCompany] variables; an empty value removes the tag). In 'same' mode, message is required (max 1900 chars for LinkedIn messages and InMails) unless a LinkedIn `message` step has an attachment or GIF; email and inMail steps also require subject (max 200 chars for InMail). LinkedIn `message` steps also accept a public HTTP(S) `fileUrl` (with optional `fileName`) to attach a file (pdf, ppt, pptx, doc, docx, xls, xlsx, png, jpg, jpeg, gif, mov, mp4, pm4; up to 20 MB) or `gifUrl` to attach a GIF (up to 10 MB; mutually exclusive with `fileUrl`). invitationNote requires note (max 180 chars, 280 when the LinkedIn seat is Premium: `linkedinPremium` in GET /v1/linkedin-seat); voiceMessage supports two modes: AI (`mode: 'ai'` and `voiceId` from GET /v1/voice, plus optional `templateId` of a `voicenote` AI template — 2 credits per generated lead voice) or recorded (`mode: 'recorded'` and an `https://` `url` to the audio file); likePosts accepts numberOfPosts (1-3, default 1); visitProfile and invitation need no extra fields. invitation and invitationNote accept likePostsBeforeInvitation and visitProfileBeforeInvitation (booleans, default false): like 1 or 2 recent posts of the lead, or visit their profile, just before sending the invitation; a visit counts toward the seat's weekly profile visits.",
+            "description": "Campaign steps, executed in order. Valid types: invitation, invitationNote, message, voiceMessage, visitProfile, likePosts, email, inMail. Ordering rules: at most one Connection Request step (invitation or invitationNote); an invitation cannot come after a message or voiceMessage step. Branches (optional): set `branch: 'accepted'` and `branch: 'notAccepted'` on steps after the Connection Request to split on invitation acceptance (`skipInvitationAfterDays` sets how long a lead waits before moving to `notAccepted`). Every step after the Connection Request must carry a branch, all `accepted` steps come before `notAccepted` steps, and `inMail` steps are only allowed on the `notAccepted` branch (and require LinkedIn Premium or Sales Navigator on every LinkedIn sender). Common fields: delayAfterLastStep in days (integer >= 1, default 2; the first `notAccepted` step has no delay and runs immediately with delay 0). A delay in hours is allowed only as `delayAfterLastStep: 1, delayUnit: \"hours\"` on the first LinkedIn `message` step (when it is not step 1). stepNumber is assigned automatically from the array order and unknown fields are ignored. message, email and inMail steps take a messageMode: 'ai' (content is generated by AI for each contact, the default when no content is provided) or 'same' (the provided content is sent as-is, supports the [FirstName], [LastName], [Company], [JobTitle], [SenderFirstName], [SenderName], [SenderFullName] and [SenderCompany] variables; an empty value removes the tag). In 'same' mode, message is required (max 1900 chars for LinkedIn messages and InMails) unless a LinkedIn `message` step has an attachment or GIF; email and inMail steps also require subject (max 200 chars for InMail). LinkedIn `message` steps also accept a public HTTP(S) `fileUrl` (with optional `fileName`) to attach a file (pdf, ppt, pptx, doc, docx, xls, xlsx, png, jpg, jpeg, gif, mov, mp4, pm4; up to 20 MB) or `gifUrl` to attach a GIF (up to 10 MB; mutually exclusive with `fileUrl`). In 'ai' mode, message, email and inMail steps also accept templateId (the ID of one of your AI templates from GET /v1/ai-template): a message step needs a linkedin template and email and inMail steps need an email template with a subject (neither can be a voice note template). invitationNote requires note (max 180 chars, 280 when the LinkedIn seat is Premium: `linkedinPremium` in GET /v1/linkedin-seat); voiceMessage supports two modes: AI (`mode: 'ai'` and `voiceId` from GET /v1/voice, plus optional `templateId` of a `voicenote` AI template — 2 credits per generated lead voice) or recorded (`mode: 'recorded'` and an `https://` `url` to the audio file); likePosts accepts numberOfPosts (1-3, default 1); visitProfile and invitation need no extra fields. invitation and invitationNote accept likePostsBeforeInvitation and visitProfileBeforeInvitation (booleans, default false): like 1 or 2 recent posts of the lead, or visit their profile, just before sending the invitation; a visit counts toward the seat's weekly profile visits.",
             "items": {
               "type": "object"
             },
@@ -13276,11 +13310,6 @@
             "description": "Whether the campaign starts active. Once active, the campaign starts the outreach automatically on a daily basis; the launch hours can be configured in the LinkedIn seat settings. Starting active needs free campaign capacity, otherwise the creation fails with 400.",
             "example": true,
             "default": true
-          },
-          "language": {
-            "type": "string",
-            "description": "Campaign language",
-            "example": "en-US"
           }
         },
         "required": [
@@ -13517,6 +13546,12 @@
               }
             ]
           },
+          "language": {
+            "type": "string",
+            "description": "Campaign language as a locale code (for example `en-US`, `fr-FR`, `de-DE`, or `en`). Send `null` to fall back to the account's default language.",
+            "example": "en-US",
+            "nullable": true
+          },
           "isManual": {
             "type": "boolean",
             "description": "Review mode. true: every new lead waits in a review queue and is not contacted until a user accepts it. false: the campaign picks up new leads and contacts them without review. To list the leads waiting for review, take the campaign lists (GET /v1/list, lists whose campaignId is this campaign) and call GET /v1/contact?listId={listId}&review=to_review for each. Approve a lead with POST /v1/contact/{id}/approve; reject it with POST /v1/contact/{id}/reject. Switching to false lets the campaign pick up the leads still waiting for review, without review; rejected leads stay out. Switching to true sends the leads the campaign has not picked up yet to the review queue; leads already accepted keep going.",
@@ -13655,6 +13690,27 @@
             "description": "When true, refuse removing a Connection Request step if any lead was already sent that Connection Request (returns 400). Only applies when `steps` removes the Connection Request step.",
             "example": false,
             "default": false
+          },
+          "linkedinSeatId": {
+            "type": "number",
+            "description": "Link a first LinkedIn sender, replace the sole sender in an atomic swap transaction, or send `null` to unlink the sole sender. You can add the first LinkedIn step in the same request. Linking or replacing requires LinkedIn steps and a seat you own (404 otherwise) that supports those steps (Premium/Sales Navigator for InMail or invitation notes over 180 characters). Replacing pauses leads that already started LinkedIn outreach and drops unsent drafts written as the old sender; any `steps` and `emailSeatIds` updates in the same request commit or roll back inside that same swap transaction, so on failure the original sender, steps, mailboxes, lead assignments, pause states, drafts, and logs stay intact. Other fields (`listIds`, independent settings) run outside the swap transaction: if a later write fails after the swap commits, reload the campaign before retrying the remaining fields. Send `dryRun: true` to preview `pausedContacts`. Sending the current ID is a no-op. For campaigns with several senders, returns 400: use `POST` / `DELETE /v1/campaign/{id}/linkedin-seat`.",
+            "example": 1,
+            "nullable": true
+          },
+          "emailSeatIds": {
+            "description": "Replace the mailboxes sending this campaign’s email steps. You can add the first email step in the same request. Each mailbox must belong to you (404 otherwise). Send `[]` to unlink all mailboxes. Multiple email seats (up to 100) are only allowed on email-only campaigns; multi-channel campaigns accept at most 1. Changing email seats never pauses leads.",
+            "example": [
+              1
+            ],
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "When `true`, validates all fields, seat ownership, and step compatibility and returns the impact preview (including `pausedContacts` for a LinkedIn seat change) without mutating the campaign, seats, lists, or leads.",
+            "example": true
           },
           "active": {
             "type": "boolean",
