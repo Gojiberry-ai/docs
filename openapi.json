@@ -197,7 +197,7 @@
         ]
       },
       "get": {
-        "description": "Retrieve contacts with optional pagination, search, and filtering options",
+        "description": "Retrieve contacts with optional pagination, search, filtering, and sorting options",
         "operationId": "ContactExternalController_findMany",
         "parameters": [
           {
@@ -249,7 +249,7 @@
             "name": "dateFrom",
             "required": false,
             "in": "query",
-            "description": "Filter contacts created from this date (YYYY-MM-DD or YYYY-MM-DDTHH:MM)",
+            "description": "Filter contacts created from this date (YYYY-MM-DD or YYYY-MM-DDTHH:MM). Always filters by contact creation time (createdAt), even when sorting by signal_desc or signal_asc.",
             "schema": {
               "type": "string"
             }
@@ -258,7 +258,7 @@
             "name": "dateTo",
             "required": false,
             "in": "query",
-            "description": "Filter contacts created until this date (YYYY-MM-DD or YYYY-MM-DDTHH:MM)",
+            "description": "Filter contacts created until this date (YYYY-MM-DD or YYYY-MM-DDTHH:MM). Always filters by contact creation time (createdAt), even when sorting by signal_desc or signal_asc.",
             "schema": {
               "type": "string"
             }
@@ -329,6 +329,30 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "description": "Sort order for the returned contacts. Defaults to createdAt DESC (newest created contacts first, with stable id DESC tie-breaker) when omitted. total_scoring_desc: highest total_scoring first. total_scoring_asc: lowest total_scoring first. signal_desc: sort by each contact's latest detected signal, newest first (falls back to createdAt when a contact has no signals). signal_asc: sort by each contact's latest detected signal, oldest first (falls back to createdAt when a contact has no signals). Note: dateFrom and dateTo always filter by contact creation time (createdAt), even when sorting by signal_desc or signal_asc.",
+            "schema": {
+              "enum": [
+                "total_scoring_desc",
+                "total_scoring_asc",
+                "signal_desc",
+                "signal_asc"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "description": "Filter contacts belonging to any list attached to this campaign (positive integer). Contacts have no campaignId of their own; the campaign is matched through their list.",
+            "schema": {
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -365,6 +389,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Invalid query parameter (review, state, sortBy, or campaignId)"
           }
         },
         "security": [
@@ -372,7 +399,7 @@
             "bearer": []
           }
         ],
-        "summary": "Get all contacts with pagination and filtering",
+        "summary": "Get all contacts with pagination, filtering, and sorting",
         "tags": [
           "Contacts"
         ]
@@ -2474,7 +2501,7 @@
         ]
       },
       "get": {
-        "description": "Retrieve all lists with contact counts",
+        "description": "Retrieve all lists with contact counts and lightweight campaign metadata (campaignId, campaignName, campaignActive, campaignIsManual)",
         "operationId": "ListExternalController_findAll",
         "parameters": [
           {
@@ -2489,13 +2516,13 @@
         ],
         "responses": {
           "200": {
-            "description": "List of lists with contact counts",
+            "description": "List of lists with contact counts and attached campaign metadata",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/List"
+                    "$ref": "#/components/schemas/ListWithContactCount"
                   }
                 }
               }
@@ -3607,7 +3634,7 @@
                   },
                   "hasRecentlyChangedJob": {
                     "type": "boolean",
-                    "description": "Only people who started their current position in the last 3 months"
+                    "description": "Only people who started their current position in the last 3 months, excluding known internal moves and promotions (a new role at the same company)"
                   },
                   "hasRecentActivity": {
                     "type": "boolean",
@@ -12219,7 +12246,7 @@
           },
           "steps": {
             "type": "array",
-            "description": "Campaign steps, executed in order. You can edit existing steps in place, add new steps, remove steps, reorder steps (when no contacts have started progressing), toggle `invitation` <-> `invitationNote`, or configure `accepted`/`notAccepted` branches (when the campaign can split on invitation acceptance). To preserve an existing step and its contact history, pass its stable `id` (from `GET /v1/campaign/{id}`); omit `id` on newly added steps. When no step carries an `id` and the array keeps the same length and step types, steps are matched by position for backward compatibility. Fields left out on a preserved step keep their value, and a field sent with its current value is not an edit, so the steps of `GET /v1/campaign/{id}` can be sent back with only your changes applied. Editable fields: `delayAfterLastStep` on every step except step 1 and the first `notAccepted` step (whole days >= 1; `\"delayAfterLastStep\": 1, \"delayUnit\": \"hours\"` only on the first LinkedIn `message` step when not step 1); `message` and `messageMode` (`same` or `ai`) on `message`, `email` and `inMail` steps, and `subject` on `email` and `inMail` steps (LinkedIn message and InMail texts max 1900 chars, InMail subjects max 200); `note` on `invitationNote` steps (non-empty, max 180 chars, or 280 when every LinkedIn sender is Premium); `mode` (`ai` or `recorded`), `voiceId` (or `aiVoiceId`, see `GET /v1/voice`) and `url` (`https://` public URL) on `voiceMessage` steps, to switch between an AI voice message and a recorded audio file or change the voice/recording; `likePostsBeforeInvitation` and `visitProfileBeforeInvitation` (booleans) on `invitation` and `invitationNote` steps; `numberOfPosts` (1-3) on `likePosts` steps; `branch` (`accepted` or `notAccepted`) on steps after the Connection Request; `templateId` on `message`, `email`, `inMail` and AI voice message steps (or `null` to remove it); and on LinkedIn `message` steps, `fileUrl` (with optional `fileName`, max 20 MB; or `null` to clear the attachment) or `gifUrl` (max 10 MB; or `null` to clear the GIF; mutually exclusive with `fileUrl`). Leads who have not received an edited step yet get their message for that step written again from the new version. A `manual` step is a task the user does themselves and marks done in the app: an existing one can be kept, moved or removed and its `delayAfterLastStep` or `branch` changed like any other step, but its `name` is kept and its `type` cannot change; a new one can only be added in the app.",
+            "description": "Campaign steps, executed in order. You can edit existing steps in place, add new steps, remove steps, reorder steps (when no contacts have started progressing), toggle `invitation` <-> `invitationNote`, or configure `accepted`/`notAccepted` branches (when the campaign can split on invitation acceptance). To preserve an existing step and its contact history, pass its stable `id` (from `GET /v1/campaign/{id}`); omit `id` on newly added steps. When no step carries an `id` and the array keeps the same length and step types, steps are matched by position for backward compatibility. Fields left out on a preserved step keep their value, and a field sent with its current value is not an edit, so the steps of `GET /v1/campaign/{id}` can be sent back with only your changes applied. Editable fields: `delayAfterLastStep` on every step except step 1 and the first `notAccepted` step (whole days >= 1; `\"delayAfterLastStep\": 1, \"delayUnit\": \"hours\"` only on the first LinkedIn `message` step when not step 1); `message` and `messageMode` (`same` or `ai`) on `message`, `email` and `inMail` steps, and `subject` on `email` and `inMail` steps (LinkedIn message and InMail texts max 1900 chars, InMail subjects max 200); `note` on `invitationNote` steps (non-empty, max 180 chars, or 280 when every LinkedIn sender is Premium); `mode` (`ai` or `recorded`), `voiceId` (or `aiVoiceId`, see `GET /v1/voice`) and `url` (`https://` public URL) on `voiceMessage` steps, to switch between an AI voice message and a recorded audio file or change the voice/recording; `likePostsBeforeInvitation` and `visitProfileBeforeInvitation` (booleans) on `invitation` and `invitationNote` steps; `numberOfPosts` (1-3) on `likePosts` steps; `branch` (`accepted` or `notAccepted`) on steps after the Connection Request; `templateId` on `message`, `email`, `inMail` and AI voice message steps (or `null` to remove it); and on LinkedIn `message` steps, `fileUrl` (with optional `fileName`, max 20 MB; or `null` to clear the attachment) or `gifUrl` (max 10 MB; or `null` to clear the GIF; mutually exclusive with `fileUrl`). Leads who have not received an edited step yet get their message for that step written again from the new version. A `manual` step is a task the user does themselves and marks done in the app: an existing one can be kept, moved or removed and its `delayAfterLastStep` or `branch` changed like any other step, but its `name` is kept and its `type` cannot change; a new one can only be added in the app. A `call` step is a phone call the user makes and logs in the app, under the same rules: its `name` and `findMissingPhone` are kept.",
             "items": {
               "type": "object",
               "properties": {
@@ -12238,7 +12265,8 @@
                     "likePosts",
                     "email",
                     "inMail",
-                    "manual"
+                    "manual",
+                    "call"
                   ]
                 },
                 "branch": {
@@ -12251,7 +12279,11 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "Name of a `manual` step, as `GET /v1/campaign/{id}` returns it; not editable here"
+                  "description": "Name of a `manual` or `call` step, as `GET /v1/campaign/{id}` returns it; not editable here"
+                },
+                "findMissingPhone": {
+                  "type": "boolean",
+                  "description": "Whether a `call` step looks up missing phone numbers, as `GET /v1/campaign/{id}` returns it; not editable here"
                 },
                 "delayAfterLastStep": {
                   "type": "integer",
@@ -12402,6 +12434,71 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "ListWithContactCount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Unique identifier for the list"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the list"
+          },
+          "userId": {
+            "type": "number",
+            "description": "User ID who owns this list"
+          },
+          "campaignId": {
+            "type": "number",
+            "description": "Campaign ID associated with this list"
+          },
+          "customFields": {
+            "description": "Custom field definitions imported into this list (append-only union across imports)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Creation timestamp"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Last update timestamp"
+          },
+          "contactCount": {
+            "type": "number",
+            "description": "Number of contacts in the list"
+          },
+          "campaignIsManual": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "`isManual` of the attached campaign; null when the list has no campaign."
+          },
+          "campaignActive": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether the attached campaign is active; null when the list has no campaign."
+          },
+          "campaignName": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name of the attached campaign; null when the list has no campaign."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "userId",
+          "createdAt",
+          "updatedAt",
+          "contactCount"
         ]
       },
       "AgentVariableV2Dto": {
@@ -13559,7 +13656,7 @@
           },
           "steps": {
             "type": "array",
-            "description": "Campaign steps, executed in order. You can edit existing steps in place, add new steps, remove steps, reorder steps (when no contacts have started progressing), toggle `invitation` <-> `invitationNote`, or configure `accepted`/`notAccepted` branches (when the campaign can split on invitation acceptance). To preserve an existing step and its contact history, pass its stable `id` (from `GET /v1/campaign/{id}`); omit `id` on newly added steps. When no step carries an `id` and the array keeps the same length and step types, steps are matched by position for backward compatibility. Fields left out on a preserved step keep their value, and a field sent with its current value is not an edit, so the steps of `GET /v1/campaign/{id}` can be sent back with only your changes applied. Editable fields: `delayAfterLastStep` on every step except step 1 and the first `notAccepted` step (whole days >= 1; `\"delayAfterLastStep\": 1, \"delayUnit\": \"hours\"` only on the first LinkedIn `message` step when not step 1); `message` and `messageMode` (`same` or `ai`) on `message`, `email` and `inMail` steps, and `subject` on `email` and `inMail` steps (LinkedIn message and InMail texts max 1900 chars, InMail subjects max 200); `note` on `invitationNote` steps (non-empty, max 180 chars, or 280 when every LinkedIn sender is Premium); `mode` (`ai` or `recorded`), `voiceId` (or `aiVoiceId`, see `GET /v1/voice`) and `url` (`https://` public URL) on `voiceMessage` steps, to switch between an AI voice message and a recorded audio file or change the voice/recording; `likePostsBeforeInvitation` and `visitProfileBeforeInvitation` (booleans) on `invitation` and `invitationNote` steps; `numberOfPosts` (1-3) on `likePosts` steps; `branch` (`accepted` or `notAccepted`) on steps after the Connection Request; `templateId` on `message`, `email`, `inMail` and AI voice message steps (or `null` to remove it); and on LinkedIn `message` steps, `fileUrl` (with optional `fileName`, max 20 MB; or `null` to clear the attachment) or `gifUrl` (max 10 MB; or `null` to clear the GIF; mutually exclusive with `fileUrl`). Leads who have not received an edited step yet get their message for that step written again from the new version. A `manual` step is a task the user does themselves and marks done in the app: an existing one can be kept, moved or removed and its `delayAfterLastStep` or `branch` changed like any other step, but its `name` is kept and its `type` cannot change; a new one can only be added in the app.",
+            "description": "Campaign steps, executed in order. You can edit existing steps in place, add new steps, remove steps, reorder steps (when no contacts have started progressing), toggle `invitation` <-> `invitationNote`, or configure `accepted`/`notAccepted` branches (when the campaign can split on invitation acceptance). To preserve an existing step and its contact history, pass its stable `id` (from `GET /v1/campaign/{id}`); omit `id` on newly added steps. When no step carries an `id` and the array keeps the same length and step types, steps are matched by position for backward compatibility. Fields left out on a preserved step keep their value, and a field sent with its current value is not an edit, so the steps of `GET /v1/campaign/{id}` can be sent back with only your changes applied. Editable fields: `delayAfterLastStep` on every step except step 1 and the first `notAccepted` step (whole days >= 1; `\"delayAfterLastStep\": 1, \"delayUnit\": \"hours\"` only on the first LinkedIn `message` step when not step 1); `message` and `messageMode` (`same` or `ai`) on `message`, `email` and `inMail` steps, and `subject` on `email` and `inMail` steps (LinkedIn message and InMail texts max 1900 chars, InMail subjects max 200); `note` on `invitationNote` steps (non-empty, max 180 chars, or 280 when every LinkedIn sender is Premium); `mode` (`ai` or `recorded`), `voiceId` (or `aiVoiceId`, see `GET /v1/voice`) and `url` (`https://` public URL) on `voiceMessage` steps, to switch between an AI voice message and a recorded audio file or change the voice/recording; `likePostsBeforeInvitation` and `visitProfileBeforeInvitation` (booleans) on `invitation` and `invitationNote` steps; `numberOfPosts` (1-3) on `likePosts` steps; `branch` (`accepted` or `notAccepted`) on steps after the Connection Request; `templateId` on `message`, `email`, `inMail` and AI voice message steps (or `null` to remove it); and on LinkedIn `message` steps, `fileUrl` (with optional `fileName`, max 20 MB; or `null` to clear the attachment) or `gifUrl` (max 10 MB; or `null` to clear the GIF; mutually exclusive with `fileUrl`). Leads who have not received an edited step yet get their message for that step written again from the new version. A `manual` step is a task the user does themselves and marks done in the app: an existing one can be kept, moved or removed and its `delayAfterLastStep` or `branch` changed like any other step, but its `name` is kept and its `type` cannot change; a new one can only be added in the app. A `call` step is a phone call the user makes and logs in the app, under the same rules: its `name` and `findMissingPhone` are kept.",
             "items": {
               "type": "object",
               "properties": {
@@ -13578,7 +13675,8 @@
                     "likePosts",
                     "email",
                     "inMail",
-                    "manual"
+                    "manual",
+                    "call"
                   ]
                 },
                 "branch": {
@@ -13591,7 +13689,11 @@
                 },
                 "name": {
                   "type": "string",
-                  "description": "Name of a `manual` step, as `GET /v1/campaign/{id}` returns it; not editable here"
+                  "description": "Name of a `manual` or `call` step, as `GET /v1/campaign/{id}` returns it; not editable here"
+                },
+                "findMissingPhone": {
+                  "type": "boolean",
+                  "description": "Whether a `call` step looks up missing phone numbers, as `GET /v1/campaign/{id}` returns it; not editable here"
                 },
                 "delayAfterLastStep": {
                   "type": "integer",
