@@ -1003,7 +1003,7 @@
     },
     "/v1/contact/{id}/reject": {
       "post": {
-        "description": "Marks the contact as rejected: it disappears from the review queue, is excluded from campaign scheduling (readyForCampaign is reset to false), and will not be picked up by automatic campaign launches. The rejection records who rejected the lead and when (rejectedAt / rejectedByUserId on the returned contact). Providing a reason is optional but recommended: reasons are stored on the contact and help understand why leads are rejected so targeting can be refined. Calling this route on an already-rejected contact only updates the reason (latest reason wins); the original rejection timestamp and reviewer are kept. A rejection is reversible with POST /v1/contact/{id}/unreject (back to the review queue) or POST /v1/contact/{id}/approve (straight to approved).",
+        "description": "Marks the contact as rejected: it disappears from the review queue, is excluded from campaign scheduling (readyForCampaign is reset to false), and will not be picked up by automatic campaign launches. The rejection records who rejected the lead and when (rejectedAt / rejectedByUserId on the returned contact). A rejection reason is required: reasons are stored on the contact and help understand why leads are rejected so targeting can be refined. Calling this route on an already-rejected contact only updates the reason (latest reason wins); the original rejection timestamp and reviewer are kept. A rejection is reversible with POST /v1/contact/{id}/unreject (back to the review queue) or POST /v1/contact/{id}/approve (straight to approved).",
         "operationId": "ContactExternalController_reject",
         "parameters": [
           {
@@ -1025,39 +1025,12 @@
           }
         ],
         "requestBody": {
-          "required": false,
-          "description": "Optional rejection reason. Use one of the stable reason codes when the lead does not match your targeting; use \"other\" together with reasonText for anything else. When reason is \"other\", reasonText is required for the reason to be stored (it is ignored for the other codes).",
+          "required": true,
+          "description": "Required rejection reason. Use one of the stable reason codes when the lead does not match your targeting; use \"other\" together with a non-empty reasonText for anything else (reasonText is required with \"other\" and ignored for the other codes).",
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "reason": {
-                    "type": "string",
-                    "enum": [
-                      "company_competitor",
-                      "company_wrong_industry_or_type",
-                      "company_wrong_size",
-                      "company_wrong_location",
-                      "contact_wrong_title_or_function",
-                      "contact_wrong_seniority",
-                      "contact_known_or_duplicate",
-                      "data_incorrect_or_outdated",
-                      "signal_not_relevant",
-                      "other"
-                    ],
-                    "nullable": true,
-                    "description": "Stable reason code. company_* codes flag a mismatch on the company (competitor, wrong industry/type, wrong size, wrong location); contact_* codes flag a mismatch on the person (wrong title/function, wrong seniority, already known or duplicate); data_incorrect_or_outdated flags bad enrichment data; signal_not_relevant flags an irrelevant intent signal; other requires reasonText.",
-                    "example": "company_wrong_size"
-                  },
-                  "reasonText": {
-                    "type": "string",
-                    "nullable": true,
-                    "maxLength": 500,
-                    "description": "Free-text explanation, only stored when reason is \"other\". Maximum 500 characters.",
-                    "example": "Already a customer through their parent company"
-                  }
-                }
+                "$ref": "#/components/schemas/RejectContactExternalDto"
               }
             }
           }
@@ -1074,7 +1047,7 @@
             }
           },
           "400": {
-            "description": "Invalid reason code or reasonText longer than 500 characters"
+            "description": "Missing or invalid reason code, reason \"other\" without a non-empty reasonText, or reasonText longer than 500 characters"
           },
           "404": {
             "description": "Contact not found"
@@ -3726,7 +3699,7 @@
     },
     "/v1/directory/leads/search": {
       "post": {
-        "description": "Search the lead pool with filters. Free of charge: only id, firstName, jobTitle, location and industry are filled — all other fields are returned empty. Use `POST /v1/directory/leads/reveal` with the returned ids to get the full lead data (0.5 credit per lead). Each lead carries `alreadyInContacts: true` when it is already one of your contacts; the reveal skips those leads without charging them. Results are deterministic (no randomness), so the same filters + page always return the same leads.",
+        "description": "Search the lead pool with filters. Free of charge: only id, firstName, jobTitle, location and industry are filled — all other fields are returned empty. Use `POST /v1/directory/leads/reveal` with the returned ids to get the full lead data (free, within a daily limit). Each lead carries `alreadyInContacts: true` when it is already one of your contacts; the reveal skips those leads without counting them. Results are deterministic (no randomness), so the same filters + page always return the same leads.",
         "operationId": "DirectoryExternalController_search",
         "parameters": [
           {
@@ -3900,7 +3873,7 @@
     },
     "/v1/directory/leads/reveal": {
       "post": {
-        "description": "Return the full data of the leads with the given ids (from `POST /v1/directory/leads/search`). Each revealed lead costs 0.5 credit. Leads already among your contacts are not revealed nor charged: they are listed in `alreadyInContacts` with the id of your existing contact. If the credit balance cannot cover all requested ids, only the first affordable leads are revealed and charged. When `listId` is provided, the revealed leads are also saved as contacts into that list (no extra credit cost): leads already in the workspace, excluded, or missing a first/last name are skipped. The save is synchronous, so a large reveal with `listId` can take noticeably longer — configure your HTTP client timeout accordingly.",
+        "description": "Return the full data of the leads with the given ids (from `POST /v1/directory/leads/search`). Free of charge, within a daily limit per user that resets at midnight UTC: 1000 leads and 1000 companies during the trial, 10000 leads and 10000 companies on paid plans. A record counts once per day, however many times it is revealed (the leads limit is shared with the app's Directory page). Accounts without a subscription get a 403 with errorCode SUBSCRIPTION_REQUIRED. Leads already among your contacts are not revealed nor counted: they are listed in `alreadyInContacts` with the id of your existing contact. When the daily limit cannot cover all requested ids, only the first ones that fit are revealed and the response carries a `warning`; when none fit, the call answers 403 with errorCode DIRECTORY_LEADS_DAILY_LIMIT. When `listId` is provided, the revealed leads are also saved as contacts into that list: leads already in the workspace, excluded, or missing a first/last name are skipped. The save is synchronous, so a large reveal with `listId` can take noticeably longer — configure your HTTP client timeout accordingly.",
         "operationId": "DirectoryExternalController_reveal",
         "parameters": [
           {
@@ -3938,7 +3911,7 @@
                   "listId": {
                     "type": "number",
                     "example": 123,
-                    "description": "Optional id of one of your lists. When provided, the revealed leads are also saved as contacts into this list (free of extra charge)."
+                    "description": "Optional id of one of your lists. When provided, the revealed leads are also saved as contacts into this list."
                   }
                 }
               }
@@ -3947,7 +3920,7 @@
         },
         "responses": {
           "200": {
-            "description": "Full leads and credit usage summary",
+            "description": "Full leads and daily limit summary",
             "content": {
               "application/json": {
                 "schema": {
@@ -3968,11 +3941,24 @@
                       "description": "Number of leads actually returned"
                     },
                     "creditsUsed": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Always 0: reveals are free. Kept for backward compatibility."
+                    },
+                    "dailyLimit": {
+                      "type": "number",
+                      "description": "Leads you can reveal per day on your plan"
+                    },
+                    "remainingToday": {
+                      "type": "number",
+                      "description": "Leads you can still reveal today (resets at midnight UTC)"
+                    },
+                    "warning": {
+                      "type": "string",
+                      "description": "Only present when the daily limit cut the reveal short"
                     },
                     "alreadyInContacts": {
                       "type": "array",
-                      "description": "Requested leads that are already your contacts: not returned in `leads` and not charged",
+                      "description": "Requested leads that are already your contacts: not returned in `leads` and not counted against the daily limit",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -3999,6 +3985,9 @@
           "400": {
             "description": "ids is missing or empty, or listId is not a positive integer"
           },
+          "403": {
+            "description": "No subscription (SUBSCRIPTION_REQUIRED), or the daily leads limit is used up (DIRECTORY_LEADS_DAILY_LIMIT)"
+          },
           "404": {
             "description": "listId does not match one of your lists"
           }
@@ -4008,7 +3997,7 @@
             "bearer": []
           }
         ],
-        "summary": "Reveal full leads (0.5 credit per lead)",
+        "summary": "Reveal full leads (free, daily limit)",
         "tags": [
           "Directory"
         ]
@@ -4016,7 +4005,7 @@
     },
     "/v1/directory/companies/search": {
       "post": {
-        "description": "Search the company pool with filters. Free of charge: only id, size, industry and headquarters are filled — all other fields are returned empty. Use `POST /v1/directory/companies/reveal` with the returned ids to get the full company data (0.5 credit per company). Results are deterministic (no randomness), so the same filters + page always return the same companies. Disclaimer: a company \"uses\" a technology when we saw that technology mentioned in at least one of the company's job offers in the past months, or in the website sources. It signals the company hires for or runs that technology, not a verified install base.",
+        "description": "Search the company pool with filters. Free of charge: only id, size, industry and headquarters are filled — all other fields are returned empty. Use `POST /v1/directory/companies/reveal` with the returned ids to get the full company data (free, within a daily limit). Results are deterministic (no randomness), so the same filters + page always return the same companies. Disclaimer: a company \"uses\" a technology when we saw that technology mentioned in at least one of the company's job offers in the past months, or in the website sources. It signals the company hires for or runs that technology, not a verified install base.",
         "operationId": "DirectoryExternalController_searchCompanies",
         "parameters": [
           {
@@ -4180,7 +4169,7 @@
     },
     "/v1/directory/companies/reveal": {
       "post": {
-        "description": "Return the full data of the companies with the given ids (from `POST /v1/directory/companies/search`). Each revealed company costs 0.5 credit. If the credit balance cannot cover all requested ids, only the first affordable companies are revealed and charged. Disclaimer: a company \"uses\" a technology when we saw that technology mentioned in at least one of the company's job offers in the past months, or in the website sources. It signals the company hires for or runs that technology, not a verified install base.",
+        "description": "Return the full data of the companies with the given ids (from `POST /v1/directory/companies/search`). Free of charge, within a daily limit per user that resets at midnight UTC: 1000 leads and 1000 companies during the trial, 10000 leads and 10000 companies on paid plans. A record counts once per day, however many times it is revealed (the leads limit is shared with the app's Directory page). Accounts without a subscription get a 403 with errorCode SUBSCRIPTION_REQUIRED. When the daily limit cannot cover all requested ids, only the first ones that fit are revealed and the response carries a `warning`; when none fit, the call answers 403 with errorCode DIRECTORY_COMPANIES_DAILY_LIMIT. Disclaimer: a company \"uses\" a technology when we saw that technology mentioned in at least one of the company's job offers in the past months, or in the website sources. It signals the company hires for or runs that technology, not a verified install base.",
         "operationId": "DirectoryExternalController_revealCompanies",
         "parameters": [
           {
@@ -4222,7 +4211,7 @@
         },
         "responses": {
           "200": {
-            "description": "Full companies and credit usage summary",
+            "description": "Full companies and daily limit summary",
             "content": {
               "application/json": {
                 "schema": {
@@ -4243,7 +4232,20 @@
                       "description": "Number of companies actually returned"
                     },
                     "creditsUsed": {
-                      "type": "number"
+                      "type": "number",
+                      "description": "Always 0: reveals are free. Kept for backward compatibility."
+                    },
+                    "dailyLimit": {
+                      "type": "number",
+                      "description": "Companies you can reveal per day on your plan"
+                    },
+                    "remainingToday": {
+                      "type": "number",
+                      "description": "Companies you can still reveal today (resets at midnight UTC)"
+                    },
+                    "warning": {
+                      "type": "string",
+                      "description": "Only present when the daily limit cut the reveal short"
                     }
                   }
                 }
@@ -4252,6 +4254,9 @@
           },
           "400": {
             "description": "ids is missing or empty"
+          },
+          "403": {
+            "description": "No subscription (SUBSCRIPTION_REQUIRED), or the daily companies limit is used up (DIRECTORY_COMPANIES_DAILY_LIMIT)"
           }
         },
         "security": [
@@ -4259,7 +4264,7 @@
             "bearer": []
           }
         ],
-        "summary": "Reveal full companies (0.5 credit per company)",
+        "summary": "Reveal full companies (free, daily limit)",
         "tags": [
           "Directory"
         ]
@@ -12090,6 +12095,37 @@
             }
           }
         }
+      },
+      "RejectContactExternalDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "company_competitor",
+              "company_wrong_industry_or_type",
+              "company_wrong_size",
+              "company_wrong_location",
+              "contact_wrong_title_or_function",
+              "contact_wrong_seniority",
+              "contact_known_or_duplicate",
+              "data_incorrect_or_outdated",
+              "signal_not_relevant",
+              "other"
+            ],
+            "description": "Required stable reason code. company_* codes flag a mismatch on the company (competitor, wrong industry/type, wrong size, wrong location); contact_* codes flag a mismatch on the person (wrong title/function, wrong seniority, already known or duplicate); data_incorrect_or_outdated flags bad enrichment data; signal_not_relevant flags an irrelevant intent signal; other requires a non-empty reasonText.",
+            "example": "company_wrong_size"
+          },
+          "reasonText": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Free-text explanation, required (non-empty) when reason is \"other\" and ignored for the other codes. Maximum 500 characters.",
+            "example": "Already a customer through their parent company"
+          }
+        },
+        "required": [
+          "reason"
+        ]
       },
       "AddContactSignalDto": {
         "type": "object",
