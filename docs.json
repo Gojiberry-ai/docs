@@ -125,7 +125,10 @@
               "api-reference/campaigns/status",
               "api-reference/campaigns/list-the-linkedin-senders-of-a-campaign",
               "api-reference/campaigns/add-a-linkedin-sender-to-a-campaign",
-              "api-reference/campaigns/remove-a-linkedin-sender-from-a-campaign"
+              "api-reference/campaigns/remove-a-linkedin-sender-from-a-campaign",
+              "api-reference/campaigns/preview-an-outreach-now-on-selected-leads",
+              "api-reference/campaigns/launch-an-outreach-now-on-selected-leads",
+              "api-reference/campaigns/get-an-outreach-now-run-and-the-result-of-each-lead"
             ]
           },
           {
