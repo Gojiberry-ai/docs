@@ -1,4 +1,9 @@
 ---
 title: "Import the people who engaged with a LinkedIn post"
+description: "Imports the people who reacted to and/or commented a post into a list, at no credit cost."
 openapi: "POST /v1/linkedin-import/post"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Preview the post first with `POST /v1/linkedin-import/post/preview`. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.

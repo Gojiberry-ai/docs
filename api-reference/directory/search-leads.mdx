@@ -1,4 +1,9 @@
 ---
 title: "Search leads"
+description: "Search the lead pool with filters."
 openapi: "POST /v1/directory/leads/search"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Free of charge: only id, firstName, jobTitle, location and industry are filled — all other fields are returned empty. Use `POST /v1/directory/leads/reveal` with the returned ids to get the full lead data (free, within a daily limit). Each lead carries `alreadyInContacts: true` when it is already one of your contacts; the reveal skips those leads without counting them. Results are deterministic (no randomness), so the same filters + page always return the same leads.

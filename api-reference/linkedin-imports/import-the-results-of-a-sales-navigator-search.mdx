@@ -1,4 +1,9 @@
 ---
 title: "Import the results of a Sales Navigator search"
+description: "Imports the leads of a Sales Navigator lead search into a list."
 openapi: "POST /v1/linkedin-import/salesnav"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+The LinkedIn account of the seat needs a Sales Navigator subscription. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.

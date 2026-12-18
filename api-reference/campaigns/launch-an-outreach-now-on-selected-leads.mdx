@@ -1,4 +1,23 @@
 ---
 title: "Launch an Outreach now on selected leads"
+description: "Sends the selected leads of the campaign their next LinkedIn step now, then reports the result of each lead."
 openapi: "POST /v1/campaign/{id}/outreach-now"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+**The call returns a `runId` right away and the work happens in the background**: the leads are checked and their messages written, then queued in batches. With AI messages, that takes a few minutes for a handful of leads and can take hours for thousands. Follow the run with `GET /v1/campaign/{id}/outreach-now/{runId}`. Once it is over, the account also gets the result email "Outreach now: results for \{campaign name\}", as when launched from the app.
+
+`contactIds` are ids of the campaign leads (1 to 5,000), for example from `GET /v1/contact?campaignId={id}`. The campaign must be active. Leads that cannot go now are not an error: they are recorded in the run as `skipped` with their reason (see the preview for the list).
+
+**Do not launch the same leads again while a run is going.** A lead held by an earlier run is skipped as `already_queued` while that run is `queued`, or `planning` for less than 30 minutes. Past that, a second launch plans the lead again and writes its message a second time; the check right before each batch still keeps the lead from being sent twice.
+
+**What Outreach now does.** Each selected lead gets its next LinkedIn step of the campaign right away (its first step if it was never contacted), instead of waiting for the daily launches. It goes past the LinkedIn account's daily and weekly limits, the hard daily caps (30 invitations, 50 messages, 5 InMails) and the delays between steps. Every other campaign rule still applies. Only LinkedIn steps are sent: a lead whose next step is an email or a manual step is skipped, and a lead whose connection request is still pending is skipped too (Outreach now never treats a pending invitation as accepted).
+
+**Review Mode campaigns.** Picking a lead waiting for approval approves it: it is sent like the others and stays approved even if its step could not be sent, so the regular campaign picks it up later. Approved leads are pushed to the connected CRM once the run is over.
+
+**How the leads go out.** Leads are sent from their own LinkedIn sender (on a campaign with several senders, a lead not tied to one yet is given to the first sender that can take it), in batches of up to 10 per LinkedIn account. When nothing else is waiting on the LinkedIn account, the first batch starts within a few minutes. Otherwise the batches go after the ones already waiting there (the regular campaign batches of the day included), at least 20 minutes from each, which can mean hours during a busy day: `estimatedMinutes` in the preview counts that wait. Each next batch starts 20 to 30 minutes after the previous one, never while another run is going on the same LinkedIn account; several LinkedIn accounts run in parallel. A lead waiting in one of the day's regular batches is taken out of it, so it is not sent twice. Right before each batch, every lead is checked again: a lead whose step was already sent, that was edited, blocked or red-listed, or whose campaign was paused since the launch is left out. LinkedIn's own limits still apply: an invitation cap or a "too many requests" answer stops the run and the remaining leads are not sent.
+
+**Side effects.** These actions count toward the LinkedIn account's weekly counters, which can go past the weekly limit: the account's regular sending then slows down or stops until the weekly reset (Sunday 05:05 UTC). Use it for a handful of urgent leads, not to send more every day. No Gojiberry credit is spent for the LinkedIn actions themselves; a step that normally spends credits (an AI voice message) still does.
+
+This endpoint is only available to accounts with the Outreach now feature, and is rate limited to 20 requests per minute.

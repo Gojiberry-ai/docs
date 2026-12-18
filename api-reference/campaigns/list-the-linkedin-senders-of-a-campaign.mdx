@@ -1,4 +1,9 @@
 ---
 title: "List the LinkedIn senders of a campaign"
+description: "Returns the LinkedIn seats sending for this campaign, the first sender (linkedinSeatId) first, with whether each one is connected and how many leads are paused waiting for it (leads it had contacted when it was removed)."
 openapi: "GET /v1/campaign/{id}/linkedin-seat"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+New leads rotate across the senders; each lead keeps the same seat for the whole sequence.

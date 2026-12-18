@@ -1,4 +1,9 @@
 ---
 title: "Get all LinkedIn seats"
+description: "Retrieve the LinkedIn seats (LinkedIn accounts added to Gojiberry) of the authenticated user."
 openapi: "GET /v1/linkedin-seat"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+It is mainly used to get the `linkedinSeatId` of the LinkedIn scraping imports (`/v1/linkedin-import/...`): the import runs through that seat's LinkedIn session, so **pick a seat with `connected: true`**. A seat with `connected: false` has no LinkedIn session and its imports are refused (400) until it is reconnected: in the app, with POST /v1/linkedin-seat/\{id\}/connect-cookie, or through the link of GET /v1/linkedin-seat/\{id\}/connection-link. Prefer a seat with `importRunning: false`: an API import answers 409 while another API import, or a 1st-degree connections import started in the app, runs on the seat. For the Sales Navigator import (POST /v1/linkedin-import/salesnav), the LinkedIn account also needs a Sales Navigator subscription: only `linkedinPremium` is known here, and Sales Navigator access is checked when the import starts (400 without it). The same IDs are the `linkedinSeatId` of a campaign or Full Cycle agent (POST /v1/full-cycle-agent). `quotas` gives the weekly LinkedIn limits of each seat and what campaigns already used this week. When impersonating with the x-impersonate-user-id header, the LinkedIn seats of the impersonated user are returned.

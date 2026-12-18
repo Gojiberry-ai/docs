@@ -1,4 +1,9 @@
 ---
 title: "Reveal leads"
+description: "Return the full data of the leads with the given ids (from POST /v1/directory/leads/search)."
 openapi: "POST /v1/directory/leads/reveal"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Free of charge, within a daily limit per user that resets at midnight UTC: 1000 leads and 1000 companies during the trial, 10000 leads and 10000 companies on paid plans. A record counts once per day, however many times it is revealed (the leads limit is shared with the app's Directory page). Accounts without a subscription get a 403 with errorCode SUBSCRIPTION_REQUIRED. Leads already among your contacts are not revealed nor counted: they are listed in `alreadyInContacts` with the id of your existing contact. When the daily limit cannot cover all requested ids, only the first ones that fit are revealed and the response carries a `warning`; when none fit, the call answers 403 with errorCode DIRECTORY_LEADS_DAILY_LIMIT. When `listId` is provided, the revealed leads are also saved as contacts into that list: leads already in the workspace, excluded, or missing a first/last name are skipped. The save is synchronous, so a large reveal with `listId` can take noticeably longer — configure your HTTP client timeout accordingly.

@@ -1,4 +1,9 @@
 ---
 title: "Remove a LinkedIn sender from a campaign"
+description: "Removes a LinkedIn seat from the campaign senders."
 openapi: "DELETE /v1/campaign/{id}/linkedin-seat/{seatId}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+The leads it already contacted on LinkedIn stay with it, and those still in progress are paused, so no other account continues their conversation; the leads it had not contacted yet go to the other senders. Adding the seat back with `POST /v1/campaign/{id}/linkedin-seat` keeps them paused; resume them from the app. Removing the last sender leaves the campaign without a LinkedIn seat and pauses every lead that started LinkedIn outreach, as in the app.

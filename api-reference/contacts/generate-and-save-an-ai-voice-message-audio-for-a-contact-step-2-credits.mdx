@@ -1,4 +1,9 @@
 ---
 title: "Generate and save an AI voice message audio for a contact step (2 credits)"
+description: "Speaks the provided script (max 500 characters) using the voice configured on the AI voiceMessage step, uploads the M4A audio, and stores it on the contact for that step."
 openapi: "POST /v1/contact/{id}/ai-voice-message/{stepNumber}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Charges 2 organization credits (`ACCOUNT_INSUFFICIENT_CREDITS` if the balance is too low); credits are automatically refunded if generation fails or the step/contact changes while generating.

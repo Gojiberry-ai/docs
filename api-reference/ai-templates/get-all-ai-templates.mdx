@@ -1,4 +1,9 @@
 ---
 title: "Get all AI templates"
+description: "Retrieve the AI templates of the authenticated user, most recent first."
 openapi: "GET /v1/ai-template"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+An AI template gives the AI an example message (`template`) and optional instructions (`prompt`) to write the AI-mode steps of a campaign, for one channel (`type`) and one position in the sequence (`messageType`). Campaign steps reference a template by its ID (`templateId`). Besides the template fields, each item has `agentsUsingCount`, the number of campaigns with a step using it, and `status`: `default` for the account default template (used by a first AI LinkedIn message step without a template), `active` when a campaign uses it, `unused` otherwise. To make a campaign step use a template, set its `templateId` in the steps of `PATCH /v1/campaign/{id}` (or `PATCH /v1/full-cycle-agent/{id}`): a `linkedin` template on a LinkedIn message step, an `email` template on an email step, a `voicenote` template on an AI voice message step.

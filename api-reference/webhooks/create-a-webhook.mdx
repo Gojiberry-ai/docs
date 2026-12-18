@@ -1,4 +1,9 @@
 ---
 title: "Create a webhook"
+description: "Registers a webhook URL for one event (at most 20 webhooks per account, at most 5 custom headers per webhook, and one entry per event + URL)."
 openapi: "POST /v1/webhook"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+The URL must use HTTPS and resolve to a public IP address. Use `headers` to pass receiver authentication such as `Authorization: Bearer <key>` (for example, a Grok Bot webhook trigger). Failed deliveries are retried after 1 minute and 3 minutes, then the webhook is disabled automatically. Rate limited to 20 requests per minute and 200 per day.

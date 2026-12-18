@@ -1,4 +1,9 @@
 ---
 title: "Launch one signal of a source agent now"
+description: "Runs one of the agent's signals immediately, outside its normal schedule, like the \"Launch now\" button in the app."
 openapi: "POST /v1/agent/{id}/launch"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+**Each call costs 10 credits**, taken from the organization's shared balance when the launch starts, even if the run finds no new lead. Send the `type` and `value` of a signal already on the agent, exactly as `GET /v1/agent/{id}` returns them: to launch a new signal, add it with `PATCH /v1/agent/{id}` first. Leads found are scored and imported into the agent's list like on a scheduled run, and can take up to 30 minutes to appear. Depending on the signal, a run may find no new lead. `WEBSITE_VISITOR`, `EVENT_KEYWORD` and `GROUP_KEYWORD` signals cannot be launched, and nothing is charged when the launch is refused.

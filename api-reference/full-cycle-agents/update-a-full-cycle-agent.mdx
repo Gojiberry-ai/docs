@@ -1,4 +1,15 @@
 ---
 title: "Update a Full Cycle agent"
+description: "Update a Full Cycle agent by ID (the ID of its campaign)."
 openapi: "PATCH /v1/full-cycle-agent/{id}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+**Only the fields sent are changed**: omit `agent` or `campaign` to leave that part as it is, and omit a field inside them to keep its value. `name` renames the list, the source agent and the campaign together.
+
+**Source agent (`agent`).** `variables` replaces the whole signal list: send every signal to keep, with your change applied. An empty array removes every signal; otherwise send 4 to 15, in the same per-type formats as on creation. Resuming a paused agent (`"paused": false`) needs a free active agent slot: each account can run 2 active source agents, plus one per AI Agent add-on in the organization; beyond them, a free add-on from the organization is assigned automatically, and with none left the request fails. If the campaign has no source agent, or several, sending `agent` fails with 400: update each source agent with `PATCH /v1/agent/{id}` instead.
+
+**Campaign (`campaign`).** `steps` supports the full step editing capabilities of `PATCH /v1/campaign/{id}`: edit existing steps, add/remove/reorder steps, toggle `invitation` \<-> `invitationNote`, configure `accepted`/`notAccepted` branches, attach or clear files (`fileUrl`/`fileName`) or GIFs (`gifUrl`) on LinkedIn `message` steps, and pass `removedStepsProgress` (`resend` or `continue`) or `refuseRemovingStartedConnectionRequest`. `isManual` turns review mode on or off. The campaign settings can be changed too: `language` (locale code, or `null` for the account default), the invite window (`skipInvitationAfterDays`), split messages, 1st-degree exclusion, `tone` and `goal`, and the `launchHour` and `activeDays` of an email-only campaign. Use `linkedinSeatId` to link a first sender, replace the sole sender in an atomic swap transaction, or send `null` to unlink the sole sender; replacing pauses leads that already started LinkedIn outreach and clears unsent drafts from the old sender. Any `steps` and `emailSeatIds` updates in the same PATCH commit or roll back inside the swap transaction; independent settings, deferred `listIds`, and agent fields run outside it, so reload before retrying if a later stage fails. Changes to multi-sender campaigns via `linkedinSeatId` return 400 before any changes, including in a dry run. `emailSeatIds` replaces the mailboxes without pausing leads. Use `dryRun: true` to preview `pausedContacts` without making changes. `active` activates or deactivates the campaign, with the same capacity rule as on creation.
+
+The changes are applied in this order: the campaign fields, the source agent, the list name, and the campaign `active` status last, so a refused source agent change never starts the outreach. They are not applied all-or-nothing: if a later part fails, the earlier ones stay changed. This endpoint is rate limited to 20 requests per minute.

@@ -1,4 +1,9 @@
 ---
 title: "Update email seat settings"
+description: "Update sending volume/ramp-up/schedule, sender name/signature/BCC, tracking/unsubscribe/threading, inbox contact filtering, and AI draft reply settings for an email seat owned by the authenticated user."
 openapi: "PATCH /v1/email-seat/{id}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Only fields provided in the request body are updated. Connection credentials (OAuth tokens, IMAP/SMTP passwords) cannot be modified through this endpoint. To set a manual `dailyEmailMax` on a mailbox with gradual ramp-up enabled, pass `warmupEnabled: false` in the same request. Rate limited to 20 requests per minute.

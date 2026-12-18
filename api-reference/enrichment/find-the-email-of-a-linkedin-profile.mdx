@@ -1,4 +1,9 @@
 ---
 title: "Find the email of a LinkedIn profile"
+description: "Finds a verified professional email from a LinkedIn profile URL, without having to import the person first."
 openapi: "POST /v1/enrichment/email"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+The person's name and company are read from Gojiberry's database, or from LinkedIn when unknown, then the email providers are queried. **Consumes 1 credit when an email is found**; a search that finds nothing consumes no credit and answers `email: null`. Pass `importToListId` to also import the person as a contact into that list, with what was found saved on the contact; without it, **no contact is created** in Gojiberry. This call is synchronous: it queries several enrichment providers in sequence and answers within about 100 seconds, so set your HTTP client timeout above that. When the providers take longer, it answers `504` and charges nothing; with `importToListId`, once the enrichment of the contact has started, it returns the contact with `enrichmentPending: true` instead, and the enrichment goes on. Rate limited to 30 requests per minute and 1000 per day.

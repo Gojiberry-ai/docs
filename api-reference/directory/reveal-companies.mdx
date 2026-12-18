@@ -1,4 +1,9 @@
 ---
 title: "Reveal companies"
+description: "Return the full data of the companies with the given ids (from POST /v1/directory/companies/search)."
 openapi: "POST /v1/directory/companies/reveal"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Free of charge, within a daily limit per user that resets at midnight UTC: 1000 leads and 1000 companies during the trial, 10000 leads and 10000 companies on paid plans. A record counts once per day, however many times it is revealed (the leads limit is shared with the app's Directory page). Accounts without a subscription get a 403 with errorCode SUBSCRIPTION_REQUIRED. When the daily limit cannot cover all requested ids, only the first ones that fit are revealed and the response carries a `warning`; when none fit, the call answers 403 with errorCode DIRECTORY_COMPANIES_DAILY_LIMIT. Disclaimer: a company "uses" a technology when we saw that technology mentioned in at least one of the company's job offers in the past months, or in the website sources. It signals the company hires for or runs that technology, not a verified install base.

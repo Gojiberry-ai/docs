@@ -1,4 +1,9 @@
 ---
 title: "Update an AI template"
+description: "Update an AI template: its name, example message, subject, channel, position in the sequence, or AI instructions."
 openapi: "PATCH /v1/ai-template/{id}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+**Only the fields sent are changed**; send `prompt: null` to remove the AI instructions. An `email` template keeps a non-empty subject. While campaign steps use the template, its `type` cannot change, nor can it become or stop being a `voicenote`: create another template and attach it to the steps instead. A template without a `messageType` (made before the field existed) needs one sent with its first `prompt`. **The change applies to every campaign whose steps use the template.** Messages already written for leads are kept: only the messages written afterwards follow the new version.

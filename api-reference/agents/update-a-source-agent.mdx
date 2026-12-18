@@ -1,4 +1,9 @@
 ---
 title: "Update a source agent"
+description: "Update a source agent by ID."
 openapi: "PATCH /v1/agent/{id}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Only the fields sent are changed. `variables` replaces the whole signal list: to add or edit one signal, send the full list returned by `GET /v1/agent/{id}` with your change applied. Signal values follow the same per-type formats as `POST /v1/agent`. Resuming a paused agent (`"paused": false`) needs a free active agent slot: each account can run 2 active source agents, plus one per AI Agent add-on in the organization. Beyond the 2 included slots, a free add-on from the organization is assigned automatically; with none left, the request fails and nothing is changed.

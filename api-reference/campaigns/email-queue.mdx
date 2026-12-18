@@ -1,4 +1,9 @@
 ---
 title: "Get the scheduled queue of an email-only campaign"
+description: "For email-only campaigns (every step is an email, no LinkedIn seat)."
 openapi: "GET /v1/campaign/{id}/email-queue"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+For LinkedIn and multi-channel campaigns, use `GET /v1/campaign/{id}/queue`. Returns the emails queued for this campaign, as shown in the Scheduled tab of the app: one entry per contact with the email step to send (subject and body filled with the contact variables), the last step the contact already received, the email seat that will send it and whether it starts a new thread. The queue is capped at the remaining daily sending quota of the campaign email seats. **Preview only (read-only):** lists contacts already prepared by the hourly planner without changing any data, pulling new leads, generating AI messages, or spending credits. New leads and step transitions can lag up to an hour (until the next hourly planner run) behind the app's Scheduled tab. An inactive campaign has an empty queue.

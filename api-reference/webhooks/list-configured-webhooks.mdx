@@ -1,4 +1,9 @@
 ---
 title: "List configured webhooks"
+description: "Returns the webhooks configured for the authenticated user (including those created from Integrations → Webhooks)."
 openapi: "GET /v1/webhook"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Custom header values and the signing secret are never returned — only `headerNames` and `hasSigningSecret`. Rate limited to 60 requests per minute.

@@ -1,4 +1,9 @@
 ---
 title: "Get the scheduled queue of a LinkedIn or multi-channel campaign"
+description: "For LinkedIn and multi-channel campaigns (campaigns with a LinkedIn seat)."
 openapi: "GET /v1/campaign/{id}/queue"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+For email-only campaigns, use `GET /v1/campaign/{id}/email-queue`. Returns the actions queued for this campaign, as shown in the Scheduled tab of the app: one entry per contact with the step to run (invitation, invitationNote, message, voiceMessage, visitProfile, likePosts or email), its message filled with the contact variables, the last step the contact already received, and the LinkedIn seat that will run it (`linkedinSeatId`). The queue is capped at the LinkedIn seat's full daily quotas (today's LinkedIn actions are not subtracted), shared between the campaigns running on the same LinkedIn seat, and at the remaining daily quota of the email seats, divided between the active campaigns using each email seat. **Preview only (read-only):** lists contacts already prepared by the hourly planner without changing any data, pulling new leads, generating AI messages, or spending credits. New leads and step transitions can lag up to an hour (until the next hourly planner run) behind the app's Scheduled tab. An inactive campaign has an empty queue. With several LinkedIn senders, a disconnected sender queues nothing until it is reconnected.

@@ -1,4 +1,9 @@
 ---
 title: "Import the followers of a LinkedIn company page"
+description: "Imports the followers of a company page into a list."
 openapi: "POST /v1/linkedin-import/company-followers"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+**Charges 1 credit per 5 followers when the import is accepted**: all the followers requested, or with `agentId` only the followers matching its ICP (price them first with the quote route). Followers you already imported from this page are skipped. Uses no LinkedIn seat. Only one import per company page runs at a time in your workspace (409 otherwise). Followers are delivered in the background: you receive an email once the import is complete, and `GET /v1/linkedin-import/company-followers/running` lists the imports still running. An import takes from a few minutes to 2 hours depending on the number of followers to get, and the list stays unchanged until they are delivered, all at once near the end. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.

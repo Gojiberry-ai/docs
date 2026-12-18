@@ -1,4 +1,15 @@
 ---
 title: "Get an Outreach now run and the result of each lead"
+description: "Returns the status of a run started with POST /v1/campaign/{id}/outreach-now (or from the app) and one entry per selected lead with its step, result and reason."
 openapi: "GET /v1/campaign/{id}/outreach-now/{runId}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+**Lifecycle.** `planning` (leads checked and messages written, no batch queued yet: a few minutes for a handful of leads, up to hours for thousands with AI messages), then `queued` (batches waiting or going out), then `reporting` (the result email is being sent), then `done`. A run is reported once no batch of it is left and the last one went out more than 30 minutes ago, the time LinkedIn actions take to be confirmed; a run where every lead was skipped is reported about 30 minutes after the launch. With many leads, or batches already waiting on the LinkedIn account, that can be hours after the launch: the preview's `estimatedMinutes` gives the expected time. If planning is interrupted (for example by a server restart), the run stays `planning` for up to 12 hours, then finishes with its unplanned leads `not_sent` / `not_confirmed`.
+
+**Poll every 5 to 10 minutes until `finished` is true**; results are final from then on. `finished` turns true as soon as no lead is left `queued` once planning is over: when the run is reported, or right after planning when every lead was skipped. It does not wait for the result email, which can follow later.
+
+**Results.** During `planning`, every lead shows `queued` with no step yet. Once planning is over, the leads that cannot go show `skipped` with their reason, the others keep `queued` with their step and LinkedIn seat, and a lead left out right before its batch switches to `skipped`. When the run finishes, each `queued` lead becomes `sent` (its step was recorded after the launch) or `not_sent` with `replied`, `excluded` or `not_confirmed` (LinkedIn did not confirm the action, for example a run stopped by a LinkedIn limit, or a lead never planned because planning was interrupted: the lead stays on its step and the regular launches try it again). `sent` means recorded: an invitation found already connected or already pending also counts as sent.
+
+This endpoint is only available to accounts with the Outreach now feature, and is rate limited to 60 requests per minute.

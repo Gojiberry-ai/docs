@@ -1,4 +1,9 @@
 ---
 title: "Update the launch hour, weekly limits and proxy of a LinkedIn seat"
+description: "Changes the settings of the \"Settings & Limits\" drawer of the app."
 openapi: "PATCH /v1/linkedin-seat/{id}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Only the fields sent are changed. `launchHour` is a UTC hour: the first wave of the daily LinkedIn outreach starts then, and a second one 5 hours later. `quotas` sets the weekly limits (0-200 invitations, 0-300 messages, 0-200 profile visits) and the active days, at least 2 of which must stay active; the counters of the week are kept. Whatever the weekly limit, a seat never sends more than 30 invitations and 50 messages a day. A seat whose limits were never saved starts from the defaults (100 profile visits, 80 invitations and 100 messages a week, Monday to Saturday), and its daily outreach then starts. `proxy` sets a custom HTTP proxy for the LinkedIn traffic of the seat, instead of the proxy Gojiberry assigns: its host must resolve to a public address, and it must let a request through within 8 seconds, or nothing is changed (400). `null` removes it. LinkedIn sees the new IP on the next action: change it rarely, and prefer one stable proxy in the country of the account. Rate limited to 10 requests per minute.

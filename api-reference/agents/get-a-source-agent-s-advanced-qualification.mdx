@@ -1,4 +1,9 @@
 ---
 title: "Get a source agent's Advanced qualification"
+description: "Advanced qualification checks the company of every lead this agent finds against criteria you wrote, before the lead is added."
 openapi: "GET /v1/agent/{id}/advanced-qualification"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+It is free. With no criteria it is off and leads are added with no research. `leadsWaiting` counts leads held until their company is researched: they are not contacts yet, and they are not in the campaign. A company that clearly fails a criterion is rejected when `onlyKeepMatchingLeads` is true, and kept (with the result stored on the lead) when it is false. A criterion Goji cannot confirm never rejects a lead.

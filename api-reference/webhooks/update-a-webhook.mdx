@@ -1,4 +1,9 @@
 ---
 title: "Update a webhook"
+description: "Updates the event, URL, custom headers, or active state of a webhook owned by the authenticated user."
 openapi: "PATCH /v1/webhook/{id}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Omit `headers` to preserve existing headers, or pass `{}` to clear them. Rate limited to 20 requests per minute and 200 per day.

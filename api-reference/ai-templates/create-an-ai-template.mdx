@@ -1,4 +1,9 @@
 ---
 title: "Create an AI template"
+description: "Create an AI template, as in Settings → AI Outreach Templates in the app."
 openapi: "POST /v1/ai-template"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+`messageType` tells the AI where the message sits in the sequence: `icebreaker` (first message), `followup`, `closing` (last message), or `voicenote`, the script of an AI voice message (`linkedin` only). With `prompt` (the AI instructions), the AI follows both the example and the instructions; it can branch on the lead signal, for example `If [Intent] = "Liked keyword post"`. Creating a template is free, and so are the written messages the AI writes from it; an AI voice message still costs its usual 2 credits per voice. To make a campaign step use a template, set its `templateId` in the steps of `PATCH /v1/campaign/{id}` (or `PATCH /v1/full-cycle-agent/{id}`): a `linkedin` template on a LinkedIn message step, an `email` template on an email step, a `voicenote` template on an AI voice message step.

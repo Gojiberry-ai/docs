@@ -1,4 +1,9 @@
 ---
 title: "Import your 1st-degree LinkedIn connections"
+description: "Imports the connections of a LinkedIn seat into a list named \"<sender> - 1st Network - <date>\" (one per seat and day; its ID is listId in the response)."
 openapi: "POST /v1/linkedin-import/connections"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Pass `campaignId` to attach that list to a campaign, which then reaches out to the connections; the seat must be one of the campaign's LinkedIn senders (`linkedinSeatIds`), and when the campaign has several, each imported connection is contacted by this seat. Runs through the LinkedIn session of `linkedinSeatId`: the seat and its session are checked before the import is accepted, and **the API runs only one import per LinkedIn seat at a time** (409 otherwise, also while a 1st-degree connections import started in the app runs), to keep the LinkedIn account safe. The import runs in the background: you receive an email once it is complete, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import interrupted by a server restart is not resumed. `GET /v1/linkedin-import/connections/{linkedinSeatId}/status` tells whether an import is running on the seat. Rate limited to 10 import starts per minute and 50 per day, shared by every import route.

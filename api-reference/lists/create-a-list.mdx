@@ -1,4 +1,9 @@
 ---
 title: "Create a list"
+description: "Create a new list for the authenticated user."
 openapi: "POST /v1/list"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+The list is the link between a source agent (which imports the leads it finds into the list) and a campaign agent (which reaches out to the contacts of the list). To set up a new agent, call `POST /v1/full-cycle-agent` instead: it creates the list together with the source agent and the campaign. Use this endpoint for lists you fill yourself, for example by importing contacts.

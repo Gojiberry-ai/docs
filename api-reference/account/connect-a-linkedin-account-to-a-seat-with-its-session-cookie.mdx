@@ -1,4 +1,9 @@
 ---
 title: "Connect a LinkedIn account to a seat with its session cookie"
+description: "Connects the LinkedIn account signed in to a browser to one of your seats, from the li_at cookie and the user agent of that browser, with no password or two-step verification."
 openapi: "POST /v1/linkedin-seat/{id}/connect-cookie"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+The cookie is first tried on LinkedIn through the proxy of the seat (a seat without a proxy gets one first): when LinkedIn does not accept it (expired, mistyped, or the account signed out), the request fails with 400 and the session of the seat is left unchanged. It replaces the session already on the seat, if any, and removes the Infinite Login credentials saved on the seat, so automatic reconnection never logs the seat back into another account: save them again in the app to turn it back on. Once connected, the seat works as one connected in the app: campaigns, imports and inbox. Signing out of LinkedIn in that browser ends the session the seat uses: the seat must then be connected again. Seats are created in the app (they follow the plan); the seat IDs come from GET /v1/linkedin-seat. To connect with an email and password instead, two-step verification included, send the person the link of GET /v1/linkedin-seat/\{id\}/connection-link. Rate limited to 5 requests per minute.

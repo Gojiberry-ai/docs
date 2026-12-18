@@ -1,4 +1,9 @@
 ---
 title: "Suggest departments for an ICP-filtered followers import"
+description: "Returns the department IDs the source agent's job titles point at."
 openapi: "POST /v1/linkedin-import/company-followers/suggested-departments"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Followers are filtered by department, not by job title: pass these IDs as `departments` to the quote and the import. Rate limited to 10 requests per minute.

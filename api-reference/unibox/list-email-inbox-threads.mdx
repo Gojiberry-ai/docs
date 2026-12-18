@@ -1,4 +1,9 @@
 ---
 title: "List email inbox threads"
+description: "Returns paginated email inbox threads across all connected email seats of the authenticated user (or a single mailbox when emailSeatId is provided), sorted most-recent-first per provider page (IMAP paginates by server UID, filter=interested paginates by campaign activity recency, and a mailbox recovering after a temporary failure returns its threads on the page where it recovers)."
 openapi: "GET /v1/unibox/email-threads"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Supports the same filters as the Gojiberry Inbox (`all`, `inbox`, `unread`, `interested`, `sent`) and optional `search`. Warm-up emails are hidden automatically, and mailboxes with `syncOnlyGojiContacts` enabled only return Gojiberry contact/campaign threads. Pass the returned short opaque `cursor` (valid for 15 minutes) to fetch the next page. When querying multiple mailboxes and one temporarily fails, partial results are returned alongside `failedEmailSeats` and the failed mailbox position is preserved in `cursor`; if only failing seats remain, the provider error is returned directly. Rate limited to 30 requests per minute.

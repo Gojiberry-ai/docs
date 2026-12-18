@@ -1,4 +1,9 @@
 ---
 title: "Replace a source agent's Advanced qualification"
+description: "Saves a new version of the settings."
 openapi: "PUT /v1/agent/{id}/advanced-qualification"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+It applies only to companies processed from now on: a company already fully researched keeps that result, and nothing is backfilled. Leads already waiting may be released under the new settings. Send at most 2 criteria. An empty `criteria` list turns Advanced qualification off. A criterion already saved on the agent is kept word for word, so its stored answers stay reusable. Any other criterion is rewritten into a yes/no condition, or into one condition per part when it combines several (the 2-criteria limit applies after the split). If any part cannot be researched (it is too vague, a standard filter already covers it, or it is not a company characteristic), the save is rejected and nothing changes. The research itself is free.

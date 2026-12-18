@@ -1,4 +1,9 @@
 ---
 title: "Delete a Full Cycle agent"
+description: "Permanently delete a Full Cycle agent by ID (the ID of its campaign): its source agent stops sourcing and is deleted with its run logs, and its campaign is deleted, so no further steps are sent (messages and invitations already sent are not retracted)."
 openapi: "DELETE /v1/full-cycle-agent/{id}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+**Every source agent filling one of the campaign lists is deleted**, including one added to the campaign later (for example through a list attached with `PATCH /v1/campaign/{id}`), since a source agent cannot exist without its campaign. The list and the leads already imported are **kept**, and the leads' campaign progress is reset so they can be enrolled into another campaign. **Deletion cannot be undone** — to stop a Full Cycle agent temporarily, use `PATCH /v1/full-cycle-agent/{id}` with `{ "agent": { "paused": true }, "campaign": { "active": false } }` instead.

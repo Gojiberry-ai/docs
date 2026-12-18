@@ -1,4 +1,9 @@
 ---
 title: "Get the link to connect a LinkedIn account to a seat"
+description: "Returns the link of the Gojiberry page where a person connects their LinkedIn account to this seat with their email and password, and the two-step verification LinkedIn asks for (code by email, SMS or authenticator app, or approval in the LinkedIn app)."
 openapi: "GET /v1/linkedin-seat/{id}/connection-link"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Send it to the owner of the LinkedIn account, or open it yourself: it needs no Gojiberry login, and the password is typed on that page only, never sent through the API. It is the link of the "Send connection request" email of the app. The page connects only a disconnected seat (`connected: false`); on a connected seat it just shows the connected account, and a login is refused, as is a login on the seat of a guest once the form is submitted. Poll GET /v1/linkedin-seat until the seat shows `connected: true`. **Treat the link as a secret**: it does not expire, and anyone who has it can connect a LinkedIn account to the seat whenever it is disconnected.

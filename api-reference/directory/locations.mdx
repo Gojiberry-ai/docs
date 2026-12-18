@@ -1,4 +1,9 @@
 ---
 title: "List suggested locations"
+description: "Return the suggested values for the location filter of POST /v1/directory/leads/search, grouped by country: the country name itself plus one string per region or state in the form \"<region>, <country>\" (for example \"California, United States\")."
 openapi: "GET /v1/directory/locations"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Free of charge. Other location strings are accepted by the search endpoint too, but these values line up with how the pool spells locations and give the best results.

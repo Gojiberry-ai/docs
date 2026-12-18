@@ -1,4 +1,9 @@
 ---
 title: "Set an Advanced qualification answer by hand on a source agent's lead"
+description: "Overrides the answer to one of the agent's current criteria for a lead the agent accepted, like changing the verdict in the contact drawer."
 openapi: "PUT /v1/agent/{id}/advanced-qualification/results/{contactId}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Free. The new answer applies to every lead of the same company on the agent's list, and `decidedManually` becomes true on them. It does not change the agent's own stored answer: the lead stays in the campaign, and later leads of that company are still decided by the research. Only an answer the research already resolved can be overridden.

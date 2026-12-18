@@ -1,4 +1,9 @@
 ---
 title: "List available voices for AI voice messages"
+description: "Returns the authenticated user’s cloned voices first (positive IDs), followed by Gojiberry’s default voices (negative IDs, isDefault: true)."
 openapi: "GET /v1/voice"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Pass any returned `id` as `voiceId` on an AI `voiceMessage` campaign step in `POST /v1/campaign`, `POST /v1/full-cycle-agent`, `PATCH /v1/campaign/{id}`, or `PATCH /v1/full-cycle-agent/{id}`.

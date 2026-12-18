@@ -1,4 +1,9 @@
 ---
 title: "Run a live deliverability check for an email seat"
+description: "Runs live DNS deliverability checks (SPF, DKIM, DMARC, MX, website, and tracking domain) for an email seat owned by the authenticated user."
 openapi: "GET /v1/email-seat/{id}/deliverability"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+There is no cached report: each call queries DNS live and returns the fresh results with a `checkedAt` timestamp (the equivalent of opening deliverability details or clicking "Check again" in the app). Free consumer email domains (such as gmail.com) return `managedByProvider: true` with an empty `checks` array. Rate limited to 10 requests per minute.

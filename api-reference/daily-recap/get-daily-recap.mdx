@@ -1,4 +1,9 @@
 ---
 title: "Get daily recap"
+description: "Returns the structured daily recap for the authenticated user over the requested time window (default: last 24 hours): per-campaign new leads, leads waiting for approval/check, LinkedIn and email replies waiting for an answer (with interested flags and direct inbox URLs), and top worth-a-look leads."
 openapi: "GET /v1/daily-recap"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Useful for bots and assistants that summarize activity on demand or on a custom schedule. For automatic weekday 8:00 AM push delivery, register an `on_daily_recap` webhook via `POST /v1/webhook`. Rate limited to 10 requests per minute and 100 per day.

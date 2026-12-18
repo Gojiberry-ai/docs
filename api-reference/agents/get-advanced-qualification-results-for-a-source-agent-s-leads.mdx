@@ -1,4 +1,9 @@
 ---
 title: "Get Advanced qualification results for a source agent's leads"
+description: "The answer of each of the agent's current criteria on the given contacts, for leads this agent accepted, with Goji's reasoning and up to three proofs."
 openapi: "GET /v1/agent/{id}/advanced-qualification/results"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+One entry per contact that has at least one answer, with criteria in saved order. Contacts with no answer, and criteria the agent no longer has, are omitted. Pass `contactIds` as comma-separated ids, at most 100. To list the agent's leads, use `GET /v1/contact` with the agent's `listId`.

@@ -1,4 +1,9 @@
 ---
 title: "Add a LinkedIn sender to a campaign"
+description: "Adds one of your LinkedIn seats as another sender of the campaign, when the feature is enabled for your account (403 otherwise)."
 openapi: "POST /v1/campaign/{id}/linkedin-seat"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+The campaign must already have a first sender and a LinkedIn step. New leads then rotate across the senders; leads already contacted keep their seat. The seat must be able to send the steps: a Sales Navigator or Premium account for InMails, and the invitation note length of its account type. `warnings` contains `own-voice` when the campaign sends a voice message recorded in your voice: every sender sends that same recording.

@@ -1,4 +1,9 @@
 ---
 title: "Preview an AI-generated LinkedIn, email, or InMail message for a contact"
+description: "Generates a personalized AI message for one AI-mode campaign step of the contact without saving or sending it (free, 0 credits)."
 openapi: "POST /v1/contact/{id}/generate-message"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Works for LinkedIn message (`message`), email (`email`), and InMail (`inMail`) steps configured with `messageMode: "ai"`. To save the generated message on the contact for that step, pass `{ stepNumber, content }` (plus `subject` for email/InMail and optional `parts` for split LinkedIn messages — omit `stepType`) to `PATCH /v1/contact/{id}` in `personalizedMessages`. For AI voice message steps (`voiceMessage`), use `POST /v1/contact/{id}/ai-voice-message/{stepNumber}/script` instead.

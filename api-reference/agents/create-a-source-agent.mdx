@@ -1,4 +1,13 @@
 ---
 title: "Create a source agent"
+description: "Deprecated: use POST /v1/full-cycle-agent, which creates the list, the source agent and its campaign in one call, even for an agent without signals."
 openapi: "POST /v1/agent"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+In Gojiberry a source agent always comes with its campaign; this endpoint still works but creates a source agent alone.
+
+Create a new source agent (the lead finder) for the authenticated user. **A list is mandatory: the agent imports the leads it sources into a list, so you must create a list first (`POST /v1/list`) and link it to the agent through the required `listId` field.** If the active agent limit is reached, the agent is still created but paused. A source agent only finds leads — it does no outreach. Without a campaign agent attached to the same list, it shows up as a **legacy agent** in the platform. To create a new agent, use `POST /v1/full-cycle-agent`, which creates the list, the source agent and its campaign together as a **Full Cycle agent** that sources and reaches out to leads automatically.
+
+**Signals (`variables`)**: the agent finds leads through its signals. `variables` is optional, but when sent it must hold 4 to 15 signals, and an "autopilot" agent created without it is accepted but has nothing to run. Each signal is a `{ "type", "value" }` object, and **the `value` format depends on the `type`**: a quoted keyword of 1 to 3 words for `SEARCH_KEYWORD` (`"\"cold email\""`), a LinkedIn company page URL for `COMPETITOR_PAGE_URL` (`https://www.linkedin.com/company/lemlist`), a LinkedIn profile URL for `INFLUENCER_PAGE_URL` (`https://www.linkedin.com/in/johndoe`), the literal `"true"` for event signals (`RECENTLY_CHANGED_JOB`, `HIRING`, ...), and a lowercase technology name for `TECHNOLOGY` (`hubspot`). `VISITED_PROFILE` and `YOUR_COMPANY_FOLLOWERS` also need `needsUserToken: true` and a `linkedinSeatId`. The API does not validate values: a malformed keyword, URL, or technology is saved anyway, and that signal then finds no leads or the wrong ones. The `value` field of the variable schema lists the exact format for every type.

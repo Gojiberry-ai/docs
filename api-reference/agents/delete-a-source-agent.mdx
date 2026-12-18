@@ -1,4 +1,9 @@
 ---
 title: "Delete a source agent"
+description: "Permanently delete a source agent."
 openapi: "DELETE /v1/agent/{id}"
 ---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+The agent stops sourcing immediately and its run logs (`GET /v1/agent/{id}/logs`) are deleted with it. The list the agent imports into and the leads already imported are **not** deleted. For website-visitor agents, the website tracking script is deactivated. **Deletion cannot be undone** — to stop an agent temporarily, use `PATCH /v1/agent/{id}` with `{ "paused": true }` instead.
