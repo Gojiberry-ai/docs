@@ -271,7 +271,8 @@
             "group": "Enrichment",
             "pages": [
               "api-reference/enrichment/find-the-email-of-a-linkedin-profile",
-              "api-reference/enrichment/find-the-mobile-phone-of-a-linkedin-profile"
+              "api-reference/enrichment/find-the-mobile-phone-of-a-linkedin-profile",
+              "api-reference/enrichment/read-an-email-or-phone-lookup"
             ]
           },
           {

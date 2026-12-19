@@ -11022,7 +11022,7 @@
     },
     "/v1/enrichment/email": {
       "post": {
-        "description": "Finds a verified professional email from a LinkedIn profile URL, without having to import the person first. The person's name and company are read from Gojiberry's database, or from LinkedIn when unknown, then the email providers are queried. **Consumes 1 credit when an email is found**; a search that finds nothing consumes no credit and answers `email: null`. Pass `importToListId` to also import the person as a contact into that list, with what was found saved on the contact; without it, **no contact is created** in Gojiberry. This call is synchronous: it queries several enrichment providers in sequence and answers within about 100 seconds, so set your HTTP client timeout above that. When the providers take longer, it answers `504` and charges nothing; with `importToListId`, once the enrichment of the contact has started, it returns the contact with `enrichmentPending: true` instead, and the enrichment goes on. Rate limited to 30 requests per minute and 1000 per day.",
+        "description": "Finds a verified professional email from a LinkedIn profile URL, without having to import the person first. The person's name and company are read from Gojiberry's database, or from LinkedIn when unknown, then the email providers are queried. **Consumes 1 credit when an email is found**; a search that finds nothing consumes no credit and answers `email: null`. Pass `importToListId` to also import the person as a contact into that list, with what was found saved on the contact; without it, **no contact is created** in Gojiberry. This call is synchronous: it queries several enrichment providers in sequence and answers within about 100 seconds, so set your HTTP client timeout above that. When the providers take longer, it answers `504` and charges nothing; with `importToListId`, once the enrichment of the contact has started, it returns the contact with `enrichmentPending: true` instead, and the enrichment goes on. Accounts with asynchronous lookups can send `allowPending: true` without `importToListId`: a search still running after about 25 seconds then answers `status: \"pending\"` with a `lookupId`, goes on for up to 10 minutes, and is read with `GET /v1/enrichment/lookup/{lookupId}` for 7 days; sending the same lookup again while it runs returns the same `lookupId` instead of starting a second search. Rate limited to 30 requests per minute and 1000 per day.",
         "operationId": "EnrichmentExternalController_findEmail",
         "parameters": [
           {
@@ -11065,6 +11065,9 @@
           "404": {
             "description": "List not found, or no LinkedIn profile found at this URL (with `importToListId`)"
           },
+          "503": {
+            "description": "The LinkedIn profile could not be read right now: nothing was charged, try again in a few minutes"
+          },
           "504": {
             "description": "Took too long to answer: nothing was charged. With `importToListId`, the person may still be added to the list; calling again reuses that contact"
           }
@@ -11082,7 +11085,7 @@
     },
     "/v1/enrichment/phone": {
       "post": {
-        "description": "Finds a mobile phone number from a LinkedIn profile URL, without having to import the person first. **Consumes 10 credits when a phone number is found**; a search that finds nothing consumes no credit and answers `phone: null`. Pass `importToListId` to also import the person as a contact into that list, with what was found saved on the contact; without it, **no contact is created** in Gojiberry. This call is synchronous: it queries several enrichment providers in sequence and answers within about 100 seconds, so set your HTTP client timeout above that. When the providers take longer, it answers `504` and charges nothing; with `importToListId`, once the enrichment of the contact has started, it returns the contact with `enrichmentPending: true` instead, and the enrichment goes on. Rate limited to 30 requests per minute and 1000 per day.",
+        "description": "Finds a mobile phone number from a LinkedIn profile URL, without having to import the person first. **Consumes 10 credits when a phone number is found**; a search that finds nothing consumes no credit and answers `phone: null`. Pass `importToListId` to also import the person as a contact into that list, with what was found saved on the contact; without it, **no contact is created** in Gojiberry. This call is synchronous: it queries several enrichment providers in sequence and answers within about 100 seconds, so set your HTTP client timeout above that. When the providers take longer, it answers `504` and charges nothing; with `importToListId`, once the enrichment of the contact has started, it returns the contact with `enrichmentPending: true` instead, and the enrichment goes on. Accounts with asynchronous lookups can send `allowPending: true` without `importToListId`: a search still running after about 25 seconds then answers `status: \"pending\"` with a `lookupId`, goes on for up to 10 minutes, and is read with `GET /v1/enrichment/lookup/{lookupId}` for 7 days; sending the same lookup again while it runs returns the same `lookupId` instead of starting a second search. Rate limited to 30 requests per minute and 1000 per day.",
         "operationId": "EnrichmentExternalController_findPhone",
         "parameters": [
           {
@@ -11125,6 +11128,9 @@
           "404": {
             "description": "List not found, or no LinkedIn profile found at this URL (with `importToListId`)"
           },
+          "503": {
+            "description": "The LinkedIn profile could not be read right now: nothing was charged, try again in a few minutes"
+          },
           "504": {
             "description": "Took too long to answer: nothing was charged. With `importToListId`, the person may still be added to the list; calling again reuses that contact"
           }
@@ -11135,6 +11141,62 @@
           }
         ],
         "summary": "Find the mobile phone of a LinkedIn profile",
+        "tags": [
+          "Enrichment"
+        ]
+      }
+    },
+    "/v1/enrichment/lookup/{lookupId}": {
+      "get": {
+        "description": "Reads a lookup sent with `allowPending: true` to `POST /v1/enrichment/email` or `POST /v1/enrichment/phone`. While `status` is `pending`, the providers are still searching, and credits are used only once something is found: read it again after `retryAfterSeconds`. `done` carries the email (with `catchAll`) or the phone number, null when none was found, and the credits it consumed. `failed` means it could not finish, for example when the providers took more than 10 minutes: no credit was used, and `error` says why. Lookups are kept for 7 days. Only available to accounts with asynchronous lookups. Rate limited to 60 requests per minute.",
+        "operationId": "EnrichmentExternalController_getLookup",
+        "parameters": [
+          {
+            "name": "x-impersonate-user-id",
+            "in": "header",
+            "description": "ID of an organization member to act on behalf of. The API key user must be the owner of the organization and the target user must belong to the same organization.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lookupId",
+            "required": true,
+            "in": "path",
+            "description": "The `lookupId` returned by the lookup",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The lookup, pending, done or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactLookupResultDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Asynchronous lookups are not enabled for this account"
+          },
+          "404": {
+            "description": "Lookup not found"
+          },
+          "429": {
+            "description": "Rate limit exceeded (60 requests per minute)."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read an email or phone lookup",
         "tags": [
           "Enrichment"
         ]
@@ -15730,6 +15792,11 @@
             "type": "number",
             "description": "Also import the person as a contact into this list, and save what is found on the contact. When the person already is one of your contacts, that contact is enriched instead and stays in its list. Omit to only look the data up, without creating any contact.",
             "example": 345
+          },
+          "allowPending": {
+            "type": "boolean",
+            "description": "When true, a search still running after about 25 seconds answers `status: \"pending\"` with a `lookupId` instead of waiting up to 100 seconds, and goes on: read its result with `GET /v1/enrichment/lookup/{lookupId}`, for 7 days. Ignored with `importToListId`, and for accounts without asynchronous lookups: the call then answers as without it.",
+            "example": true
           }
         },
         "required": [
@@ -15739,6 +15806,25 @@
       "EmailLookupResultDto": {
         "type": "object",
         "properties": {
+          "lookupId": {
+            "type": "number",
+            "description": "Only with `allowPending`: the id to read this lookup with `GET /v1/enrichment/lookup/{lookupId}`.",
+            "example": 1234
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "pending"
+            ],
+            "description": "Only with `allowPending`: `done` when the search is over, `pending` while the providers are still searching (the value is null; credits are used only once something is found), `failed` when it could not finish (see `error`; no credit was used).",
+            "example": "done"
+          },
+          "retryAfterSeconds": {
+            "type": "number",
+            "description": "Only while `pending`: wait at least this many seconds before reading the lookup again.",
+            "example": 30
+          },
           "linkedinUrl": {
             "type": "string",
             "example": "https://www.linkedin.com/in/johndoe"
@@ -15783,6 +15869,25 @@
       "PhoneLookupResultDto": {
         "type": "object",
         "properties": {
+          "lookupId": {
+            "type": "number",
+            "description": "Only with `allowPending`: the id to read this lookup with `GET /v1/enrichment/lookup/{lookupId}`.",
+            "example": 1234
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "pending"
+            ],
+            "description": "Only with `allowPending`: `done` when the search is over, `pending` while the providers are still searching (the value is null; credits are used only once something is found), `failed` when it could not finish (see `error`; no credit was used).",
+            "example": "done"
+          },
+          "retryAfterSeconds": {
+            "type": "number",
+            "description": "Only while `pending`: wait at least this many seconds before reading the lookup again.",
+            "example": 30
+          },
           "linkedinUrl": {
             "type": "string",
             "example": "https://www.linkedin.com/in/johndoe"
@@ -15815,6 +15920,77 @@
         "required": [
           "linkedinUrl",
           "phone",
+          "creditsCharged"
+        ]
+      },
+      "ContactLookupResultDto": {
+        "type": "object",
+        "properties": {
+          "lookupId": {
+            "type": "number",
+            "example": 1234
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "phone"
+            ],
+            "description": "What the lookup searches for.",
+            "example": "email"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "pending",
+              "failed"
+            ],
+            "description": "`done` when the search is over, `pending` while the providers are still searching (the value is null; credits are used only once something is found), `failed` when it could not finish (see `error`; no credit was used).",
+            "example": "done"
+          },
+          "retryAfterSeconds": {
+            "type": "number",
+            "description": "Only while `pending`: wait at least this many seconds before reading the lookup again.",
+            "example": 30
+          },
+          "linkedinUrl": {
+            "type": "string",
+            "example": "https://www.linkedin.com/in/johndoe"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "Email lookups: the verified email found, or null when none was found or the search is not over.",
+            "example": "john.doe@acme.com"
+          },
+          "catchAll": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Email lookups: true when the email's domain accepts any address, so no check can confirm the mailbox exists."
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Phone lookups: the mobile phone number found, or null when none was found or the search is not over.",
+            "example": "+33612345678"
+          },
+          "creditsCharged": {
+            "type": "number",
+            "description": "Credits the lookup consumed: 1 for an email found, 10 for a phone number found, 0 otherwise.",
+            "example": 1
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only when `failed`: why, for example the providers took too long or the LinkedIn profile could not be read."
+          }
+        },
+        "required": [
+          "lookupId",
+          "channel",
+          "status",
+          "linkedinUrl",
           "creditsCharged"
         ]
       }

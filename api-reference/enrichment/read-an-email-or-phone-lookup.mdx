@@ -1,0 +1,9 @@
+---
+title: "Read an email or phone lookup"
+description: "Reads a lookup sent with allowPending: true to POST /v1/enrichment/email or POST /v1/enrichment/phone."
+openapi: "GET /v1/enrichment/lookup/{lookupId}"
+---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+While `status` is `pending`, the providers are still searching, and credits are used only once something is found: read it again after `retryAfterSeconds`. `done` carries the email (with `catchAll`) or the phone number, null when none was found, and the credits it consumed. `failed` means it could not finish, for example when the providers took more than 10 minutes: no credit was used, and `error` says why. Lookups are kept for 7 days. Only available to accounts with asynchronous lookups. Rate limited to 60 requests per minute.
