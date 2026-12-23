@@ -1169,6 +1169,9 @@
           "400": {
             "description": "Invalid intentType, or none of intent, intentType and intentKeyword provided"
           },
+          "403": {
+            "description": "The contact belongs to a campaign using another member’s sender."
+          },
           "404": {
             "description": "Contact not found"
           }
@@ -3986,7 +3989,7 @@
             "description": "ids is missing or empty, or listId is not a positive integer"
           },
           "403": {
-            "description": "No subscription (SUBSCRIPTION_REQUIRED), or the daily leads limit is used up (DIRECTORY_LEADS_DAILY_LIMIT)"
+            "description": "No subscription (SUBSCRIPTION_REQUIRED), the daily leads limit is used up (DIRECTORY_LEADS_DAILY_LIMIT), or the destination list belongs to a campaign using another member’s sender"
           },
           "404": {
             "description": "listId does not match one of your lists"
@@ -7553,6 +7556,9 @@
           },
           "400": {
             "description": "Invalid payload, e.g. a `voicenote` template of type `email`, an `email` template left without a subject, or a channel change while campaign steps use the template"
+          },
+          "403": {
+            "description": "A campaign using another member’s sender uses this template. A workspace owner or paid admin must edit it in the app."
           },
           "404": {
             "description": "AI template not found"
