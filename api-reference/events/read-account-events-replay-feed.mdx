@@ -1,0 +1,9 @@
+---
+title: "Read account events replay feed"
+description: "Returns an account-scoped, cursor-paginated replay feed of recent account events (lead.interested, lead.invitation_accepted, website_company.identified) retained for 14 days."
+openapi: "GET /v1/events"
+---
+
+{/* Written by npm run openapi:mintlify from the operation description: change it in the API, not here. */}
+
+Omit `cursor` to obtain the current latest cursor with an empty page, then pass that cursor on subsequent calls to receive strictly newer matching events in ascending order. If `cursor` falls behind the 14-day retention horizon or `maxAgeMs` skips matching events, `truncated` is `true` and scanning resumes from the earliest retained sequence. Rate limited to 120 requests per minute.

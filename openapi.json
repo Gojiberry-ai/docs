@@ -2033,7 +2033,7 @@
             }
           },
           "400": {
-            "description": "The campaign is email-only: use `GET /v1/campaign/{id}/email-queue`"
+            "description": "The campaign has no LinkedIn seat. When it is email-only, `errorCode` is `CAMPAIGN_IS_EMAIL_ONLY`: use `GET /v1/campaign/{id}/email-queue`"
           },
           "404": {
             "description": "Campaign not found"
@@ -2351,7 +2351,7 @@
             }
           },
           "400": {
-            "description": "The campaign is not email-only: use `GET /v1/campaign/{id}/queue`"
+            "description": "The campaign is not email-only. When it has a LinkedIn seat, `errorCode` is `CAMPAIGN_HAS_LINKEDIN_SEAT`: use `GET /v1/campaign/{id}/queue`"
           },
           "404": {
             "description": "Campaign not found"
@@ -10065,6 +10065,8 @@
                               "on_lead_reply",
                               "on_lead_email_reply",
                               "on_lead_interested",
+                              "on_lead_invitation_accepted",
+                              "on_website_company_identified",
                               "on_lead_updated",
                               "on_daily_recap"
                             ],
@@ -10158,6 +10160,8 @@
                         "on_lead_reply",
                         "on_lead_email_reply",
                         "on_lead_interested",
+                        "on_lead_invitation_accepted",
+                        "on_website_company_identified",
                         "on_lead_updated",
                         "on_daily_recap"
                       ],
@@ -10261,6 +10265,8 @@
                         "on_lead_reply",
                         "on_lead_email_reply",
                         "on_lead_interested",
+                        "on_lead_invitation_accepted",
+                        "on_website_company_identified",
                         "on_lead_updated",
                         "on_daily_recap"
                       ],
@@ -10371,6 +10377,222 @@
         "summary": "Delete a webhook",
         "tags": [
           "Webhooks"
+        ]
+      }
+    },
+    "/v1/events": {
+      "get": {
+        "description": "Returns an account-scoped, cursor-paginated replay feed of recent account events (`lead.interested`, `lead.invitation_accepted`, `website_company.identified`) retained for 14 days. Omit `cursor` to obtain the current latest cursor with an empty page, then pass that cursor on subsequent calls to receive strictly newer matching events in ascending order. If `cursor` falls behind the 14-day retention horizon or `maxAgeMs` skips matching events, `truncated` is `true` and scanning resumes from the earliest retained sequence. Rate limited to 120 requests per minute.",
+        "operationId": "EventsExternalController_getEvents",
+        "parameters": [
+          {
+            "name": "name",
+            "required": false,
+            "in": "query",
+            "description": "Optional event type filter. Required when passing any event-specific filter parameter.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "lead.interested",
+                "lead.invitation_accepted",
+                "website_company.identified"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque sequence cursor returned by a previous GET /v1/events response. Omit to obtain the current latest cursor with an empty page.",
+            "schema": {
+              "example": "seq_42",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Maximum number of matching events to return per page (1–100, default 50).",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxAgeMs",
+            "required": false,
+            "in": "query",
+            "description": "Optional maximum event age in milliseconds. Matching events older than now - maxAgeMs are skipped and trigger truncated: true.",
+            "schema": {
+              "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "channel",
+            "required": false,
+            "in": "query",
+            "description": "Filter for lead.interested events: restrict to linkedin or email interest transitions.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "linkedin",
+                "email"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "description": "Filter for lead.interested events: restrict to ai or manual interest transitions.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ai",
+                "manual"
+              ]
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "description": "Filter for lead.interested or lead.invitation_accepted events: restrict to a single campaign ID.",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "linkedinSeatId",
+            "required": false,
+            "in": "query",
+            "description": "Filter for lead.invitation_accepted events: restrict to a single LinkedIn sender seat ID.",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "agentId",
+            "required": false,
+            "in": "query",
+            "description": "Filter for website_company.identified events: restrict to a single website-visitor source agent ID.",
+            "schema": {
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "importedOnly",
+            "required": false,
+            "in": "query",
+            "description": "Filter for website_company.identified events: when true, return only visits with importedCount > 0.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cursor-paginated page of matching account events",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "events",
+                    "cursor",
+                    "truncated",
+                    "hasMore"
+                  ],
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "eventId",
+                          "name",
+                          "timestamp",
+                          "data",
+                          "cursor"
+                        ],
+                        "properties": {
+                          "eventId": {
+                            "type": "string",
+                            "example": "evt_8d21a4f9c01e2b7a93f14a5c6d7e8f01"
+                          },
+                          "name": {
+                            "type": "string",
+                            "enum": [
+                              "lead.interested",
+                              "lead.invitation_accepted",
+                              "website_company.identified"
+                            ],
+                            "example": "lead.interested"
+                          },
+                          "timestamp": {
+                            "type": "string",
+                            "format": "date-time",
+                            "example": "2026-12-21T09:15:00.000Z"
+                          },
+                          "data": {
+                            "type": "object",
+                            "description": "Allowlisted compact event metadata payload for the event type (no raw message bodies or personal contact details)."
+                          },
+                          "cursor": {
+                            "type": "string",
+                            "example": "seq_42"
+                          }
+                        }
+                      }
+                    },
+                    "cursor": {
+                      "type": "string",
+                      "example": "seq_42",
+                      "description": "Opaque sequence cursor to pass as `cursor` on the next request."
+                    },
+                    "truncated": {
+                      "type": "boolean",
+                      "example": false,
+                      "description": "True when events between the requested cursor and the returned page were pruned past retention, skipped by maxAgeMs, or the cursor was ahead of the account sequence."
+                    },
+                    "hasMore": {
+                      "type": "boolean",
+                      "example": false,
+                      "description": "True when more events exist after the returned cursor and the caller should issue another request immediately."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor, limit, maxAgeMs, or event filter parameters"
+          },
+          "403": {
+            "description": "Account is inactive or request uses impersonation"
+          },
+          "404": {
+            "description": "Unknown event name"
+          },
+          "429": {
+            "description": "Rate limit exceeded (120 requests per minute)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read account events replay feed",
+        "tags": [
+          "Events"
         ]
       }
     },
@@ -11205,7 +11427,7 @@
   },
   "info": {
     "title": "Gojiberry AI - External API",
-    "description": "\n# Gojiberry AI External API\n\nThis API allows you to programmatically access your Gojiberry AI data and integrate it with your applications.\n\n## How it works\n\nGojiberry runs your outreach as a pipeline of three building blocks:\n\n1. **Source agent — the lead finder.** A source agent continuously sources leads matching your targeting criteria (job titles, industries, locations, signals, ...) and scores them with AI.\n2. **List — where the leads land.** Every source agent is linked to a list: the leads it finds are imported as contacts into that list. Lists can also be filled by importing contacts yourself.\n3. **Campaign — the outreach.** A campaign uses one or more lists as its lead source and runs its steps (LinkedIn invitations, messages, emails, ...) on the contacts of those lists, sending through your LinkedIn and/or email seats. Once activated, the campaign runs the outreach automatically on a daily basis.\n\n**Terminology.** In the Gojiberry platform, an **Agent** is a *campaign agent* — the campaign that performs the outreach. A **source agent** is the lead finder that sources the leads. The two are linked through a **list**: the source agent imports the leads it finds into the list, and the campaign agent reaches out to the contacts of that list.\n\n**Create agents with `POST /v1/full-cycle-agent`.** Together, the list + source agent + campaign agent form a **Full Cycle agent**: leads are sourced and outreached automatically, end to end. In Gojiberry a source agent always comes with its campaign, so `POST /v1/full-cycle-agent` creates all three in one call — **even when the agent has no signal yet**. If any part fails, what was already created is deleted (best effort: the error of the failed part is returned either way). The campaign ID is the ID of the Full Cycle agent: update it with `PATCH /v1/full-cycle-agent/{id}` (only the fields you send are changed) and delete it with `DELETE /v1/full-cycle-agent/{id}`. `POST /v1/agent` and `POST /v1/campaign` are deprecated: a source agent created alone shows up as a **legacy agent** in the platform, which only sources leads and does **no outreach**.\n\nA typical setup through the API:\n\n```text\nPOST  /v1/full-cycle-agent       # 1. create the list, the source agent and the campaign in one call\nGET   /v1/campaign/{id}/logs     # 2. follow the outreach activity (id: the campaign ID returned)\nPATCH /v1/full-cycle-agent/{id}  # 3. adjust the targeting, signals or messages later\n```\n\n**Lead sourcing is optional: bring your own leads.** Create the Full Cycle agent with `\"agent\": false`: the source agent is created with no targeting, no signal and the smart lead finder off, so it never finds leads by itself. Then **import the leads into its list** (`list.id` in the response), and the campaign reaches out to them:\n\n```text\nPOST /v1/full-cycle-agent                       # 1. \"agent\": false, keep list.id from the response\nPOST /v1/contact                                # 2a. create contacts with \"listId\"\nPOST /v1/linkedin-import/search                 # 2b. or import them from LinkedIn (202: runs in the background)\nGET  /v1/contact?listId={listId}                # 3. see the imported leads\n```\n\n**LinkedIn imports (`/v1/linkedin-import/...`)** scrape leads from LinkedIn into one of your lists: the people who liked or commented a post, the followers of a company page, your 1st-degree connections, the results of a Sales Navigator or LinkedIn search, your profile visitors, or a single profile. Most of them use one of your LinkedIn seats, and the API runs only one import per seat at a time. They answer `202 Accepted` once checked and run in the background: you receive an email when an import completes, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import that runs through a LinkedIn seat is not resumed after a server restart: start it again. A company followers import resumes on its own.\n\n**Find an email or a phone without importing (`POST /v1/enrichment/email`, `POST /v1/enrichment/phone`).** Send a LinkedIn profile URL: the same providers as the contact enrichment are queried, and nothing is created in Gojiberry unless you pass `importToListId`. A found email costs 1 credit and a found phone 10 credits; a search that finds nothing is free.\n\n## Authentication\n\nAll API requests require authentication using a Bearer token. To get your API key:\n\n1. **Log in to your Gojiberry AI account** at [https://app.gojiberry.ai](https://app.gojiberry.ai)\n2. **Navigate to Settings** → **API** section\n3. **Click \"Create API Key\"** to generate a new token\n4. **Copy the API key** when it's displayed (you won't be able to see it again)\n5. **Use the token** in your requests by adding the header: `Authorization: Bearer YOUR_API_KEY`\n\n## Impersonation (organization owners)\n\nIf your API key belongs to the **owner of an organization**, you can perform any API call on behalf of another member of your organization by adding the `x-impersonate-user-id` header with the member's user ID:\n\n```bash\n# Get the contacts of the organization member with user ID 123\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     -H \"x-impersonate-user-id: 123\" \\\n     https://ext.gojiberry.ai/v1/contact\n```\n\nWhen impersonating, the request behaves exactly as if it was made by that member: you read and write their data (contacts, campaigns, lists, unibox, etc.).\n\nRules:\n- Your API key must belong to the **organization owner**; other members cannot impersonate.\n- The impersonated user must belong to the **same organization** as the API key user.\n- Requests that don't meet these rules are rejected with a `401 Unauthorized`.\n\nTip: use `GET /v1/organization/members` to list the members of your organization and their user IDs, and `GET /v1/user/me` to verify which user the current request acts as.\n\n## Rate Limits\n\n- **100 requests per minute** per account. Short bursts above this are tolerated.\n- **100,000 requests per day** per account.\n- Limits are shared by all API keys and AI app (MCP) connections of the same user, including calls made on behalf of organization members with `x-impersonate-user-id`.\n- Requests over a limit return `429 Too Many Requests` with a `Retry-After` header (in seconds). Wait that long before retrying.\n- Some endpoints have their own lower limit, stated in their description.\n\n## Base URL\n- **Production**: `https://ext.gojiberry.ai`\n\n## Endpoints\n\n### Contacts\n- `GET /v1/contact` - Get all contacts with filtering and pagination\n- `GET /v1/contact/{id}` - Get a specific contact\n- `GET /v1/contact/health` - Health check endpoint\n\n## Example Usage\n\n```bash\n# Get all contacts\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact\n\n# Get contacts with filtering\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     \"https://ext.gojiberry.ai/v1/contact?search=john&agent=1&dateFrom=2024-01-01\"\n\n# Get a specific contact\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact/123\n```\n\n## Webhooks\n\nGojiberry can send HTTP POST notifications to your endpoints when leads are created, updated, or reply on LinkedIn or email.\n\n### How to Configure Webhooks\n\nYou can manage webhooks either:\n\n- **Programmatically via the API:** `GET /v1/webhook`, `POST /v1/webhook`, `PATCH /v1/webhook/{id}`, and `DELETE /v1/webhook/{id}` (supports HTTPS URLs and optional custom request headers such as `Authorization: Bearer <token>`), or\n- **In the Gojiberry app:** navigate to [https://app.gojiberry.ai/integrations](https://app.gojiberry.ai/integrations) and open the Webhooks integration.\n\nSupported events:\n- `on_lead_interested`: a lead's LinkedIn or email reply is classified as interested (AI sentiment analysis or manually marked interested in the Inbox)\n- `on_daily_recap`: weekday 8:00 AM (account timezone) structured daily recap (new leads, waiting replies, top leads; also available on demand via `GET /v1/daily-recap`)\n- `on_lead_created`: a new lead is processed (or sent manually from Contacts)\n- `on_lead_updated`: a lead's data or status changes\n- `on_lead_reply`: a lead replies on LinkedIn (real-time, requires LinkedIn Inbox activated)\n- `on_lead_email_reply`: a lead writes an email in a campaign thread (checked roughly every 30 minutes)\n\nEach webhook request includes `x-gojiberry-user-id` containing your user ID, plus any custom headers configured on that webhook.\n\n### Verifying Webhook Signatures (optional)\n\nYou can optionally configure a signing secret on your Webhook integration. When a secret is set, every webhook request also includes:\n\n- `x-gojiberry-timestamp`: the Unix timestamp (in seconds) at which the request was sent\n- `x-gojiberry-signature`: `sha256=` followed by the hex-encoded HMAC-SHA256 of `{timestamp}.{rawBody}` computed with your signing secret\n\nTo verify a request:\n\n1. Read the raw request body as a string (do not re-serialize parsed JSON).\n2. Concatenate the value of `x-gojiberry-timestamp`, a `.` character, and the raw body.\n3. Compute the HMAC-SHA256 of that string using your signing secret, hex-encoded, and prefix it with `sha256=`.\n4. Compare it to `x-gojiberry-signature` using a constant-time comparison.\n5. Reject requests whose timestamp is too old (we recommend a 5 minute tolerance) to prevent replay attacks.\n\nExample in Node.js:\n\n```js\nconst crypto = require('crypto');\n\nfunction verifyGojiberrySignature(rawBody, headers, secret) {\n  const timestamp = headers['x-gojiberry-timestamp'];\n  const signature = headers['x-gojiberry-signature'];\n  if (!timestamp || !signature) return false;\n  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + rawBody).digest('hex');\n  return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));\n}\n```\n\nIf no signing secret is configured, these headers are not sent.\n\n## Support\n\nFor API support, please contact us at [hello@gojiberry.ai](mailto:hello@gojiberry.ai)\n      ",
+    "description": "\n# Gojiberry AI External API\n\nThis API allows you to programmatically access your Gojiberry AI data and integrate it with your applications.\n\n## How it works\n\nGojiberry runs your outreach as a pipeline of three building blocks:\n\n1. **Source agent — the lead finder.** A source agent continuously sources leads matching your targeting criteria (job titles, industries, locations, signals, ...) and scores them with AI.\n2. **List — where the leads land.** Every source agent is linked to a list: the leads it finds are imported as contacts into that list. Lists can also be filled by importing contacts yourself.\n3. **Campaign — the outreach.** A campaign uses one or more lists as its lead source and runs its steps (LinkedIn invitations, messages, emails, ...) on the contacts of those lists, sending through your LinkedIn and/or email seats. Once activated, the campaign runs the outreach automatically on a daily basis.\n\n**Terminology.** In the Gojiberry platform, an **Agent** is a *campaign agent* — the campaign that performs the outreach. A **source agent** is the lead finder that sources the leads. The two are linked through a **list**: the source agent imports the leads it finds into the list, and the campaign agent reaches out to the contacts of that list.\n\n**Create agents with `POST /v1/full-cycle-agent`.** Together, the list + source agent + campaign agent form a **Full Cycle agent**: leads are sourced and outreached automatically, end to end. In Gojiberry a source agent always comes with its campaign, so `POST /v1/full-cycle-agent` creates all three in one call — **even when the agent has no signal yet**. If any part fails, what was already created is deleted (best effort: the error of the failed part is returned either way). The campaign ID is the ID of the Full Cycle agent: update it with `PATCH /v1/full-cycle-agent/{id}` (only the fields you send are changed) and delete it with `DELETE /v1/full-cycle-agent/{id}`. `POST /v1/agent` and `POST /v1/campaign` are deprecated: a source agent created alone shows up as a **legacy agent** in the platform, which only sources leads and does **no outreach**.\n\nA typical setup through the API:\n\n```text\nPOST  /v1/full-cycle-agent       # 1. create the list, the source agent and the campaign in one call\nGET   /v1/campaign/{id}/logs     # 2. follow the outreach activity (id: the campaign ID returned)\nPATCH /v1/full-cycle-agent/{id}  # 3. adjust the targeting, signals or messages later\n```\n\n**Lead sourcing is optional: bring your own leads.** Create the Full Cycle agent with `\"agent\": false`: the source agent is created with no targeting, no signal and the smart lead finder off, so it never finds leads by itself. Then **import the leads into its list** (`list.id` in the response), and the campaign reaches out to them:\n\n```text\nPOST /v1/full-cycle-agent                       # 1. \"agent\": false, keep list.id from the response\nPOST /v1/contact                                # 2a. create contacts with \"listId\"\nPOST /v1/linkedin-import/search                 # 2b. or import them from LinkedIn (202: runs in the background)\nGET  /v1/contact?listId={listId}                # 3. see the imported leads\n```\n\n**LinkedIn imports (`/v1/linkedin-import/...`)** scrape leads from LinkedIn into one of your lists: the people who liked or commented a post, the followers of a company page, your 1st-degree connections, the results of a Sales Navigator or LinkedIn search, your profile visitors, or a single profile. Most of them use one of your LinkedIn seats, and the API runs only one import per seat at a time. They answer `202 Accepted` once checked and run in the background: you receive an email when an import completes, and the leads show up in the list as they are imported (`GET /v1/contact?listId=...`). An import that runs through a LinkedIn seat is not resumed after a server restart: start it again. A company followers import resumes on its own.\n\n**Find an email or a phone without importing (`POST /v1/enrichment/email`, `POST /v1/enrichment/phone`).** Send a LinkedIn profile URL: the same providers as the contact enrichment are queried, and nothing is created in Gojiberry unless you pass `importToListId`. A found email costs 1 credit and a found phone 10 credits; a search that finds nothing is free.\n\n## Authentication\n\nAll API requests require authentication using a Bearer token. To get your API key:\n\n1. **Log in to your Gojiberry AI account** at [https://app.gojiberry.ai](https://app.gojiberry.ai)\n2. **Navigate to Settings** → **API** section\n3. **Click \"Create API Key\"** to generate a new token\n4. **Copy the API key** when it's displayed (you won't be able to see it again)\n5. **Use the token** in your requests by adding the header: `Authorization: Bearer YOUR_API_KEY`\n\n## Impersonation (organization owners)\n\nIf your API key belongs to the **owner of an organization**, you can perform any API call on behalf of another member of your organization by adding the `x-impersonate-user-id` header with the member's user ID:\n\n```bash\n# Get the contacts of the organization member with user ID 123\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     -H \"x-impersonate-user-id: 123\" \\\n     https://ext.gojiberry.ai/v1/contact\n```\n\nWhen impersonating, the request behaves exactly as if it was made by that member: you read and write their data (contacts, campaigns, lists, unibox, etc.).\n\nRules:\n- Your API key must belong to the **organization owner**; other members cannot impersonate.\n- The impersonated user must belong to the **same organization** as the API key user.\n- Requests that don't meet these rules are rejected with a `401 Unauthorized`.\n\nTip: use `GET /v1/organization/members` to list the members of your organization and their user IDs, and `GET /v1/user/me` to verify which user the current request acts as.\n\n## Rate Limits\n\n- **100 requests per minute** per account. Short bursts above this are tolerated.\n- **100,000 requests per day** per account.\n- Limits are shared by all API keys and AI app (MCP) connections of the same user, including calls made on behalf of organization members with `x-impersonate-user-id`.\n- Requests over a limit return `429 Too Many Requests` with a `Retry-After` header (in seconds). Wait that long before retrying.\n- Some endpoints have their own lower limit, stated in their description.\n\n## Base URL\n- **Production**: `https://ext.gojiberry.ai`\n\n## Endpoints\n\n### Contacts\n- `GET /v1/contact` - Get all contacts with filtering and pagination\n- `GET /v1/contact/{id}` - Get a specific contact\n- `GET /v1/contact/health` - Health check endpoint\n\n## Example Usage\n\n```bash\n# Get all contacts\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact\n\n# Get contacts with filtering\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     \"https://ext.gojiberry.ai/v1/contact?search=john&agent=1&dateFrom=2024-01-01\"\n\n# Get a specific contact\ncurl -H \"Authorization: Bearer YOUR_API_KEY\" \\\n     https://ext.gojiberry.ai/v1/contact/123\n```\n\n## Webhooks\n\nGojiberry can send HTTP POST notifications to your endpoints when leads are created, updated, or reply on LinkedIn or email.\n\n### How to Configure Webhooks\n\nYou can manage webhooks either:\n\n- **Programmatically via the API:** `GET /v1/webhook`, `POST /v1/webhook`, `PATCH /v1/webhook/{id}`, and `DELETE /v1/webhook/{id}` (supports HTTPS URLs and optional custom request headers such as `Authorization: Bearer <token>`), or\n- **In the Gojiberry app:** navigate to [https://app.gojiberry.ai/integrations](https://app.gojiberry.ai/integrations) and open the Webhooks integration.\n\nSupported events:\n- `on_lead_interested`: a lead's LinkedIn or email reply is classified as interested (AI sentiment analysis or manually marked interested in the Inbox)\n- `on_lead_invitation_accepted`: a sent LinkedIn campaign invitation is newly recorded as accepted\n- `on_website_company_identified`: a website visitor company is identified within your ICP (includes company name/domain, imported count, and any import skip reason)\n- `on_daily_recap`: weekday 8:00 AM (account timezone) structured daily recap (new leads, waiting replies, top leads; also available on demand via `GET /v1/daily-recap`)\n- `on_lead_created`: a new lead is processed (or sent manually from Contacts)\n- `on_lead_updated`: a lead's data or status changes\n- `on_lead_reply`: a lead replies on LinkedIn (real-time, requires LinkedIn Inbox activated)\n- `on_lead_email_reply`: a lead writes an email in a campaign thread (checked roughly every 30 minutes)\n\nEach webhook request includes `x-gojiberry-user-id` containing your user ID, plus any custom headers configured on that webhook.\n\n### Verifying Webhook Signatures (optional)\n\nYou can optionally configure a signing secret on your Webhook integration. When a secret is set, every webhook request also includes:\n\n- `x-gojiberry-timestamp`: the Unix timestamp (in seconds) at which the request was sent\n- `x-gojiberry-signature`: `sha256=` followed by the hex-encoded HMAC-SHA256 of `{timestamp}.{rawBody}` computed with your signing secret\n\nTo verify a request:\n\n1. Read the raw request body as a string (do not re-serialize parsed JSON).\n2. Concatenate the value of `x-gojiberry-timestamp`, a `.` character, and the raw body.\n3. Compute the HMAC-SHA256 of that string using your signing secret, hex-encoded, and prefix it with `sha256=`.\n4. Compare it to `x-gojiberry-signature` using a constant-time comparison.\n5. Reject requests whose timestamp is too old (we recommend a 5 minute tolerance) to prevent replay attacks.\n\nExample in Node.js:\n\n```js\nconst crypto = require('crypto');\n\nfunction verifyGojiberrySignature(rawBody, headers, secret) {\n  const timestamp = headers['x-gojiberry-timestamp'];\n  const signature = headers['x-gojiberry-signature'];\n  if (!timestamp || !signature) return false;\n  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;\n  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(timestamp + '.' + rawBody).digest('hex');\n  return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));\n}\n```\n\nIf no signing secret is configured, these headers are not sent.\n\n## Events Replay Feed\n\n`GET /v1/events` provides an account-scoped, cursor-paginated replay feed of recent account events retained for 14 days:\n- `lead.interested`: a lead's LinkedIn or email reply is marked interested (AI sentiment analysis or manually in the Inbox); filterable by `channel`, `source`, and `campaignId`\n- `lead.invitation_accepted`: a sent LinkedIn campaign invitation is newly recorded as accepted; filterable by `campaignId` and `linkedinSeatId`\n- `website_company.identified`: a website visitor company is identified within your ICP; filterable by `agentId` and `importedOnly`\n\nOmit `cursor` on the first request to receive an empty page plus the current latest `cursor`, then pass that cursor on subsequent calls to receive strictly newer matching events in ascending order.\n\n## Support\n\nFor API support, please contact us at [hello@gojiberry.ai](mailto:hello@gojiberry.ai)\n      ",
     "version": "1.0",
     "contact": {}
   },
@@ -13150,7 +13372,7 @@
           },
           "options": {
             "type": "object",
-            "description": "Type-specific settings. Through the API, only `NEW_DECISION_MAKER` reads one: `{ \"seniority\": \"vpPlus\" }` keeps VP-level and higher roles only (default: Director-level and higher). Omit it for every other type."
+            "description": "Type-specific settings. `NEW_DECISION_MAKER` accepts a seniority filter: `{ \"seniority\": \"vpPlus\" }` keeps VP-level and higher roles only (default: Director-level and higher). When updating a saved signal, preserve the options returned by the API, including any job destination."
           },
           "enabled": {
             "type": "boolean",
@@ -15407,11 +15629,13 @@
               "on_lead_reply",
               "on_lead_email_reply",
               "on_lead_interested",
+              "on_lead_invitation_accepted",
+              "on_website_company_identified",
               "on_lead_updated",
               "on_daily_recap"
             ],
             "example": "on_lead_reply",
-            "description": "Event that triggers this webhook. `on_lead_interested` fires once per conversation when a LinkedIn or email reply is classified as interested (by AI sentiment analysis or manually marked interested in the Inbox). `on_daily_recap` fires weekdays at 8:00 AM in the account timezone with the structured daily recap JSON (new leads, waiting replies, interested replies, and top leads; works even if the daily recap email is turned off). `on_lead_reply` fires in real time on every LinkedIn reply (requires the LinkedIn Inbox activated). `on_lead_email_reply` fires for each email a lead writes in a campaign thread (checked roughly every 30 minutes). `on_lead_created` fires for new leads (after a 15-minute wait when automatic email enrichment is on) or manual sends. `on_lead_updated` fires on every contact change (high volume)."
+            "description": "Event that triggers this webhook. `on_lead_interested` fires once per conversation when a LinkedIn or email reply is classified as interested (by AI sentiment analysis or manually marked interested in the Inbox). `on_lead_invitation_accepted` fires once when a sent LinkedIn campaign invitation is newly recorded as accepted. `on_website_company_identified` fires when a website visitor company is identified within your ICP, with company details, imported lead count, and any import skip reason. `on_daily_recap` fires weekdays at 8:00 AM in the account timezone with the structured daily recap JSON (new leads, waiting replies, interested replies, and top leads; works even if the daily recap email is turned off). `on_lead_reply` fires in real time on every LinkedIn reply (requires the LinkedIn Inbox activated). `on_lead_email_reply` fires for each email a lead writes in a campaign thread (checked roughly every 30 minutes). `on_lead_created` fires for new leads (after a 15-minute wait when automatic email enrichment is on) or manual sends. `on_lead_updated` fires on every contact change (high volume)."
           },
           "url": {
             "type": "string",
@@ -15449,6 +15673,8 @@
               "on_lead_reply",
               "on_lead_email_reply",
               "on_lead_interested",
+              "on_lead_invitation_accepted",
+              "on_website_company_identified",
               "on_lead_updated",
               "on_daily_recap"
             ],

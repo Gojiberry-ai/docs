@@ -319,6 +319,12 @@
               "api-reference/crm/list-connected-crm-destinations",
               "api-reference/crm/push-contacts-to-a-connected-crm-destination"
             ]
+          },
+          {
+            "group": "Events",
+            "pages": [
+              "api-reference/events/read-account-events-replay-feed"
+            ]
           }
         ]
       }
