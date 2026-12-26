@@ -594,6 +594,12 @@
         "responses": {
           "200": {
             "description": "Contacts successfully added to the list"
+          },
+          "403": {
+            "description": "Permission denied for the source or destination list"
+          },
+          "409": {
+            "description": "A contact changed lists or a list changed campaigns during the move. Check current memberships before retrying."
           }
         },
         "security": [
@@ -2431,7 +2437,7 @@
     },
     "/v1/campaign/{id}/outreach-now/preview": {
       "post": {
-        "description": "Checks which of the selected leads of the campaign Outreach now can send their next LinkedIn step to right now, why the others would be skipped, and how long it would take. **It sends nothing, writes no message, approves no lead and spends no credit.** Call it before `POST /v1/campaign/{id}/outreach-now` to show or log what a launch would do; the launch checks the leads again, so the numbers can differ if leads change in between. Like the daily planning of the campaign, it still settles the leads that can never get a LinkedIn step: a lead with no LinkedIn profile has its LinkedIn step marked skipped when an email step follows, and is excluded from the campaign otherwise.\n\n`contactIds` are ids of the campaign leads (1 to 5,000), for example from `GET /v1/contact?campaignId={id}`. Ids of contacts outside this campaign, or of other accounts, are skipped as `not_in_campaign` or ignored.\n\n**What Outreach now does.** Each selected lead gets its next LinkedIn step of the campaign right away (its first step if it was never contacted), instead of waiting for the daily launches. It goes past the LinkedIn account's daily and weekly limits, the hard daily caps (30 invitations, 50 messages, 5 InMails) and the delays between steps. Every other campaign rule still applies. Only LinkedIn steps are sent: a lead whose next step is an email or a manual step is skipped, and a lead whose connection request is still pending is skipped too (Outreach now never treats a pending invitation as accepted).\n\n**Review Mode campaigns.** Picking a lead waiting for approval approves it: it is sent like the others and stays approved even if its step could not be sent, so the regular campaign picks it up later. Approved leads are pushed to the connected CRM once the run is over.\n\n**How the leads go out.** Leads are sent from their own LinkedIn sender (on a campaign with several senders, a lead not tied to one yet is given to the first sender that can take it), in batches of up to 10 per LinkedIn account. When nothing else is waiting on the LinkedIn account, the first batch starts within a few minutes. Otherwise the batches go after the ones already waiting there (the regular campaign batches of the day included), at least 20 minutes from each, which can mean hours during a busy day: `estimatedMinutes` in the preview counts that wait. Each next batch starts 20 to 30 minutes after the previous one, never while another run is going on the same LinkedIn account; several LinkedIn accounts run in parallel. A lead waiting in one of the day's regular batches is taken out of it, so it is not sent twice. Right before each batch, every lead is checked again: a lead whose step was already sent, that was edited, blocked or red-listed, or whose campaign was paused since the launch is left out. LinkedIn's own limits still apply: an invitation cap or a \"too many requests\" answer stops the run and the remaining leads are not sent.\n\n**Side effects.** These actions count toward the LinkedIn account's weekly counters, which can go past the weekly limit: the account's regular sending then slows down or stops until the weekly reset (Sunday 05:05 UTC). Use it for a handful of urgent leads, not to send more every day. No Gojiberry credit is spent for the LinkedIn actions themselves; a step that normally spends credits (an AI voice message) still does.\n\nThis endpoint is only available to accounts with the Outreach now feature, and is rate limited to 20 requests per minute.",
+        "description": "Checks which of the selected leads of the campaign Outreach now can send their next LinkedIn step to right now, why the others would be skipped, and how long it would take. **It sends nothing, writes no message, approves no lead and spends no credit.** Call it before `POST /v1/campaign/{id}/outreach-now` to show or log what a launch would do; the launch checks the leads again, so the numbers can differ if leads change in between. Like the daily planning of the campaign, it still settles the leads that can never get a LinkedIn step: a lead with no LinkedIn profile has its LinkedIn step marked skipped when an email step follows, and is excluded from the campaign otherwise.\n\n`contactIds` are ids of the campaign leads (1 to 5,000), for example from `GET /v1/contact?campaignId={id}`. Ids of contacts outside this campaign, or of other accounts, are skipped as `not_in_campaign` or ignored.\n\nFor campaigns using a teammate’s sender, the workspace owner or a paid admin must use their own API key for their own campaign with Workspace Campaign Sharing enabled. Do not impersonate another member.\n\n**What Outreach now does.** Each selected lead gets its next LinkedIn step of the campaign right away (its first step if it was never contacted), instead of waiting for the daily launches. It skips step delays. Each LinkedIn account can use its remaining daily allowance per action type. Excess leads are prioritized for the next scheduled launch from tomorrow. Every other campaign rule still applies. Only LinkedIn steps are sent: a lead whose next step is an email or a manual step is skipped, and a lead whose connection request is still pending is skipped too (Outreach now never treats a pending invitation as accepted).\n\n**Review Mode campaigns.** Picking a lead waiting for approval approves it: it is sent like the others and stays approved even if its step could not be sent, so the regular campaign picks it up later. Approved leads are pushed to the connected CRM once the run is over.\n\n**How the leads go out.** Leads are sent from their own LinkedIn sender (on a campaign with several senders, a lead not tied to one yet is given to the first sender that can take it), in batches of up to 10 per LinkedIn account. When nothing else is waiting on the LinkedIn account, the first batch starts within a few minutes. Otherwise the batches go after the ones already waiting there (the regular campaign batches of the day included), at least 20 minutes from each, which can mean hours during a busy day: `estimatedMinutes` in the preview counts that wait. Each next batch starts 20 to 30 minutes after the previous one, never while another run is going on the same LinkedIn account; several LinkedIn accounts run in parallel. A lead waiting in one of the day's regular batches is taken out of it, so it is not sent twice. Right before each batch, every lead is checked again: a lead whose step was already sent, that was edited, blocked or red-listed, or whose campaign was paused since the launch is left out. LinkedIn's own limits still apply: an invitation cap or a \"too many requests\" answer stops the run and the remaining leads are not sent.\n\n**Side effects.** These actions count toward the LinkedIn account's weekly counters. At the limit, regular sending waits for the weekly reset (Sunday 05:05 UTC). Use it for a handful of urgent leads, not to send more every day. No Gojiberry credit is spent for the LinkedIn actions themselves; a step that normally spends credits (an AI voice message) still does.\n\nThis endpoint is only available to accounts with the Outreach now feature, and is rate limited to 20 requests per minute.",
         "operationId": "OutreachNowExternalController_preview",
         "parameters": [
           {
@@ -2478,7 +2484,7 @@
             "description": "`contactIds` missing, empty, longer than 5,000, or not integers"
           },
           "403": {
-            "description": "Outreach now is not enabled for this account"
+            "description": "Outreach now is disabled or this API key lacks permission to use the campaign’s team senders"
           },
           "404": {
             "description": "Campaign not found"
@@ -2500,7 +2506,7 @@
     },
     "/v1/campaign/{id}/outreach-now": {
       "post": {
-        "description": "Sends the selected leads of the campaign their next LinkedIn step now, then reports the result of each lead. **The call returns a `runId` right away and the work happens in the background**: the leads are checked and their messages written, then queued in batches. With AI messages, that takes a few minutes for a handful of leads and can take hours for thousands. Follow the run with `GET /v1/campaign/{id}/outreach-now/{runId}`. Once it is over, the account also gets the result email \"Outreach now: results for {campaign name}\", as when launched from the app.\n\n`contactIds` are ids of the campaign leads (1 to 5,000), for example from `GET /v1/contact?campaignId={id}`. The campaign must be active. Leads that cannot go now are not an error: they are recorded in the run as `skipped` with their reason (see the preview for the list).\n\n**Do not launch the same leads again while a run is going.** A lead held by an earlier run is skipped as `already_queued` while that run is `queued`, or `planning` for less than 30 minutes. Past that, a second launch plans the lead again and writes its message a second time; the check right before each batch still keeps the lead from being sent twice.\n\n**What Outreach now does.** Each selected lead gets its next LinkedIn step of the campaign right away (its first step if it was never contacted), instead of waiting for the daily launches. It goes past the LinkedIn account's daily and weekly limits, the hard daily caps (30 invitations, 50 messages, 5 InMails) and the delays between steps. Every other campaign rule still applies. Only LinkedIn steps are sent: a lead whose next step is an email or a manual step is skipped, and a lead whose connection request is still pending is skipped too (Outreach now never treats a pending invitation as accepted).\n\n**Review Mode campaigns.** Picking a lead waiting for approval approves it: it is sent like the others and stays approved even if its step could not be sent, so the regular campaign picks it up later. Approved leads are pushed to the connected CRM once the run is over.\n\n**How the leads go out.** Leads are sent from their own LinkedIn sender (on a campaign with several senders, a lead not tied to one yet is given to the first sender that can take it), in batches of up to 10 per LinkedIn account. When nothing else is waiting on the LinkedIn account, the first batch starts within a few minutes. Otherwise the batches go after the ones already waiting there (the regular campaign batches of the day included), at least 20 minutes from each, which can mean hours during a busy day: `estimatedMinutes` in the preview counts that wait. Each next batch starts 20 to 30 minutes after the previous one, never while another run is going on the same LinkedIn account; several LinkedIn accounts run in parallel. A lead waiting in one of the day's regular batches is taken out of it, so it is not sent twice. Right before each batch, every lead is checked again: a lead whose step was already sent, that was edited, blocked or red-listed, or whose campaign was paused since the launch is left out. LinkedIn's own limits still apply: an invitation cap or a \"too many requests\" answer stops the run and the remaining leads are not sent.\n\n**Side effects.** These actions count toward the LinkedIn account's weekly counters, which can go past the weekly limit: the account's regular sending then slows down or stops until the weekly reset (Sunday 05:05 UTC). Use it for a handful of urgent leads, not to send more every day. No Gojiberry credit is spent for the LinkedIn actions themselves; a step that normally spends credits (an AI voice message) still does.\n\nThis endpoint is only available to accounts with the Outreach now feature, and is rate limited to 20 requests per minute.",
+        "description": "Sends the selected leads of the campaign their next LinkedIn step now, then reports the result of each lead. **The call returns a `runId` right away and the work happens in the background**: the leads are checked and their messages written, then queued in batches. With AI messages, that takes a few minutes for a handful of leads and can take hours for thousands. Follow the run with `GET /v1/campaign/{id}/outreach-now/{runId}`. Once it is over, the account also gets the result email \"Outreach now: results for {campaign name}\", as when launched from the app.\n\n`contactIds` are ids of the campaign leads (1 to 5,000), for example from `GET /v1/contact?campaignId={id}`. The campaign must be active. Leads that cannot go now are not an error: they are recorded in the run as `skipped` with their reason (see the preview for the list).\n\n**Do not launch the same leads again while a run is going.** A lead held by an earlier run is skipped as `already_queued` while that run is `queued`, or `planning` for less than 30 minutes. Past that, a second launch plans the lead again and writes its message a second time; the check right before each batch still keeps the lead from being sent twice.\n\nFor campaigns using a teammate’s sender, the workspace owner or a paid admin must use their own API key for their own campaign with Workspace Campaign Sharing enabled. Do not impersonate another member.\n\n**What Outreach now does.** Each selected lead gets its next LinkedIn step of the campaign right away (its first step if it was never contacted), instead of waiting for the daily launches. It skips step delays. Each LinkedIn account can use its remaining daily allowance per action type. Excess leads are prioritized for the next scheduled launch from tomorrow. Every other campaign rule still applies. Only LinkedIn steps are sent: a lead whose next step is an email or a manual step is skipped, and a lead whose connection request is still pending is skipped too (Outreach now never treats a pending invitation as accepted).\n\n**Review Mode campaigns.** Picking a lead waiting for approval approves it: it is sent like the others and stays approved even if its step could not be sent, so the regular campaign picks it up later. Approved leads are pushed to the connected CRM once the run is over.\n\n**How the leads go out.** Leads are sent from their own LinkedIn sender (on a campaign with several senders, a lead not tied to one yet is given to the first sender that can take it), in batches of up to 10 per LinkedIn account. When nothing else is waiting on the LinkedIn account, the first batch starts within a few minutes. Otherwise the batches go after the ones already waiting there (the regular campaign batches of the day included), at least 20 minutes from each, which can mean hours during a busy day: `estimatedMinutes` in the preview counts that wait. Each next batch starts 20 to 30 minutes after the previous one, never while another run is going on the same LinkedIn account; several LinkedIn accounts run in parallel. A lead waiting in one of the day's regular batches is taken out of it, so it is not sent twice. Right before each batch, every lead is checked again: a lead whose step was already sent, that was edited, blocked or red-listed, or whose campaign was paused since the launch is left out. LinkedIn's own limits still apply: an invitation cap or a \"too many requests\" answer stops the run and the remaining leads are not sent.\n\n**Side effects.** These actions count toward the LinkedIn account's weekly counters. At the limit, regular sending waits for the weekly reset (Sunday 05:05 UTC). Use it for a handful of urgent leads, not to send more every day. No Gojiberry credit is spent for the LinkedIn actions themselves; a step that normally spends credits (an AI voice message) still does.\n\nThis endpoint is only available to accounts with the Outreach now feature, and is rate limited to 20 requests per minute.",
         "operationId": "OutreachNowExternalController_launch",
         "parameters": [
           {
@@ -2547,7 +2553,7 @@
             "description": "The campaign is paused, or `contactIds` is missing, empty, longer than 5,000, or not integers"
           },
           "403": {
-            "description": "Outreach now is not enabled for this account"
+            "description": "Outreach now is disabled or this API key lacks permission to use the campaign’s team senders"
           },
           "404": {
             "description": "Campaign not found, or none of the contacts were found"
@@ -3989,7 +3995,7 @@
             "description": "ids is missing or empty, or listId is not a positive integer"
           },
           "403": {
-            "description": "No subscription (SUBSCRIPTION_REQUIRED), the daily leads limit is used up (DIRECTORY_LEADS_DAILY_LIMIT), or the destination list belongs to a campaign using another member’s sender"
+            "description": "No subscription (SUBSCRIPTION_REQUIRED), the daily leads limit is used up (DIRECTORY_LEADS_DAILY_LIMIT), or the importing account lacks access to the destination campaign’s team senders"
           },
           "404": {
             "description": "listId does not match one of your lists"
@@ -8781,7 +8787,7 @@
     },
     "/v1/crm/destinations": {
       "get": {
-        "description": "Returns the authenticated user’s connected HubSpot, Pipedrive, and Attio CRM destinations. Credentials and OAuth tokens are never returned.",
+        "description": "Returns the authenticated user’s connected HubSpot, Pipedrive, and Attio CRM destinations (including workspace-shared CRMs, with automaticTrigger reflecting the member’s own setting). Credentials and OAuth tokens are never returned.",
         "operationId": "CrmExternalController_listDestinations",
         "parameters": [
           {
@@ -8941,6 +8947,9 @@
           },
           "400": {
             "description": "Invalid contactIds or destination is not HubSpot, Pipedrive, or Attio"
+          },
+          "403": {
+            "description": "CRM sending is turned off for the authenticated member or the workspace CRM connection is paused/needs attention"
           },
           "404": {
             "description": "CRM destination or one or more contacts not found"
@@ -11290,6 +11299,9 @@
           "402": {
             "description": "Not enough credits (an email lookup requires 1 credit)"
           },
+          "403": {
+            "description": "The importing account lacks access to the team senders for the campaign linked to `importToListId`"
+          },
           "404": {
             "description": "List not found, or no LinkedIn profile found at this URL (with `importToListId`)"
           },
@@ -11352,6 +11364,9 @@
           },
           "402": {
             "description": "Not enough credits (a phone lookup requires 10 credits)"
+          },
+          "403": {
+            "description": "The importing account lacks access to the team senders for the campaign linked to `importToListId`"
           },
           "404": {
             "description": "List not found, or no LinkedIn profile found at this URL (with `importToListId`)"
@@ -12980,6 +12995,7 @@
               "rejected",
               "awaiting_review",
               "already_queued",
+              "daily_limit",
               "invitation_pending",
               "manual_step",
               "email_step",
@@ -12989,7 +13005,7 @@
               "no_longer_due",
               "not_confirmed"
             ],
-            "description": "Why the lead was skipped or not sent. When the run is planned (also given by the preview): `not_in_campaign` (no longer in one of the campaign lists), `campaign_inactive` (campaign paused), `replied` (the lead replied, at any step), `finished` (no step left), `paused` (lead paused), `excluded` (excluded from the campaign, or a 1st-degree connection on a campaign that excludes them), `blocked` (blocked, red-listed, blocklisted company or bounced email), `rejected` (lead rejected), `already_queued` (still `queued` in an earlier Outreach now run that is not reported yet, or still planning for under 30 minutes), `invitation_pending` (its connection request is not accepted yet), `manual_step` (next step is a manual step), `email_step` (next step is an email: the regular schedule sends it), `seat_disconnected` (LinkedIn account disconnected), `seat_paused` (LinkedIn account in its pause after a LinkedIn limit), `not_plannable` (no LinkedIn profile, missing data, or the message could not be written). Right before its batch: `no_longer_due` (the lead changed since the launch: step already sent, lead edited or blocked, campaign paused...), `seat_paused` or `seat_disconnected`. After the run: `replied`, `excluded`, or `not_confirmed` (LinkedIn did not confirm the action, for example a run stopped by a LinkedIn limit). `awaiting_review` only appears on runs started before Outreach now approved the leads it sends.",
+            "description": "Why the lead was skipped or not sent. `daily_limit` means the lead is prioritized for the next scheduled launch from tomorrow. When the run is planned (also given by the preview): `not_in_campaign` (no longer in one of the campaign lists), `campaign_inactive` (campaign paused), `replied` (the lead replied, at any step), `finished` (no step left), `paused` (lead paused), `excluded` (excluded from the campaign, or a 1st-degree connection on a campaign that excludes them), `blocked` (blocked, red-listed, blocklisted company or bounced email), `rejected` (lead rejected), `already_queued` (still `queued` in an earlier Outreach now run that is not reported yet, or still planning for under 30 minutes), `invitation_pending` (its connection request is not accepted yet), `manual_step` (next step is a manual step), `email_step` (next step is an email: the regular schedule sends it), `seat_disconnected` (LinkedIn account disconnected), `seat_paused` (LinkedIn account in its pause after a LinkedIn limit), `not_plannable` (no LinkedIn profile, missing data, or the message could not be written). Right before its batch: `no_longer_due` (the lead changed since the launch: step already sent, lead edited or blocked, campaign paused...), `seat_paused` or `seat_disconnected`. After the run: `replied`, `excluded`, or `not_confirmed` (LinkedIn did not confirm the action, for example a run stopped by a LinkedIn limit). `awaiting_review` only appears on runs started before Outreach now approved the leads it sends.",
             "example": "invitation_pending"
           },
           "label": {
@@ -13017,9 +13033,14 @@
             "description": "Number of selected leads that would get their next LinkedIn step now.",
             "example": 12
           },
+          "deferred": {
+            "type": "number",
+            "description": "Additional leads prioritized for the next scheduled launch from tomorrow. No LinkedIn action is sent to these leads today.",
+            "example": 8
+          },
           "toApprove": {
             "type": "number",
-            "description": "Among `eligible`, the leads of a Review Mode campaign that are still waiting for approval. Launching approves them, and they stay approved even if their step could not be sent (the regular campaign then picks them up). Always 0 outside Review Mode.",
+            "description": "Among `eligible` and `deferred`, the leads of a Review Mode campaign that are still waiting for approval. Launching approves them, and they stay approved even if their step could not be sent (the regular campaign then picks them up). Always 0 outside Review Mode.",
             "example": 2
           },
           "skipped": {
@@ -13042,6 +13063,7 @@
         },
         "required": [
           "eligible",
+          "deferred",
           "toApprove",
           "skipped",
           "batches",
@@ -13154,6 +13176,7 @@
               "rejected",
               "awaiting_review",
               "already_queued",
+              "daily_limit",
               "invitation_pending",
               "manual_step",
               "email_step",
@@ -13164,7 +13187,7 @@
               "not_confirmed"
             ],
             "nullable": true,
-            "description": "Why the lead was skipped or not sent. When the run is planned (also given by the preview): `not_in_campaign` (no longer in one of the campaign lists), `campaign_inactive` (campaign paused), `replied` (the lead replied, at any step), `finished` (no step left), `paused` (lead paused), `excluded` (excluded from the campaign, or a 1st-degree connection on a campaign that excludes them), `blocked` (blocked, red-listed, blocklisted company or bounced email), `rejected` (lead rejected), `already_queued` (still `queued` in an earlier Outreach now run that is not reported yet, or still planning for under 30 minutes), `invitation_pending` (its connection request is not accepted yet), `manual_step` (next step is a manual step), `email_step` (next step is an email: the regular schedule sends it), `seat_disconnected` (LinkedIn account disconnected), `seat_paused` (LinkedIn account in its pause after a LinkedIn limit), `not_plannable` (no LinkedIn profile, missing data, or the message could not be written). Right before its batch: `no_longer_due` (the lead changed since the launch: step already sent, lead edited or blocked, campaign paused...), `seat_paused` or `seat_disconnected`. After the run: `replied`, `excluded`, or `not_confirmed` (LinkedIn did not confirm the action, for example a run stopped by a LinkedIn limit). `awaiting_review` only appears on runs started before Outreach now approved the leads it sends. Null for `queued` and `sent` leads.",
+            "description": "Why the lead was skipped or not sent. `daily_limit` means the lead is prioritized for the next scheduled launch from tomorrow. When the run is planned (also given by the preview): `not_in_campaign` (no longer in one of the campaign lists), `campaign_inactive` (campaign paused), `replied` (the lead replied, at any step), `finished` (no step left), `paused` (lead paused), `excluded` (excluded from the campaign, or a 1st-degree connection on a campaign that excludes them), `blocked` (blocked, red-listed, blocklisted company or bounced email), `rejected` (lead rejected), `already_queued` (still `queued` in an earlier Outreach now run that is not reported yet, or still planning for under 30 minutes), `invitation_pending` (its connection request is not accepted yet), `manual_step` (next step is a manual step), `email_step` (next step is an email: the regular schedule sends it), `seat_disconnected` (LinkedIn account disconnected), `seat_paused` (LinkedIn account in its pause after a LinkedIn limit), `not_plannable` (no LinkedIn profile, missing data, or the message could not be written). Right before its batch: `no_longer_due` (the lead changed since the launch: step already sent, lead edited or blocked, campaign paused...), `seat_paused` or `seat_disconnected`. After the run: `replied`, `excluded`, or `not_confirmed` (LinkedIn did not confirm the action, for example a run stopped by a LinkedIn limit). `awaiting_review` only appears on runs started before Outreach now approved the leads it sends. Null for `queued` and `sent` leads.",
             "example": null
           },
           "reasonLabel": {
